@@ -49,22 +49,24 @@ register_admin_created:
 
     --  [site:name] team
 register_no_approval_required:
-  subject: 'Account details for [user:display-name] at [site:name]'
+  subject: 'Welcome to Concrete Connect — set your password'
   body: |-
-    [user:display-name],
+    Welcome to Concrete Connect!
 
-    Thank you for registering at [site:name]. You may now log in by clicking this link or copying and pasting it into your browser:
+    Your free account is ready. There is just one step left: choose your password.
 
+    Set your password:
     [user:one-time-login-url]
 
-    This link can only be used once to log in and will lead you to a page where you can set your password.
+    Follow this secure link, select "Set your password", then choose and save your password. If you registered from an article, we will take you back to it after you save.
 
-    After setting your password, you will be able to log in at [site:login-url] in the future using:
+    This link can only be used once.
 
-    username: [user:name]
-    password: Your password
+    For future visits, log in at [site:login-url] using your email address ([user:mail]) and the password you choose.
 
-    --  [site:name] team
+    If you did not request this account, you can ignore this email.
+
+    The Concrete Connect team
 register_pending_approval:
   subject: 'Account details for [user:display-name] at [site:name] (pending admin approval)'
   body: |-

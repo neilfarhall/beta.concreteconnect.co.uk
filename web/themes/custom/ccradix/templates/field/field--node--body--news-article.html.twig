@@ -13,11 +13,11 @@
         This article is available to registered Concrete Connect users.
       </p>
 
-      <a href="/user/login?destination={{ path('<current>') }}"
+      <a href="{{ path('user.login', {}, {'query': {'destination': path('<current>')}}) }}"
          class="btn btn-primary restricted-login-btn">
         Log in to continue
       </a>
-      <a href="/user/register?destination={{ path('<current>') }}"
+      <a href="{{ path('user.register', {}, {'query': {'destination': path('<current>')}}) }}"
          class="btn btn-primary restricted-login-btn">
         Create new account
       </a>

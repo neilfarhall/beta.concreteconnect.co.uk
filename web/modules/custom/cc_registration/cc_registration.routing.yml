@@ -1,0 +1,9 @@
+cc_registration.check_email:
+  path: '/registration/check-email'
+  defaults:
+    _controller: '\Drupal\cc_registration\Controller\RegistrationController::checkEmail'
+    _title: 'Check your email'
+  requirements:
+    _access: 'TRUE'
+  options:
+    no_cache: TRUE

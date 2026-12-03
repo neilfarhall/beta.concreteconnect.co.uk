@@ -1,0 +1,145 @@
+<?php
+
+/**
+ * @file
+ * Registration messages and article return after verified password setup.
+ */
+
+use Drupal\Core\Form\FormStateInterface;
+use Drupal\node\Entity\Node;
+
+/**
+ * Accepts only an internal article destination; never an arbitrary redirect URL.
+ */
+function _cc_registration_article_id($destination): ?int {
+  if (!is_string($destination) || strlen($destination) > 2048 || !str_starts_with($destination, '/') || str_starts_with($destination, '//') || preg_match('/[\\\\\x00-\x20?#]/', $destination)) {
+    return NULL;
+  }
+  $path = \Drupal::service('path_alias.manager')->getPathByAlias($destination);
+  if (!preg_match('@^/node/([1-9][0-9]*)$@D', $path, $matches)) {
+    return NULL;
+  }
+  $node = Node::load($matches[1]);
+  return $node && in_array($node->bundle(), ['news_article', 'article'], TRUE) ? (int) $node->id() : NULL;
+}
+
+/**
+ * Implements hook_form_FORM_ID_alter().
+ */
+function cc_registration_form_user_register_form_alter(array &$form, FormStateInterface $form_state): void {
+  if (!\Drupal::currentUser()->isAnonymous() || !\Drupal::config('user.settings')->get('verify_mail') || \Drupal::config('user.settings')->get('register') !== 'visitors') {
+    return;
+  }
+  // Form state persists across validation errors and does not trust POSTed IDs.
+  if (!$form_state->has('cc_registration_article')) {
+    $form_state->set('cc_registration_article', _cc_registration_article_id(\Drupal::request()->query->get('destination')));
+  }
+  $form['actions']['submit']['#submit'][] = 'cc_registration_complete';
+}
+
+/**
+ * Runs after account saving and the normal welcome email notification.
+ */
+function cc_registration_complete(array &$form, FormStateInterface $form_state): void {
+  $account = $form_state->getFormObject()->getEntity();
+  if (!$account->id() || !$account->isActive()) {
+    return;
+  }
+  if ($nid = $form_state->get('cc_registration_article')) {
+    \Drupal::service('user.data')->set('cc_registration', $account->id(), 'return_article', [
+      'nid' => $nid,
+      'created' => \Drupal::time()->getRequestTime(),
+    ]);
+  }
+  // Replace only Drupal's default welcome status; retain other notices/errors.
+  $messenger = \Drupal::messenger();
+  $default = (string) t('A welcome message with further instructions has been sent to your email address.');
+  $statuses = $messenger->deleteByType('status');
+  foreach ($statuses as $status) {
+    if ((string) $status !== $default) {
+      $messenger->addStatus($status);
+    }
+  }
+  // A destination query must not bypass the check-email page.
+  $form_state->setIgnoreDestination(TRUE);
+  $form_state->setRedirect('cc_registration.check_email');
+}
+
+/**
+ * Returns a recent, still-existing article associated with this signup.
+ */
+function _cc_registration_return_article(int $uid): ?int {
+  $data = \Drupal::service('user.data')->get('cc_registration', $uid, 'return_article');
+  if (!$data || ($data['created'] ?? 0) < \Drupal::time()->getRequestTime() - 7 * 86400) {
+    return NULL;
+  }
+  return _cc_registration_article_id('/node/' . ($data['nid'] ?? 0));
+}
+
+/**
+ * Implements hook_form_FORM_ID_alter().
+ */
+function cc_registration_form_user_form_alter(array &$form, FormStateInterface $form_state): void {
+  $account = $form_state->getFormObject()->getEntity();
+  if (!$form_state->get('user_pass_reset') || (int) \Drupal::currentUser()->id() !== (int) $account->id() || !_cc_registration_return_article((int) $account->id())) {
+    return;
+  }
+  // Keep initial password setup focused; profile details remain editable later.
+  foreach ($account->getFieldDefinitions() as $name => $definition) {
+    if (isset($form[$name])) {
+      $form[$name]['#access'] = FALSE;
+    }
+  }
+  if (isset($form['comment_notify'])) {
+    $form['comment_notify']['#access'] = FALSE;
+  }
+  $form['actions']['delete']['#access'] = FALSE;
+  $form['account']['pass']['#description'] = t('Choose a password for your Concrete Connect account. After saving it, you will return to your article.');
+  $form['actions']['submit']['#value'] = t('Save password and continue to article');
+  $form['actions']['submit']['#submit'][] = 'cc_registration_password_saved';
+}
+
+/**
+ * Redirects only after Drupal has validated and saved the new password.
+ */
+function cc_registration_password_saved(array &$form, FormStateInterface $form_state): void {
+  $account = $form_state->getFormObject()->getEntity();
+  $nid = _cc_registration_return_article((int) $account->id());
+  if (!$nid || !$form_state->getValue('pass')) {
+    return;
+  }
+  $node = Node::load($nid);
+  if (!$node->access('view')) {
+    return;
+  }
+  \Drupal::service('user.data')->delete('cc_registration', $account->id(), 'return_article');
+  $form_state->setIgnoreDestination(TRUE);
+  $form_state->setRedirect('entity.node.canonical', ['node' => $nid]);
+}
+
+/**
+ * Implements hook_form_FORM_ID_alter().
+ */
+function cc_registration_form_user_pass_reset_alter(array &$form, FormStateInterface $form_state): void {
+  $form['actions']['submit']['#value'] = t('Set your password');
+}
+
+/**
+ * Expands welcome tokens for both native and legacy Symfony Mailer builders.
+ *
+ * Legacy builders expand core mail first; a policy body is applied afterward.
+ */
+function cc_registration_mailer_user__register_no_approval_required_post_render(\Drupal\symfony_mailer\EmailInterface $email): void {
+  $legacy = $email->getParam('legacy_message');
+  $account = $email->getParam('user') ?? ($legacy['params']['account'] ?? NULL);
+  if (!$account instanceof \Drupal\user\UserInterface) {
+    return;
+  }
+  if ($text = $email->getTextBody()) {
+    $email->setTextBody(\Drupal::token()->replace($text, ['user' => $account], ['callback' => 'user_mail_tokens', 'clear' => TRUE]));
+  }
+  $body = $email->getHtmlBody();
+  if ($body) {
+    $email->setHtmlBody(\Drupal::token()->replace($body, ['user' => $account], ['callback' => 'user_mail_tokens', 'clear' => TRUE]));
+  }
+}

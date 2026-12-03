@@ -1,0 +1,9 @@
+name: Concrete Connect registration
+type: module
+description: Clear registration instructions and a return to the requested article after password setup.
+package: Custom
+core_version_requirement: ^10 || ^11
+dependencies:
+  - drupal:user
+  - drupal:node
+  - symfony_mailer:symfony_mailer
