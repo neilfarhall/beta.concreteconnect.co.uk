@@ -1,0 +1,4 @@
+password_setup:
+  css:
+    theme:
+      css/password-setup.css: {}

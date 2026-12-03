@@ -90,12 +90,19 @@ function cc_registration_form_user_form_alter(array &$form, FormStateInterface $
       $form[$name]['#access'] = FALSE;
     }
   }
-  if (isset($form['comment_notify'])) {
-    $form['comment_notify']['#access'] = FALSE;
+  $form['#process'] = array_merge(['cc_registration_password_setup_process'], $form['#process'] ?? []);
+  $form['#attributes']['class'][] = 'cc-password-setup';
+  $form['#attached']['library'][] = 'cc_registration/password_setup';
+  $form['cc_password_intro'] = [
+    '#weight' => -100,
+    '#markup' => '<div class="cc-password-intro"><h1>' . t('Set your password') . '</h1><p>' . t('Choose a password to continue reading.') . '</p><p class="cc-password-hint">' . t('Use 12+ characters, ideally a few unrelated words.') . '</p></div>',
+  ];
+  foreach (['mail' => $account->getEmail(), 'name' => $account->getAccountName()] as $key => $value) {
+    $form['account'][$key] = ['#type' => 'value', '#value' => $value];
   }
   $form['actions']['delete']['#access'] = FALSE;
-  $form['account']['pass']['#description'] = t('Choose a password for your Concrete Connect account. After saving it, you will return to your article.');
-  $form['actions']['submit']['#value'] = t('Save password and continue to article');
+  $form['account']['pass']['#description'] = '';
+  $form['actions']['submit']['#value'] = t('Save password and continue');
   $form['actions']['submit']['#submit'][] = 'cc_registration_password_saved';
 }
 
@@ -141,5 +148,85 @@ function cc_registration_mailer_user__register_no_approval_required_post_render(
   $body = $email->getHtmlBody();
   if ($body) {
     $email->setHtmlBody(\Drupal::token()->replace($body, ['user' => $account], ['callback' => 'user_mail_tokens', 'clear' => TRUE]));
+  }
+}
+
+
+/**
+ * Removes profile grouping and late-added notification controls before processing.
+ */
+function cc_registration_password_setup_process(array &$form, FormStateInterface $form_state, array &$complete_form): array {
+  $form['#fieldgroups'] = [];
+  $message = (string) t('You have used a one-time login link. You can set your new password now.');
+  $messenger = \Drupal::messenger();
+  foreach ($messenger->deleteByType('status') as $status) {
+    if ((string) $status !== $message) {
+      $messenger->addStatus($status);
+    }
+  }
+  if (isset($form['comment_notify_settings'])) {
+    $form['comment_notify_settings']['#access'] = FALSE;
+  }
+  // This screen changes only the password, not notification preferences.
+  $form['actions']['submit']['#submit'] = array_values(array_filter(
+    $form['actions']['submit']['#submit'],
+    static fn($callback) => $callback !== '_comment_notify_submit_user_form'
+  ));
+  return $form;
+}
+
+/**
+ * Identifies the verified first-password step on the account's own edit route.
+ */
+function _cc_registration_is_password_setup(): bool {
+  $request = \Drupal::request();
+  $uid = (int) \Drupal::currentUser()->id();
+  if (!$uid || \Drupal::routeMatch()->getRouteName() !== 'entity.user.edit_form' || !$request->hasSession()) {
+    return FALSE;
+  }
+  $account = \Drupal::routeMatch()->getParameter('user');
+  if (!$account instanceof \Drupal\user\UserInterface || (int) $account->id() !== $uid) {
+    return FALSE;
+  }
+  $token = $request->query->get('pass-reset-token');
+  $expected = $request->getSession()->get('pass_reset_' . $uid);
+  return is_string($token) && is_string($expected) && hash_equals($expected, $token) && (bool) _cc_registration_return_article($uid);
+}
+
+/**
+ * Implements hook_preprocess_html().
+ */
+function cc_registration_preprocess_html(array &$variables): void {
+  if (_cc_registration_is_password_setup()) {
+    $variables['attributes']['class'][] = 'cc-password-setup-page';
+  }
+}
+
+/**
+ * Implements hook_block_access().
+ */
+function cc_registration_block_access(\Drupal\block\BlockInterface $block, $operation, \Drupal\Core\Session\AccountInterface $account): \Drupal\Core\Access\AccessResultInterface {
+  if ($operation !== 'view' || !in_array($block->getPluginId(), ['local_tasks_block', 'system_breadcrumb_block', 'page_title_block'], TRUE)) {
+    return \Drupal\Core\Access\AccessResult::neutral();
+  }
+  if (_cc_registration_is_password_setup()) {
+    return \Drupal\Core\Access\AccessResult::forbidden()->setCacheMaxAge(0);
+  }
+  $result = \Drupal\Core\Access\AccessResult::neutral()->addCacheContexts(['route', 'url.query_args:pass-reset-token']);
+  // Never share access decisions between sessions for a password-token request.
+  if (\Drupal::request()->query->has('pass-reset-token')) {
+    $result->setCacheMaxAge(0);
+  }
+  return $result;
+}
+
+
+/**
+ * Implements hook_preprocess_page().
+ */
+function cc_registration_preprocess_page(array &$variables): void {
+  if (_cc_registration_is_password_setup()) {
+    // Do not render an advertisement slot during account activation.
+    $variables['page']['leaderboard'] = [];
   }
 }
