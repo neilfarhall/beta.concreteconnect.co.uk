@@ -1,0 +1,156 @@
+[
+  {
+    "id": "taxonomy_term_10181_field_news_type",
+    "entity_type": "node",
+    "source_ids": [
+      60468,
+      60734,
+      60840,
+      61021,
+      61372,
+      61390,
+      61490,
+      61513,
+      61574,
+      82913,
+      82930,
+      83008,
+      83071,
+      83133,
+      83181,
+      83189,
+      83195,
+      83406
+    ],
+    "when": {
+      "field": "field_news_type",
+      "target_id": 10181
+    },
+    "add": {
+      "field_news_type": [
+        10189
+      ]
+    },
+    "reason": "Legacy theme identifies 10181 as Static Ready Mix Production; use the current Ready Mix Production category."
+  },
+  {
+    "id": "taxonomy_term_10198_field_news_type",
+    "entity_type": "node",
+    "source_ids": [
+      60533,
+      82852,
+      82854,
+      82956,
+      82981,
+      83004,
+      83010,
+      83015,
+      83042,
+      83044,
+      83052,
+      83077,
+      83100,
+      83120,
+      83137,
+      83292
+    ],
+    "when": {
+      "field": "field_news_type",
+      "target_id": 10198
+    },
+    "add": {
+      "field_tags": [
+        10537
+      ]
+    },
+    "reason": "Legacy theme identifies 10198 as Decorative Concrete; preserve that topic using the current Decorative concrete tag."
+  },
+  {
+    "id": "uncategorised_60990",
+    "entity_type": "node",
+    "source_ids": [
+      60990
+    ],
+    "when": {
+      "field": "field_news_type",
+      "target_id": 10188
+    },
+    "add": {
+      "field_news_type": [
+        10183
+      ]
+    },
+    "reason": "SmartRock article describes digital concrete maturity sensors."
+  },
+  {
+    "id": "uncategorised_61150",
+    "entity_type": "node",
+    "source_ids": [
+      61150
+    ],
+    "when": {
+      "field": "field_news_type",
+      "target_id": 10188
+    },
+    "add": {
+      "field_news_type": [
+        10186
+      ]
+    },
+    "reason": "Dunbar path article concerns public safety and improved access around the cement works."
+  },
+  {
+    "id": "uncategorised_61142",
+    "entity_type": "node",
+    "source_ids": [
+      61142
+    ],
+    "when": {
+      "field": "field_news_type",
+      "target_id": 10194
+    },
+    "add": {
+      "field_news_type": [
+        10178,
+        10189
+      ]
+    },
+    "reason": "Electric truckmixer article concerns zero-emission ready-mix deliveries."
+  },
+  {
+    "id": "uncategorised_61093",
+    "entity_type": "node",
+    "source_ids": [
+      61093
+    ],
+    "when": {
+      "field": "field_news_type",
+      "target_id": 10196
+    },
+    "add": {
+      "field_news_type": [
+        10186
+      ]
+    },
+    "reason": "Santa Rosa article concerns water self-sufficiency and environmental management."
+  },
+  {
+    "id": "iq_academy_empty_image",
+    "entity_type": "node",
+    "source_ids": [
+      59934
+    ],
+    "when": {
+      "field": "field_paragraph_types",
+      "target_id": 51
+    },
+    "remove_empty": {
+      "field_paragraph_types": {
+        "source_id": 51,
+        "bundle": "image",
+        "empty_field": "field_image"
+      }
+    },
+    "reason": "Remove the empty image paragraph left by missing media 655. Keep the paragraph entity and all other IQ Academy content."
+  }
+]

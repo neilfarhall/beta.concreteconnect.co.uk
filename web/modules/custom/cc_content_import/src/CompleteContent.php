@@ -225,6 +225,7 @@ final class CompleteContent {
         }
         $entity->set($name, $this->transform($field, $items));
       }
+      \Drupal::service('cc_content_import.reference_repairs')->apply($entity, $record);
       // Older jobs store their logo directly; beta renders teaser media.
       if ($type === 'node' && $record['bundle'] === 'job_listing' && !$entity->get('field_image')->isEmpty() && $entity->get('field_teaser_media')->isEmpty()) {
         $image = $entity->get('field_image')->getValue();

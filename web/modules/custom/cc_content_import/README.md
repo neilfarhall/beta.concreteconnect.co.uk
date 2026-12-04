@@ -22,3 +22,7 @@ All ordinary populated content fields and empty source values are copied. Paragr
 The source must remain available until verification finishes. The source connection performs reads only; set database-level read-only access when connecting directly to live. Never run a full `config:import` as part of this workflow.
 
 Only aliases for existing source nodes and taxonomy terms are refreshed. Stale aliases for deleted content, legacy polls/webforms and live account profiles are excluded. This prevents an old live ID from accidentally resolving to unrelated beta content.
+
+Reviewed beta reference corrections are listed in `reference_repairs.json`. The importer reapplies them after copying ordinary fields, only while the original obsolete source reference is still present. These rules add current categories/tags without duplicating existing references, and omit the empty IQ Academy image paragraph only while its image remains empty. Unknown deleted identities are never substituted by numeric ID.
+
+Preview the corrections with `php vendor/bin/drush php:script web/modules/custom/cc_content_import/scripts/repair-references.php`. After backing up the destination, set `CC_APPLY_REFERENCE_REPAIRS=1` to apply only the corrected reference fields to existing content. Other destination fields are preserved.

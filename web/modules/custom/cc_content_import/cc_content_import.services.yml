@@ -1,3 +1,5 @@
 services:
   cc_content_import.complete:
     class: Drupal\cc_content_import\CompleteContent
+  cc_content_import.reference_repairs:
+    class: Drupal\cc_content_import\ReferenceRepairs
