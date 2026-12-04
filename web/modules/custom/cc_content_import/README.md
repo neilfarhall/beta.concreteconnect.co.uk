@@ -26,3 +26,9 @@ Only aliases for existing source nodes and taxonomy terms are refreshed. Stale a
 Reviewed beta reference corrections are listed in `reference_repairs.json`. The importer reapplies them after copying ordinary fields, only while the original obsolete source reference is still present. These rules add current categories/tags without duplicating existing references, and omit the empty IQ Academy image paragraph only while its image remains empty. Unknown deleted identities are never substituted by numeric ID.
 
 Preview the corrections with `php vendor/bin/drush php:script web/modules/custom/cc_content_import/scripts/repair-references.php`. After backing up the destination, set `CC_APPLY_REFERENCE_REPAIRS=1` to apply only the corrected reference fields to existing content. Other destination fields are preserved.
+
+## Remove the unused brand video field
+
+Run `php vendor/bin/drush php:script web/modules/custom/cc_content_import/scripts/remove-brand-video.php`, then `php vendor/bin/drush cache:rebuild`. For local DDEV, prefix these commands with `ddev exec`.
+
+This targeted cleanup removes the empty `field_brand_video` field from nodes, its obsolete bundle map entries, and its form, display, field group and Layout Builder references. It refuses removal if current or revision field tables contain values. Before changing anything it saves the affected configuration and bundle map to a private temporary JSON file; keep that file if a settings rollback is needed. It checks that unrelated active configuration is unchanged and can safely be rerun on beta, where this cleanup has already been applied. No full configuration import is needed.
