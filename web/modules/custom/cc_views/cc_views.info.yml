@@ -1,0 +1,8 @@
+name: Concrete Connect Views
+type: module
+description: Context-aware listing metadata without duplicate article rows.
+core_version_requirement: ^10 || ^11
+package: Custom
+dependencies:
+  - drupal:views
+  - drupal:taxonomy

@@ -1,0 +1,3 @@
+views.relationship.cc_context_term:
+  type: views_relationship
+  label: 'Current listing category'
