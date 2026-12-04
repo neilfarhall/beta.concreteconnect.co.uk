@@ -22,7 +22,7 @@ final class CcCompleteEntity extends DestinationBase {
 
   public function import(Row $row, array $old_destination_id_values = []) {
     $payload = $row->getDestinationProperty('payload');
-    $entity = \Drupal::service('cc_content_import.complete')->import($payload['type'], (int) $payload['id']);
+    $entity = \Drupal::service('cc_content_import.complete')->import($payload['type'], (int) $payload['id'], TRUE);
     $id = $entity->id();
     if (++$this->imported % 100 === 0) {
       \Drupal::service('cc_content_import.complete')->release();

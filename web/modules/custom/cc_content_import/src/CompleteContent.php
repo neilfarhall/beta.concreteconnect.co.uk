@@ -152,9 +152,9 @@ final class CompleteContent {
   }
 
   /** Import a complete entity, resolving dependencies before the final save. */
-  public function import(string $type, int $id) {
+  public function import(string $type, int $id, bool $force = FALSE) {
     $key = "$type:$id";
-    if (isset($this->done[$key])) {
+    if (!$force && isset($this->done[$key])) {
       return $this->done[$key];
     }
     if (isset($this->busy[$key])) {
@@ -173,7 +173,7 @@ final class CompleteContent {
     $entity = $this->existing($record);
     $new = !$entity;
     $previous = $this->map()->get($key);
-    if ($entity && ($previous['fingerprint'] ?? NULL) === hash('sha256', serialize($record))) {
+    if (!$force && $entity && ($previous['fingerprint'] ?? NULL) === hash('sha256', serialize($record))) {
       return $this->done[$key] = $entity;
     }
     $base = $record['base'];
