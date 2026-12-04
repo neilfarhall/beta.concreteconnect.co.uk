@@ -343,11 +343,13 @@ final class CompleteContent {
       }
     }
     else {
-      $uid = 1000000 + $id;
-      if ($storage->load($uid)) {
-        throw new \RuntimeException("Reserved author ID already occupied: $uid");
+      $name = 'cc_live_author_' . $id;
+      if ($storage->loadByProperties(['name' => $name])) {
+        throw new \RuntimeException("Unmapped author profile already exists: $id");
       }
-      $user = $storage->create(['uid' => $uid, 'name' => 'cc_live_author_' . $id, 'status' => 0, 'mail' => NULL, 'init' => NULL]);
+      // Allocate an unused destination ID. A fixed numeric range would collide
+      // with future reader registrations once the user sequence reaches it.
+      $user = $storage->create(['name' => $name, 'status' => 0, 'mail' => NULL, 'init' => NULL]);
       $public = [];
       foreach (['field_account_name', 'field_first_name', 'field_last_name'] as $field) {
         if ($user->hasField($field) && $this->source()->schema()->tableExists('user__' . $field)) {
