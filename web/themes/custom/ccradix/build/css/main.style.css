@@ -22567,11 +22567,11 @@ body.restricted-anonymous .block-shariff-block {
 }
 
 .restricted-content-message {
-  background: #efe3d2;
-  border: 1px solid #dcc7aa;
+  background: #ffffff;
+  border: 1px solid #dddddd;
   padding: 42px;
   margin: 30px 0;
-  border-top: 5px solid #111;
+  border-top: 1px solid #ddd;
 }
 
 .restricted-content-inner {
