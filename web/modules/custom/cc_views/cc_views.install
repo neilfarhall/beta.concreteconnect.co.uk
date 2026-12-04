@@ -1,0 +1,72 @@
+<?php
+
+/**
+ * @file
+ * Targeted updates for Concrete Connect news listings.
+ */
+
+/**
+ * Implements hook_install().
+ */
+function cc_views_install(): void {
+  _cc_views_update_all_news();
+}
+
+/**
+ * Enable automatic AJAX paging and prevent repeated All News articles.
+ */
+function cc_views_update_10001(): string {
+  return _cc_views_update_all_news();
+}
+
+/**
+ * Patch only the listing settings, preserving other active View configuration.
+ */
+function _cc_views_update_all_news(): string {
+  $config = \Drupal::configFactory()->getEditable('views.view.all_news');
+  if ($config->isNew()) {
+    return 'All News is not configured; no listing settings changed.';
+  }
+  $data = $config->getRawData();
+  foreach (['block_1', 'block_2'] as $display) {
+    if (!isset($data['display'][$display])) {
+      throw new \RuntimeException('Missing All News display: ' . $display);
+    }
+    $data['display'][$display]['display_options']['defaults']['use_ajax'] = FALSE;
+    $data['display'][$display]['display_options']['use_ajax'] = TRUE;
+  }
+  // Request one page at a time when the reader reaches the end of the listing.
+  $data['display']['default']['display_options']['pager']['options']['views_infinite_scroll']['initially_load_all_pages'] = FALSE;
+
+  if (!isset($data['display']['block_2']['display_options']['relationships']['field_news_type'])) {
+    throw new \RuntimeException('Missing All News category metadata relationship.');
+  }
+  $relationship = &$data['display']['block_2']['display_options']['relationships']['field_news_type'];
+  $relationship['table'] = 'views';
+  $relationship['field'] = 'cc_context_term';
+  $relationship['plugin_id'] = 'cc_context_term';
+  $relationship['admin_label'] = 'Current listing category';
+
+  // Resolve ties in authored date so adjacent AJAX pages cannot overlap.
+  $data['display']['default']['display_options']['sorts']['nid'] = [
+    'id' => 'nid',
+    'table' => 'node_field_data',
+    'field' => 'nid',
+    'relationship' => 'none',
+    'group_type' => 'group',
+    'admin_label' => '',
+    'entity_type' => 'node',
+    'entity_field' => 'nid',
+    'plugin_id' => 'standard',
+    'order' => 'DESC',
+    'expose' => ['label' => '', 'field_identifier' => 'nid'],
+    'exposed' => FALSE,
+  ];
+  $modules = $data['dependencies']['module'] ?? [];
+  $modules[] = 'cc_views';
+  $modules = array_values(array_unique($modules));
+  sort($modules);
+  $data['dependencies']['module'] = $modules;
+  $config->setData($data)->save();
+  return 'All News AJAX paging and duplicate article fixes applied.';
+}
