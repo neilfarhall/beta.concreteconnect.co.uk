@@ -1,0 +1,3 @@
+services:
+  cc_content_import.complete:
+    class: Drupal\cc_content_import\CompleteContent
