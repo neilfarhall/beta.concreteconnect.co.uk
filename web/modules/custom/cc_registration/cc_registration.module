@@ -230,3 +230,41 @@ function cc_registration_preprocess_page(array &$variables): void {
     $variables['page']['leaderboard'] = [];
   }
 }
+
+/**
+ * Implements hook_ENTITY_TYPE_access() for paragraphs.
+ *
+ * Video paragraphs render separately from the article body paywall.
+ */
+function cc_registration_paragraph_access(\Drupal\Core\Entity\EntityInterface $paragraph, $operation, \Drupal\Core\Session\AccountInterface $account): \Drupal\Core\Access\AccessResultInterface {
+  $result = \Drupal\Core\Access\AccessResult::neutral();
+  if ($operation !== 'view' || $paragraph->bundle() !== 'video') {
+    return $result;
+  }
+
+  $result->addCacheContexts(['user.roles:authenticated']);
+  $parent = $paragraph;
+  $seen = [];
+  // Follow nested paragraphs to the owning article, without relying on a route.
+  while ($parent instanceof \Drupal\paragraphs\ParagraphInterface) {
+    $key = spl_object_id($parent);
+    if (isset($seen[$key])) {
+      return $result;
+    }
+    $seen[$key] = TRUE;
+    $result->addCacheableDependency($parent);
+    $parent = $parent->getParentEntity();
+  }
+  if (!$parent instanceof \Drupal\node\NodeInterface) {
+    return $result;
+  }
+  $result->addCacheableDependency($parent);
+  if (in_array($parent->bundle(), ['news_article', 'article'], TRUE)
+    && $parent->hasField('field_restricted_content')
+    && $parent->get('field_restricted_content')->value == 1
+    && $account->isAnonymous()) {
+    $result = \Drupal\Core\Access\AccessResult::forbidden('Premium article video requires login.')
+      ->addCacheableDependency($result);
+  }
+  return $result;
+}

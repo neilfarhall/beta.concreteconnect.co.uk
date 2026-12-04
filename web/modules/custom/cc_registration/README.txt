@@ -33,3 +33,10 @@ Verified locally on 3 December 2026:
 - The one-time link cannot be used again after the password is saved.
 - An external signup destination is ignored; account setup still works.
 - Internal non-article routes are rejected as return destinations.
+
+Premium video access:
+- Video paragraphs belonging to restricted news/articles are denied to anonymous
+  readers, including videos nested inside other paragraphs.
+- Logged-in access and public article videos retain their normal access rules.
+- Access cache metadata varies by authenticated status and follows article and
+  paragraph cache tags, so the restriction survives render caching and updates.
