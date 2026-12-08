@@ -2,7 +2,7 @@
  * Larger image-picker cards with filenames below, rather than over, the image.
  * Scoped to the legacy media browser used by the slideshow editing form.
  */
-.entity-browser-form .view-media-entity-browser .view-content {
+.entity-browser-form .view-media-entity-browser.view-media-entity-browser-view .view-content {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
   gap: 16px;
@@ -10,7 +10,7 @@
   overflow: visible;
 }
 
-.entity-browser-form .view-media-entity-browser .views-row {
+.entity-browser-form .view-media-entity-browser.view-media-entity-browser-view .views-row {
   box-sizing: border-box;
   float: none;
   width: 100%;
@@ -24,13 +24,13 @@
   background: var(--gin-bg-layer, #fff);
 }
 
-.entity-browser-form .view-media-entity-browser .views-field-thumbnail__target-id {
+.entity-browser-form .view-media-entity-browser.view-media-entity-browser-view .views-field-thumbnail__target-id {
   border: 0;
   border-radius: 0;
   background: var(--gin-bg-input, #f3f4f5);
 }
 
-.entity-browser-form .view-media-entity-browser .views-row img {
+.entity-browser-form .view-media-entity-browser.view-media-entity-browser-view .views-row img {
   display: block;
   width: 100%;
   max-width: none;
@@ -39,11 +39,11 @@
   object-fit: contain;
 }
 
-.entity-browser-form .view-media-entity-browser .views-field-name {
+.entity-browser-form .view-media-entity-browser.view-media-entity-browser-view .views-field-name {
   padding: 0;
 }
 
-.entity-browser-form .view-media-entity-browser .media-info {
+.entity-browser-form .view-media-entity-browser.view-media-entity-browser-view .media-info {
   position: static;
   width: auto;
   padding: 10px 12px;
@@ -57,18 +57,18 @@
   overflow-wrap: anywhere;
 }
 
-.entity-browser-form .view-media-entity-browser .media-info span {
+.entity-browser-form .view-media-entity-browser.view-media-entity-browser-view .media-info span {
   display: none;
 }
 
 /* Keep the existing click-to-select behavior and make keyboard focus visible. */
-.entity-browser-form .view-media-entity-browser .views-row.checked,
-.entity-browser-form .view-media-entity-browser .views-row:hover,
-.entity-browser-form .view-media-entity-browser .views-row:focus-within {
+.entity-browser-form .view-media-entity-browser.view-media-entity-browser-view .views-row.checked,
+.entity-browser-form .view-media-entity-browser.view-media-entity-browser-view .views-row:hover,
+.entity-browser-form .view-media-entity-browser.view-media-entity-browser-view .views-row:focus-within {
   border-color: var(--gin-color-primary, #0550e6);
 }
 
-.entity-browser-form .view-media-entity-browser .views-row::after {
+.entity-browser-form .view-media-entity-browser.view-media-entity-browser-view .views-row::after {
   pointer-events: none;
   height: auto;
   aspect-ratio: 7 / 4;
