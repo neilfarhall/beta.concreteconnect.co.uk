@@ -1,0 +1,4 @@
+media_picker:
+  css:
+    theme:
+      css/media-picker.css: { weight: 100 }

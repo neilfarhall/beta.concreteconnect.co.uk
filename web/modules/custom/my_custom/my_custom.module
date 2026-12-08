@@ -20,3 +20,12 @@ function my_custom_page_attachments_alter(array &$attachments) {
     }
   }
 }
+
+/**
+ * Implements hook_library_info_alter().
+ */
+function my_custom_library_info_alter(array &$libraries, $extension): void {
+  if ($extension === 'media_entity_browser' && isset($libraries['view'])) {
+    $libraries['view']['dependencies'][] = 'my_custom/media_picker';
+  }
+}

@@ -1,0 +1,75 @@
+/**
+ * Larger image-picker cards with filenames below, rather than over, the image.
+ * Scoped to the legacy media browser used by the slideshow editing form.
+ */
+.entity-browser-form .view-media-entity-browser .view-content {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+  gap: 16px;
+  align-items: start;
+  overflow: visible;
+}
+
+.entity-browser-form .view-media-entity-browser .views-row {
+  box-sizing: border-box;
+  float: none;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  overflow: hidden;
+  cursor: pointer;
+  border: 2px solid var(--gin-border-color, #d4d4d4);
+  border-radius: 8px;
+  background: var(--gin-bg-layer, #fff);
+}
+
+.entity-browser-form .view-media-entity-browser .views-field-thumbnail__target-id {
+  border: 0;
+  border-radius: 0;
+  background: var(--gin-bg-input, #f3f4f5);
+}
+
+.entity-browser-form .view-media-entity-browser .views-row img {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  aspect-ratio: 7 / 4;
+  object-fit: contain;
+}
+
+.entity-browser-form .view-media-entity-browser .views-field-name {
+  padding: 0;
+}
+
+.entity-browser-form .view-media-entity-browser .media-info {
+  position: static;
+  width: auto;
+  padding: 10px 12px;
+  background: transparent;
+  color: var(--gin-color-text, #222);
+  font-size: 14px;
+  line-height: 1.45;
+  text-align: left;
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
+
+.entity-browser-form .view-media-entity-browser .media-info span {
+  display: none;
+}
+
+/* Keep the existing click-to-select behavior and make keyboard focus visible. */
+.entity-browser-form .view-media-entity-browser .views-row.checked,
+.entity-browser-form .view-media-entity-browser .views-row:hover,
+.entity-browser-form .view-media-entity-browser .views-row:focus-within {
+  border-color: var(--gin-color-primary, #0550e6);
+}
+
+.entity-browser-form .view-media-entity-browser .views-row::after {
+  pointer-events: none;
+  height: auto;
+  aspect-ratio: 7 / 4;
+}
