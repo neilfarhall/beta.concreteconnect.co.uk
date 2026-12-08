@@ -1,0 +1,5 @@
+# Run scheduled publication independently of website visits.
+web_extra_daemons:
+  - name: cc-scheduler
+    command: /bin/bash /var/www/html/scripts/run-scheduler.sh https://concreteconnect.ddev.site --loop
+    directory: /var/www/html
