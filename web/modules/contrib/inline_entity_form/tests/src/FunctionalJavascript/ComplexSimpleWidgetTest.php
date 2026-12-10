@@ -1,14 +1,20 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Drupal\Tests\inline_entity_form\FunctionalJavascript;
 
 use Drupal\Core\Field\FieldStorageDefinitionInterface;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * IEF complex field widget containing an IEF simple field widget tests.
  *
  * @group inline_entity_form
  */
+#[Group('inline_entity_form')]
+#[RunTestsInSeparateProcesses]
 class ComplexSimpleWidgetTest extends InlineEntityFormTestBase {
 
   /**
@@ -35,9 +41,6 @@ class ComplexSimpleWidgetTest extends InlineEntityFormTestBase {
       'view own unpublished content',
     ]);
     $this->drupalLogin($this->user);
-    $this->fieldConfigStorage = $this->container
-      ->get('entity_type.manager')
-      ->getStorage('field_config');
   }
 
   /**
@@ -59,9 +62,9 @@ class ComplexSimpleWidgetTest extends InlineEntityFormTestBase {
     $outer_title_field_xpath = $this->getXpathForNthInputByLabelText('Title', 2);
     $inner_title_field_xpath = $this->getXpathForNthInputByLabelText('Title', 3);
     /** @var \Drupal\field\FieldStorageConfigInterface $field_storage */
-    $field_storage = $this->fieldStorageConfigStorage->load('node.ief_complex_outer');
+    $field_storage = $this->container->get('entity_type.manager')->getStorage('field_storage_config')->load('node.ief_complex_outer');
     /** @var \Drupal\Core\Field\FieldConfigInterface $field_config */
-    $field_config = $this->fieldConfigStorage->load('node.ief_complex_simple.ief_complex_outer');
+    $field_config = $this->container->get('entity_type.manager')->getStorage('field_config')->load('node.ief_complex_simple.ief_complex_outer');
     foreach ($outer_required_options as $outer_required_option) {
       $field_config->setRequired($outer_required_option);
       $field_config->save();
@@ -72,6 +75,7 @@ class ComplexSimpleWidgetTest extends InlineEntityFormTestBase {
         $this->drupalGet('node/add/ief_complex_simple');
         if (!$outer_required_option) {
           $assert_session->pageTextContains('Complex Outer');
+
           // Field should not be available before ajax submit.
           $assert_session->elementNotExists('xpath', $outer_title_field_xpath);
           $assert_session
@@ -82,11 +86,13 @@ class ComplexSimpleWidgetTest extends InlineEntityFormTestBase {
         $outer_title = $this->randomMachineName();
         $inner_title = $this->randomMachineName();
         $assert_session->elementExists('xpath', $outer_title_field_xpath)->setValue($outer_title);
-        // Simple widget is required so should always show up. No need for
-        // add submit.
+
+        // Simple widget is required so should always show up. No need to add
+        // submit.
         $assert_session->elementExists('xpath', $inner_title_field_xpath)->setValue($inner_title);
         $create_outer_button_selector = '//input[@type="submit" and @value="Create node"]';
         $assert_session->elementExists('xpath', $create_outer_button_selector)->press();
+
         // After Ajax submit the ief title fields should be gone.
         $this->assertNotEmpty($assert_session->waitForButton('Edit'));
         $assert_session->elementNotExists('xpath', $outer_title_field_xpath);

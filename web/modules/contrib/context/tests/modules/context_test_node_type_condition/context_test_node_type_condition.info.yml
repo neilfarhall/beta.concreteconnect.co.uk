@@ -1,0 +1,11 @@
+name: 'Context node type condition test'
+type: module
+description: 'Provides a "node_type" condition plugin, as a module might after core removed it.'
+package: Testing
+core_version_requirement: ^10.3 || ^11 || ^12
+hidden: true
+
+# Information added by Drupal.org packaging script on 2026-11-27
+version: '5.0.0-rc4'
+project: 'context'
+datestamp: 1795795948

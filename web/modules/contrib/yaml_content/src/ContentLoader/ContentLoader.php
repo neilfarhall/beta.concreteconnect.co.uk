@@ -463,10 +463,10 @@ class ContentLoader implements ContentLoaderInterface {
         }
       }
       catch (MissingDataException $exception) {
-        watchdog_exception('yaml_content', $exception);
+        \Drupal\Core\Utility\Error::logException(\Drupal::logger('yaml_content'), $exception);
       }
       catch (PluginNotFoundException $exception) {
-        watchdog_exception('yaml_content', $exception);
+        \Drupal\Core\Utility\Error::logException(\Drupal::logger('yaml_content'), $exception);
       }
     }
   }

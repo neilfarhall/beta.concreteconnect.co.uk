@@ -1,0 +1,10 @@
+name: 'Context manager test'
+type: module
+description: 'Provides a condition that asks for the active contexts while the context conditions are being evaluated.'
+package: Testing
+core_version_requirement: ^10.3 || ^11 || ^12
+
+# Information added by Drupal.org packaging script on 2026-11-27
+version: '5.0.0-rc4'
+project: 'context'
+datestamp: 1795795948

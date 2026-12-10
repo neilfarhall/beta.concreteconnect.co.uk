@@ -14,7 +14,6 @@ use Drupal\Component\Utility\Unicode;
 use Drupal\Core\Entity\Display\EntityViewDisplayInterface;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Link;
-use Drupal\Core\Render\BubbleableMetadata;
 use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\Url;
@@ -214,33 +213,30 @@ function realname_update(User $account) {
     $pattern = $config->get('pattern');
     \Drupal::moduleHandler()->alter('realname_pattern', $pattern, $account);
 
-    // Perform token replacement on the real name pattern.
-    $realname = \Drupal::token()->replace($pattern,
-        ['user' => $account],
-        ['clear' => TRUE, 'sanitize' => FALSE],
-        new BubbleableMetadata()
-    );
-
-    // Process TWIG.
-    $twig_service = \Drupal::service('twig');
-    $realname = $twig_service->renderInline($realname);
+    $realname = \Drupal::service('realname.pattern_renderer')->render($pattern, $account);
 
     // Remove any HTML tags.
     $realname = strip_tags(Html::decodeEntities($realname));
 
     // Remove double spaces (if a token had no value).
     $realname = preg_replace('/ {2,}/', ' ', $realname);
+    $realname = trim($realname);
+    if ($realname === '') {
+      $realname = $account->getAccountName();
+    }
 
     // Allow other modules to alter the generated realname.
     \Drupal::moduleHandler()->alter('realname', $realname, $account);
 
     // The name must be trimmed to 255 characters before inserting into the
     // database.
-    $realname = Unicode::truncate(trim($realname), 255);
+    $realname = Unicode::truncate($realname, 255);
   }
   else {
     // DisplayName cannot generated with tokens for anonymous users.
-    $realname = $account->label();
+    if ($realname == '') {
+      $realname = $account->label();
+    }
   }
 
   // Save to the database and the static cache.

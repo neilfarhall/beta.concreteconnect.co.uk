@@ -12,6 +12,20 @@ variables:
   _PHPUNIT_CONCURRENT: 1
   OPT_IN_TEST_NEXT_MAJOR: 1
   OPT_IN_TEST_PREVIOUS_MAJOR: 1
+  # Extra words for CSpell; comma-separated.
+  # #3618555: DropzoneJS.
+  _CSPELL_WORDS: "dropzonejs"
 
 phpunit (next major):
   allow_failure: true
+
+# Don't allow failures from coding standards tests.
+cspell:
+  allow_failure: false
+phpcs:
+  allow_failure: false
+# @todo Fix all phpstan issues.
+# phpstan:
+#   allow_failure: false
+stylelint:
+  allow_failure: false

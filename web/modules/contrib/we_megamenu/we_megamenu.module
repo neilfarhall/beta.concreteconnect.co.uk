@@ -1,5 +1,11 @@
 <?php
 
+/**
+ * @file
+ */
+
+use Drupal\Core\Hook\Attribute\LegacyHook;
+use Drupal\we_megamenu\Hook\WeMegamenuHooks;
 use Drupal\Component\Utility\UrlHelper;
 /**
  * @file
@@ -10,142 +16,15 @@ use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Block\BlockPluginInterface;
 use Drupal\Core\Template\Attribute;
 use Drupal\Core\Url;
-use Drupal\system\Entity\Menu;
 use Drupal\we_megamenu\WeMegaMenuBuilder;
 
 /**
  * Implements hook_theme().
  */
+#[LegacyHook]
 function we_megamenu_theme($existing, $type, $theme, $path) {
-  $items['we_megamenu_backend'] = [
-    'variables' => [
-      'menu_name' => NULL,
-      'content' => NULL,
-      'section' => 'admin',
-      'blocks' => NULL,
-      'block_theme' => NULL,
-      'data_config' => NULL,
-      'trail' => NULL,
-    ],
-  ];
-
-  $items['we_megamenu_frontend'] = [
-    'variables' => [
-      'menu_name' => NULL,
-      'content' => NULL,
-      'section' => '',
-      'blocks' => NULL,
-      'block_theme' => NULL,
-      'data_config' => NULL,
-      'trail' => NULL,
-    ],
-  ];
-
-  $items['we_megamenu_ul'] = [
-    'variables' => [
-      'menu_name' => NULL,
-      'content' => NULL,
-      'section' => 'frontend',
-      'items' => NULL,
-      'subtree' => NULL,
-      'data_config' => NULL,
-      'block_theme' => NULL,
-      'trail' => NULL,
-    ],
-  ];
-
-  $items['we_megamenu_li'] = [
-    'variables' => [
-      'menu_name' => NULL,
-      'content' => NULL,
-      'section' => 'frontend',
-      'title' => NULL,
-      'subtree' => NULL,
-      'items' => NULL,
-      'item' => NULL,
-      'data_config' => NULL,
-      'block_theme' => NULL,
-      'trail' => NULL,
-    ],
-  ];
-
-  $items['we_megamenu_submenu'] = [
-    'variables' => [
-      'menu_name' => NULL,
-      'content' => NULL,
-      'section' => 'frontend',
-      'title' => NULL,
-      'subtree' => NULL,
-      'items' => NULL,
-      'data_config' => NULL,
-      'item_config' => NULL,
-      'block_theme' => NULL,
-      'trail' => NULL,
-    ],
-  ];
-
-  $items['we_megamenu_block'] = [
-    'variables' => [
-      'menu_name' => NULL,
-      'content' => NULL,
-      'section' => 'frontend',
-      'title' => NULL,
-      'subtree' => NULL,
-      'items' => NULL,
-      'data_config' => NULL,
-      'item_config' => NULL,
-      'block_content' => NULL,
-      'block_theme' => NULL,
-      'trail' => NULL,
-    ],
-  ];
-
-  $items['we_megamenu_row'] = [
-    'variables' => [
-      'menu_name' => NULL,
-      'content' => NULL,
-      'section' => 'frontend',
-      'title' => NULL,
-      'subtree' => NULL,
-      'items' => NULL,
-      'data_config' => NULL,
-      'item_config' => NULL,
-      'block_theme' => NULL,
-      'trail' => NULL,
-    ],
-  ];
-
-  $items['we_megamenu_col'] = [
-    'variables' => [
-      'menu_name' => NULL,
-      'content' => NULL,
-      'section' => 'frontend',
-      'title' => NULL,
-      'subtree' => NULL,
-      'items' => NULL,
-      'data_config' => NULL,
-      'item_config' => NULL,
-      'block_theme' => NULL,
-      'trail' => NULL,
-    ],
-  ];
-
-  $items['we_megamenu_subul'] = [
-    'variables' => [
-      'menu_name' => NULL,
-      'content' => NULL,
-      'section' => 'frontend',
-      'items' => NULL,
-      'subtree' => NULL,
-      'data_config' => NULL,
-      'item_config' => NULL,
-      'block_theme' => NULL,
-      'trail' => NULL,
-    ],
-  ];
-  return $items;
+  return \Drupal::service(WeMegamenuHooks::class)->theme($existing, $type, $theme, $path);
 }
-
 
 /**
  * @param array $vars
@@ -157,22 +36,22 @@ function template_preprocess_we_megamenu_backend(array &$vars) {
   $block_theme = $vars['block_theme'];
 
   $data_config = WeMegaMenuBuilder::loadConfig($menu_name, $block_theme);
-  if(empty($data_config)) {
+  if (empty($data_config)) {
     $data_config = WeMegaMenuBuilder::initMegamenu($menu_name, $block_theme);
   }
   else {
-    if(isset($data_config->menu_update_flag) && $data_config->menu_update_flag)  {
+    if (isset($data_config->menu_update_flag) && $data_config->menu_update_flag) {
       // drupal_flush_all_caches();
       $theme_name = $block_theme;
       $menu_items = WeMegaMenuBuilder::getMenuTreeOrder($menu_name, FALSE);
       WeMegaMenuBuilder::updateMegamenuFromDrupalMenu($data_config, $menu_items, 0);
       $data_config->menu_update_flag = 0;
       WeMegaMenuBuilder::saveConfig($menu_name, $theme_name, json_encode($data_config));
-      // drupal_flush_all_caches();      
+      // drupal_flush_all_caches();
     }
   }
 
-  $block_config = isset($data_config->block_config) ? $data_config->block_config : [];
+  $block_config = $data_config->block_config ?? [];
   $menu_items = WeMegaMenuBuilder::getMenuTreeOrder($menu_name, TRUE);
   $trail = WeMegaMenuBuilder::buildPageTrail($menu_items);
 
@@ -196,14 +75,14 @@ function template_preprocess_we_megamenu_backend(array &$vars) {
   $vars['attributes']['class'][] = isset($data_config->block_config->{'auto-mobile-collapse'}) == 1 ? 'mobile-collapse' : '';
   $vars['attributes']['data-menu-name'] = $menu_name;
   $vars['attributes']['data-block-theme'] = $block_theme;
-  $vars['attributes']['data-style'] = isset($data_config->block_config->style) ? $data_config->block_config->style : 'Default';
-  $vars['attributes']['data-animation'] = isset($data_config->block_config->animation) ? $data_config->block_config->animation : 'None';
-  $vars['attributes']['data-delay'] = isset($data_config->block_config->delay) ? $data_config->block_config->delay : '';
-  $vars['attributes']['data-duration'] = isset($data_config->block_config->duration) ? $data_config->block_config->duration : '';
-  $vars['attributes']['data-autoarrow'] = isset($data_config->block_config->{'auto-arrow'}) ? $data_config->block_config->{'auto-arrow'} : '';
-  $vars['attributes']['data-alwayshowsubmenu'] = isset($data_config->block_config->{'always-show-submenu'}) ? $data_config->block_config->{'always-show-submenu'} : '';
-  $vars['attributes']['data-action'] = isset($data_config->block_config->action) ? $data_config->block_config->action : 'hover';
-  $vars['attributes']['data-mobile-collapse'] = isset($data_config->block_config->{'auto-mobile-collapse'}) ? $data_config->block_config->{'auto-mobile-collapse'} : 0;
+  $vars['attributes']['data-style'] = $data_config->block_config->style ?? 'Default';
+  $vars['attributes']['data-animation'] = $data_config->block_config->animation ?? 'None';
+  $vars['attributes']['data-delay'] = $data_config->block_config->delay ?? '';
+  $vars['attributes']['data-duration'] = $data_config->block_config->duration ?? '';
+  $vars['attributes']['data-autoarrow'] = $data_config->block_config->{'auto-arrow'} ?? '';
+  $vars['attributes']['data-alwayshowsubmenu'] = $data_config->block_config->{'always-show-submenu'} ?? '';
+  $vars['attributes']['data-action'] = $data_config->block_config->action ?? 'hover';
+  $vars['attributes']['data-mobile-collapse'] = $data_config->block_config->{'auto-mobile-collapse'} ?? 0;
 }
 
 /**
@@ -218,18 +97,18 @@ function template_preprocess_we_megamenu_frontend(&$vars) {
   $block_theme = $vars['block_theme'];
 
   $data_config = WeMegaMenuBuilder::loadConfig($menu_name, $block_theme);
-  if(empty($data_config)) {
+  if (empty($data_config)) {
     $data_config = WeMegaMenuBuilder::initMegamenu($menu_name, $block_theme);
   }
   else {
-    if(isset($data_config->menu_update_flag) && $data_config->menu_update_flag)  {
+    if (isset($data_config->menu_update_flag) && $data_config->menu_update_flag) {
       // drupal_flush_all_caches();
       $theme_name = $block_theme;
       $menu_items = WeMegaMenuBuilder::getMenuTreeOrder($menu_name, FALSE);
       WeMegaMenuBuilder::updateMegamenuFromDrupalMenu($data_config, $menu_items, 0);
       $data_config->menu_update_flag = 0;
       WeMegaMenuBuilder::saveConfig($menu_name, $theme_name, json_encode($data_config));
-      // drupal_flush_all_caches();      
+      // drupal_flush_all_caches();
     }
   }
 
@@ -255,14 +134,14 @@ function template_preprocess_we_megamenu_frontend(&$vars) {
   $vars['attributes']['class'][] = isset($data_config->block_config->{'auto-mobile-collapse'}) == 1 ? 'mobile-collapse' : '';
   $vars['attributes']['data-menu-name'] = $menu_name;
   $vars['attributes']['data-block-theme'] = $block_theme;
-  $vars['attributes']['data-style'] = isset($data_config->block_config->style) ? $data_config->block_config->style : 'Default';
-  $vars['attributes']['data-animation'] = isset($data_config->block_config->animation) ? $data_config->block_config->animation : 'None';
-  $vars['attributes']['data-delay'] = isset($data_config->block_config->delay) ? $data_config->block_config->delay : '';
-  $vars['attributes']['data-duration'] = isset($data_config->block_config->duration) ? $data_config->block_config->duration : '';
-  $vars['attributes']['data-autoarrow'] = isset($data_config->block_config->{'auto-arrow'}) ? $data_config->block_config->{'auto-arrow'} : '';
-  $vars['attributes']['data-alwayshowsubmenu'] = isset($data_config->block_config->{'always-show-submenu'}) ? $data_config->block_config->{'always-show-submenu'} : '';
-  $vars['attributes']['data-action'] = isset($data_config->block_config->action) ? $data_config->block_config->action : 'hover';
-  $vars['attributes']['data-mobile-collapse'] = isset($data_config->block_config->{'auto-mobile-collapse'}) ? $data_config->block_config->{'auto-mobile-collapse'} : 0;
+  $vars['attributes']['data-style'] = $data_config->block_config->style ?? 'Default';
+  $vars['attributes']['data-animation'] = $data_config->block_config->animation ?? 'None';
+  $vars['attributes']['data-delay'] = $data_config->block_config->delay ?? '';
+  $vars['attributes']['data-duration'] = $data_config->block_config->duration ?? '';
+  $vars['attributes']['data-autoarrow'] = $data_config->block_config->{'auto-arrow'} ?? '';
+  $vars['attributes']['data-alwayshowsubmenu'] = $data_config->block_config->{'always-show-submenu'} ?? '';
+  $vars['attributes']['data-action'] = $data_config->block_config->action ?? 'hover';
+  $vars['attributes']['data-mobile-collapse'] = $data_config->block_config->{'auto-mobile-collapse'} ?? 0;
   $vars['attributes']['class'][] = $vars['attributes']['data-action'] == 'clicked' ? 'click-action' : 'hover-action';
 }
 
@@ -294,7 +173,9 @@ function template_preprocess_we_megamenu_ul(array &$vars, $backend = FALSE) {
     }
 
     if (!UrlHelper::isExternal($vars['href'])) {
-      if ($backend === FALSE && Url::fromUri('internal:' . $vars['href'])->access() == FALSE) continue;
+      if ($backend === FALSE && Url::fromUri('internal:' . $vars['href'])->access() == FALSE) {
+        continue;
+      }
     }
 
     if (strpos($vars['href'], 'user/logout') !== FALSE && $current_user->id() == 0 && $vars['section'] != 'admin' && $backend === FALSE) {
@@ -302,7 +183,7 @@ function template_preprocess_we_megamenu_ul(array &$vars, $backend = FALSE) {
     }
 
     if (strpos($vars['href'], 'user/login') !== FALSE && $current_user->id() != 0 && $vars['section'] != 'admin' && $backend === FALSE) {
-      continue; 
+      continue;
     }
 
     $vars['content'][] = [
@@ -335,7 +216,7 @@ function template_preprocess_we_megamenu_li(&$vars) {
   $menu_name = $vars['menu_name'];
   $block_theme = $vars['block_theme'];
   $data_config = WeMegaMenuBuilder::loadConfig($menu_name, $block_theme);
-  $menu_config = isset($data_config->menu_config) ? $data_config->menu_config : [];
+  $menu_config = $data_config->menu_config ?? [];
 
   $vars['attributes'] = new Attribute();
   $vars['attributes']['class'] = [];
@@ -343,7 +224,7 @@ function template_preprocess_we_megamenu_li(&$vars) {
   $vars['attributes']['class'][] = count($vars['subtree']) ? 'dropdown-menu' : '';
   $vars['attributes']['data-level'] = $vars['item']['level'];
   $vars['attributes']['data-element-type'] = 'we-mega-menu-li';
-  $vars['attributes']['description'] = isset($vars['item']['description']) ? $vars['item']['description'] : '';
+  $vars['attributes']['description'] = $vars['item']['description'] ?? '';
   $vars['href'] = '';
 
   if ($vars['item']['url'] == '<front>') {
@@ -379,12 +260,12 @@ function template_preprocess_we_megamenu_li(&$vars) {
     $vars['attributes']['class'][] = 'active-trail';
     $vars['link']['attributes']['class'][] = 'active-trail';
   }
-  
+
   if ($vars['subtree']) {
     $vars['content'] = [
       '#theme' => 'we_megamenu_submenu',
       '#items' => $vars['subtree'],
-      '#item_config' => isset($menu_config->{$vars['attributes']['data-id']}) ? $menu_config->{$vars['attributes']['data-id']} : [],
+      '#item_config' => $menu_config->{$vars['attributes']['data-id']} ?? [],
       '#section' => $vars['section'],
       '#block_theme' => $vars['block_theme'],
       '#menu_name' => $vars['menu_name'],
@@ -444,22 +325,23 @@ function template_preprocess_we_megamenu_submenu(array &$vars) {
     ];
   }
 
-  $submenu_config = isset($item_config->submenu_config) ? $item_config->submenu_config : [];
+  $submenu_config = $item_config->submenu_config ?? [];
 
   $vars['attributes'] = new Attribute();
   $vars['attributes']['class'] = [];
   $vars['attributes']['class'][] = 'we-mega-menu-submenu';
-  $vars['attributes']['class'][] = isset($submenu_config->class) ? $submenu_config->class : '';
+  $vars['attributes']['class'][] = $submenu_config->class ?? '';
   $vars['attributes']['data-element-type'] = 'we-mega-menu-submenu';
-  $vars['attributes']['data-submenu-width'] = isset($submenu_config->width) ? $submenu_config->width : '';
-  $vars['attributes']['data-class'] = isset($submenu_config->class) ? $submenu_config->class : '';
+  $vars['attributes']['data-submenu-width'] = $submenu_config->width ?? '';
+  $vars['attributes']['data-class'] = $submenu_config->class ?? '';
   $vars['attributes']['style'] = isset($submenu_config->width) ? 'width: ' . $submenu_config->width . 'px' : '';
 }
 
 /**
  * Prepare variables for we_megamenu_row.
  *
- * @param array $vars variables are declared in theme.
+ * @param array $vars
+ *   variables are declared in theme.
  * @param array $vars
  *   Variables are declared in theme.
  */
@@ -523,7 +405,7 @@ function template_preprocess_we_megamenu_col(array &$vars) {
         '#menu_name' => $vars['menu_name'],
         '#trail' => $vars['trail'],
       ];
-    } 
+    }
 
     if (isset($col_items->col_content->block_id)) {
       $block_id = $col_items->col_content->block_id;
@@ -540,13 +422,13 @@ function template_preprocess_we_megamenu_col(array &$vars) {
 
     $vars['attributes']['class'][] = 'span' . $col_config->width;
     $vars['attributes']['class'][] = isset($col_config->hidewhencollapse) && $col_config->hidewhencollapse && !empty($col_config->hidewhencollapse) ? 'hidden-collapse' : '';
-    $vars['attributes']['class'][] = isset($col_config->class) ? $col_config->class : '';
+    $vars['attributes']['class'][] = $col_config->class ?? '';
     $vars['attributes']['data-width'] = $col_config->width;
-    $vars['attributes']['data-block'] = isset($col_config->block) ? $col_config->block : '';
-    $vars['attributes']['data-blocktitle'] = isset($col_config->block_title) ? $col_config->block_title : '';
-    $vars['attributes']['data-hidewhencollapse'] = isset($col_config->hidewhencollapse) ? $col_config->hidewhencollapse : '0';
-    $vars['attributes']['data-class'] = isset($col_config->class) ? $col_config->class : '';
-    $vars['attributes']['data-blocktitle'] = isset($col_config->block_title) ? $col_config->block_title : '';
+    $vars['attributes']['data-block'] = $col_config->block ?? '';
+    $vars['attributes']['data-blocktitle'] = $col_config->block_title ?? '';
+    $vars['attributes']['data-hidewhencollapse'] = $col_config->hidewhencollapse ?? '0';
+    $vars['attributes']['data-class'] = $col_config->class ?? '';
+    $vars['attributes']['data-blocktitle'] = $col_config->block_title ?? '';
   }
   else {
     $vars['subul'] = [
@@ -618,20 +500,9 @@ function template_preprocess_we_megamenu_block(array &$vars) {
  *
  * Config Contextual link of Mega Menu blocks.
  */
+#[LegacyHook]
 function we_megamenu_block_view_we_megamenu_block_alter(array &$build, BlockPluginInterface $block) {
-  $menus = Menu::loadMultiple();
-  $menu_name = $block->getDerivativeId();
-  if (isset($menus[$menu_name])) {
-    $build['#contextual_links']['menu'] = [
-      'route_parameters' => [
-        'menu' => $menu_name,
-      ],
-    ];
-  }
-
-  $build['#contextual_links']['we_megamenu_block']['route_parameters'] = [
-    'menu_name' => $build['#derivative_plugin_id'],
-  ];
+  \Drupal::service(WeMegamenuHooks::class)->blockViewWeMegamenuBlockAlter($build, $block);
 }
 
 /**
@@ -639,109 +510,17 @@ function we_megamenu_block_view_we_megamenu_block_alter(array &$build, BlockPlug
  *
  * Reset menu to default status when origin menu changed.
  */
+#[LegacyHook]
 function we_megamenu_entity_insert(EntityInterface $entity) {
-  if (method_exists($entity, 'getTypedData') && method_exists($entity, 'getEntityTypeId')) {
-    $data = $entity->getTypedData();
-    $data = $data->toArray();
-    $entity_type = $entity->getEntityTypeId();
-
-    switch ($entity_type) {
-      case 'menu':
-        
-        break;
-      
-      case 'menu_link_content':
-        if (isset($data['parent'][0]['value'])) {
-          $mid_parent = $data['parent'][0]['value'];
-          $mid_parent = str_replace('menu_link_content:', '', $mid_parent);
-          $menu_name = $data['menu_name'][0]['value'];
-          $config = \Drupal::config('system.theme');    
-          $theme_name = $config->get('default');
-          # Load main menu and insert to megamenu
-          $menu_item_obj = new stdClass();
-          $menu_item_obj->rows_content = [];
-          $menu_item_obj->submenu_config = new stdClass();
-          $menu_item_obj->submenu_config->width = '';
-          $menu_item_obj->submenu_config->height = '';
-          $menu_item_obj->submenu_config->type = '';
-          $menu_item_obj->item_config = new stdClass();
-          $menu_item_obj->item_config->level = 0;
-          $menu_item_obj->item_config->type = '';
-          $menu_item_obj->item_config->id = $entity->get('uuid')->getString();
-          $menu_item_obj->item_config->submenu = '';
-          $menu_item_obj->item_config->hide_sub_when_collapse = '';
-          $menu_item_obj->item_config->group = '';
-          $menu_item_obj->item_config->class = '';
-          $menu_item_obj->item_config->{'data-icon'} = '';
-          $menu_item_obj->item_config->{'data-caption'} = '';
-          $menu_item_obj->item_config->{'data-alignsub'} = '';
-          $menu_item_obj->item_config->{'data-target'} = '_self';
-
-          # Mega menu config
-          $menu_config = WeMegaMenuBuilder::loadConfig($menu_name, $theme_name);
-          foreach ($menu_config->menu_config as $key_menu => $menu) {
-            $mid_parent = ($mid_parent == 'standard.front_page') ? base_path() : $mid_parent;
-            if ($key_menu == $mid_parent) {
-              $rows_content = $menu->rows_content;
-
-              $tmp_col_content = new stdClass();
-              $tmp_col_content->mlid = $entity->get('uuid')->getString();
-              $tmp_col_content->type = 'we-mega-menu-li';
-              $tmp_col_content->item_config = new stdClass();
-
-              $tmp_col_cfg = new stdClass();
-              $tmp_col_cfg->hidewhencollapse = '';
-              $tmp_col_cfg->type = 'we-mega-menu-col';
-              $tmp_col_cfg->width = 12;
-              $tmp_col_cfg->block = '';
-              $tmp_col_cfg->class = '';
-              $tmp_col_cfg->block_title = 0;
-
-              $child_item = [
-                'col_content' =>$tmp_col_content,
-                'col_cfg' =>$tmp_col_cfg,
-              ];
-              
-              $menu_position = WeMegaMenuBuilder::menuItemInsert($key_menu, $menu_config, $menu, $child_item);
-            }
-          }
-
-          $menu_config->menu_config->{$entity->get('uuid')->getString()} = $menu_item_obj;
-          $data_cfg = json_encode($menu_config);
-          WeMegaMenuBuilder::saveConfig($menu_name, $theme_name, $data_cfg);
-        }
-        break;
-    }
-  }
+  \Drupal::service(WeMegamenuHooks::class)->entityInsert($entity);
 }
 
 /**
  * Implements hook_entity_delete().
  */
+#[LegacyHook]
 function we_megamenu_entity_delete(EntityInterface $entity) {
-  if (method_exists($entity, 'getTypedData') && method_exists($entity, 'getEntityTypeId')) {
-    $data = $entity->getTypedData();
-    $data = $data->toArray();
-    $entity_type = $entity->getEntityTypeId();
-    
-
-    switch ($entity_type) {
-      case 'menu':
-      
-        break;
-      
-      case 'menu_link_content':
-        $menu_name = $data['menu_name'][0]['value'];
-        $config = \Drupal::config('system.theme');    
-        $theme_name = $config->get('default');
-        $menu_uuid = $entity->get('uuid')->getString();
-        $menu_uuid = ($menu_uuid == 'standard.front_page') ? base_path() : $menu_uuid;
-        $menu_config = WeMegaMenuBuilder::loadConfig($menu_name, $theme_name);
-        WeMegaMenuBuilder::menuItemDelete($menu_config, $menu_uuid);
-        WeMegaMenuBuilder::saveConfig($menu_name, $theme_name, json_encode($menu_config));
-        break;
-    }
-  }
+  \Drupal::service(WeMegamenuHooks::class)->entityDelete($entity);
 }
 
 /**
@@ -749,47 +528,9 @@ function we_megamenu_entity_delete(EntityInterface $entity) {
  *
  * Reset menu to default status when origin menu changed.
  */
+#[LegacyHook]
 function we_megamenu_entity_presave(EntityInterface $entity) {
-  if (method_exists($entity, 'getTypedData') && method_exists($entity, 'getEntityTypeId')) {
-    $data = $entity->getTypedData();
-    $data = $data->toArray();
-    $entity_type = $entity->getEntityTypeId();
-    switch ($entity_type) {
-      case 'menu':
-        $menu_name = $data['id'];
-        $config = \Drupal::config('system.theme');    
-        $theme_name = $config->get('default');
-        
-        $tmp_col_content = new stdClass();
-        $tmp_col_content->mlid = '';
-        $tmp_col_content->type = 'we-mega-menu-li';
-        $tmp_col_content->item_config = new stdClass();
-
-        $tmp_col_cfg = new stdClass();
-        $tmp_col_cfg->hidewhencollapse = '';
-        $tmp_col_cfg->type = 'we-mega-menu-col';
-        $tmp_col_cfg->width = 12;
-        $tmp_col_cfg->block = '';
-        $tmp_col_cfg->class = '';
-        $tmp_col_cfg->block_title = 0;
-
-        $child_item = [
-          'col_content' => $tmp_col_content,
-          'col_cfg' => $tmp_col_cfg,
-        ];
-
-        $menu_config = WeMegaMenuBuilder::loadConfig($menu_name, $theme_name);
-        if(!empty($menu_config)) {
-          $menu_config->menu_update_flag = 1;
-          WeMegaMenuBuilder::saveConfig($menu_name, $theme_name, json_encode($menu_config));
-        }
-        break;
-      
-      case 'menu_link_content':
-        
-        break;
-    }
-  }
+  \Drupal::service(WeMegamenuHooks::class)->entityPresave($entity);
 }
 
 /**
@@ -812,5 +553,5 @@ function we_megamenu_preprocess_html(&$vars) {
  */
 function we_megamenu_flush_render_cache() {
   $renderCache = \Drupal::service('cache.render');
-  $renderCache->invalidateAll();
+  $renderCache->deleteAll();
 }

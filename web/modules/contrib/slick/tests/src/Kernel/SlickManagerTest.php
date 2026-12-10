@@ -2,20 +2,28 @@
 
 namespace Drupal\Tests\slick\Kernel;
 
-use Drupal\slick\Entity\Slick;
-use Drupal\slick\SlickDefault;
-use Drupal\slick_ui\Form\SlickForm;
 use Drupal\Tests\blazy\Kernel\BlazyKernelTestBase;
 use Drupal\Tests\slick\Traits\SlickKernelTrait;
 use Drupal\Tests\slick\Traits\SlickUnitTestTrait;
+use Drupal\slick\Entity\Slick;
+use Drupal\slick\SlickDefault;
+use Drupal\slick_ui\Form\SlickForm;
 
 /**
  * Tests the Slick manager methods.
- *
- * @coversDefaultClass \Drupal\slick\SlickManager
- *
- * @group slick
  */
+/**
+ * A D12 compat, please update or ignore.
+ *
+ * @phpstan-ignore-next-line
+ */
+#[Group('blazy')]
+/**
+ * A D12 compat, please update or ignore.
+ *
+ * @phpstan-ignore-next-line
+ */
+#[RunTestsInSeparateProcesses]
 class SlickManagerTest extends BlazyKernelTestBase {
 
   use SlickUnitTestTrait;
@@ -83,8 +91,6 @@ class SlickManagerTest extends BlazyKernelTestBase {
 
   /**
    * Tests cases for various methods.
-   *
-   * @covers ::attach
    */
   public function testSlickManagerMethods() {
     $manager = $this->slickManager;
@@ -108,18 +114,13 @@ class SlickManagerTest extends BlazyKernelTestBase {
    *
    * @param bool $items
    *   Whether to provide items, or not.
-   * @param array $settings
+   * @param array<string, mixed> $settings
    *   The settings being tested.
    * @param array $options
    *   The options being tested.
    * @param mixed|bool|string $expected
    *   The expected output.
    *
-   * @covers ::slick
-   * @covers ::preRenderSlick
-   * @covers ::buildGrid
-   * @covers ::build
-   * @covers ::preRenderSlickWrapper
    * @dataProvider providerTestSlickBuild
    */
   public function testBuild($items, array $settings, array $options, $expected) {
@@ -177,7 +178,7 @@ class SlickManagerTest extends BlazyKernelTestBase {
    * @return array
    *   An array of tested data.
    */
-  public function providerTestSlickBuild() {
+  public static function providerTestSlickBuild() {
     $data[] = [
       TRUE,
       [
@@ -222,8 +223,6 @@ class SlickManagerTest extends BlazyKernelTestBase {
 
   /**
    * Tests for \Drupal\slick_ui\Form\SlickForm.
-   *
-   * @covers \Drupal\slick_ui\Form\SlickForm::typecastOptionset
    */
   public function testSlickForm() {
     $settings = [];

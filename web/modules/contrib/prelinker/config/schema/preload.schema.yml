@@ -14,9 +14,15 @@ prelinker.preload.*:
     as:
       type: string
       label: As
-    pages:
+    fetchpriority:
       type: string
-      label: Pages
+      label: 'Fetch Priority'
+    visibility:
+      type: sequence
+      label: 'Visibility conditions'
+      sequence:
+        type: condition.plugin.[%key]
+        label: 'Visibility condition'
     weight:
       type: number
       label: Weight

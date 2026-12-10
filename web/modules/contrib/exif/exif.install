@@ -5,6 +5,9 @@
  * Installation requirements for exif module.
  */
 
+use Drupal\Component\Utility\DeprecationHelper;
+use Drupal\Core\Extension\Requirement\RequirementSeverity;
+
 /**
  * Implements hook_requirements().
  */
@@ -17,7 +20,7 @@ function exif_requirements($phase) {
         'title' => t('Multibyte library is not available'),
         'description' => t('The Function mb_convert_encoding is not available on the system. Please ensure the PHP module named php-mbstring has been installed.'),
         'value' => t('php-mbstring library is not available'),
-        'severity' => REQUIREMENT_ERROR,
+        'severity' => DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::Error, fn() => REQUIREMENT_ERROR),
       ];
     }
     if (!function_exists('exif_read_data')) {
@@ -25,7 +28,7 @@ function exif_requirements($phase) {
         'title' => t('EXIF library is not available'),
         'description' => t('The Function exif_read_data is not available on the system. Please ensure the PHP module named EXIF has been installed if you are not using exiftool.'),
         'value' => t('EXIF library is not available'),
-        'severity' => REQUIREMENT_WARNING,
+        'severity' => DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::Warning, fn() => REQUIREMENT_WARNING),
       ];
     }
     if (!function_exists('iptcparse')) {
@@ -33,7 +36,7 @@ function exif_requirements($phase) {
         'title' => t('IPTC library is not available'),
         'description' => t('The Function iptcparse is not available on the system. Please ensure the PHP module named GD has been installed if you are not using exiftool.'),
         'value' => t('GD library is not available'),
-        'severity' => REQUIREMENT_WARNING,
+        'severity' => DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::Warning, fn() => REQUIREMENT_WARNING),
       ];
     }
     if (!function_exists('GetImageSize')) {
@@ -41,7 +44,7 @@ function exif_requirements($phase) {
         'title' => t('Image library is not available'),
         'description' => t('The Function GetImageSize is not available on the system. Please ensure the PHP module named GD has been installed if you are not using exiftool.'),
         'value' => t('GD library is not available'),
-        'severity' => REQUIREMENT_WARNING,
+        'severity' => DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::Warning, fn() => REQUIREMENT_WARNING),
       ];
     }
   }

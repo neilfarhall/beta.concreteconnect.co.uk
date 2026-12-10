@@ -12,7 +12,7 @@ use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\exif\ExifFactory;
-use Drupal\file_entity\Entity\FileType;
+use Drupal\exif\ExifHelper;
 use Drupal\taxonomy\Entity\Vocabulary;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
@@ -101,87 +101,6 @@ class ExifSettingsForm extends ConfigFormBase implements ContainerInjectionInter
       '#description' => $this->t('If a timestamp is selected (for example the date the picture was taken), you can specify here how granular the timestamp should be. If you select default it will just take whatever is available in the picture. If you select Day, the Date saved will look something like 13-12-2008. This can be useful if you want to use some kind of grouping on the data.'),
     ];
 
-    $form['fieldname'] = [
-      '#type' => 'markup',
-      '#value' => "My Value Goes Here",
-    ];
-
-    $form['node'] = [
-      '#type' => 'details',
-      '#title' => $this->t('Content types'),
-      '#group' => 'exif',
-    ];
-    $all_nodetypes = $this->entityTypeManager->getStorage('node_type')
-      ->loadMultiple();
-    $all_nt = [];
-    foreach ($all_nodetypes as $item) {
-      $all_nt[$item->id()] = $item->label();
-    }
-    $form['node']['nodetypes'] = [
-      '#type' => 'checkboxes',
-      '#title' => $this->t('Nodetypes'),
-      '#options' => $all_nt,
-      '#default_value' => $config->get('nodetypes'),
-      '#description' => $this->t('Select nodetypes which should be checked for iptc & exif data.'),
-    ];
-
-    // The old way (still in use so keep it).
-    if ($this->moduleHandler->moduleExists("file_entity")) {
-      $form['file'] = [
-        '#type' => 'details',
-        '#title' => $this->t('File types'),
-        '#group' => 'exif',
-      ];
-
-      $all_mt = [];
-      $all_filetypes = FileType::loadEnabled();
-      // Setup file types.
-      foreach ($all_filetypes as $item) {
-        $all_mt[$item->id()] = $item->label();
-      }
-      $form['file']['filetypes'] = [
-        '#type' => 'checkboxes',
-        '#title' => $this->t('Filetypes'),
-        '#options' => $all_mt,
-        '#default_value' => $config->get('filetypes'),
-        '#description' => $this->t('Select filetypes which should be checked for Exif & IPTC data.'),
-      ];
-    }
-    else {
-      $form['file']['filetypes'] = [
-        '#type' => 'hidden',
-        '#value' => [],
-      ];
-    }
-
-    if ($this->moduleHandler->moduleExists("media")) {
-      $form['media'] = [
-        '#type' => 'details',
-        '#title' => $this->t('Media types'),
-        '#group' => 'exif',
-      ];
-
-      $all_mediatypes = $this->entityTypeManager->getStorage('media_type')
-        ->loadMultiple();
-      $all_mt = [];
-      foreach ($all_mediatypes as $item) {
-        $all_mt[$item->id()] = $item->label();
-      }
-      $form['media']['mediatypes'] = [
-        '#type' => 'checkboxes',
-        '#title' => $this->t('Mediatypes'),
-        '#options' => $all_mt,
-        '#default_value' => $config->get('mediatypes'),
-        '#description' => $this->t('Select mediatypes which should be checked for IPTC & Exif data.'),
-      ];
-    }
-    else {
-      $form['media']['mediatypes'] = [
-        '#type' => 'hidden',
-        '#default_value' => $config->get('mediatypes'),
-      ];
-    }
-
     $form['global']['update_metadata'] = [
       '#type' => 'checkbox',
       '#title' => $this->t('Refresh metadata on entity update'),
@@ -233,6 +152,57 @@ class ExifSettingsForm extends ConfigFormBase implements ContainerInjectionInter
       ];
     }
 
+    if ($this->moduleHandler->moduleExists("media")) {
+      $form['media'] = [
+        '#type' => 'details',
+        '#title' => $this->t('Media types'),
+        '#group' => 'exif',
+      ];
+
+      $all_mediatypes = $this->entityTypeManager->getStorage('media_type')
+        ->loadMultiple();
+      $all_mt = [];
+      foreach ($all_mediatypes as $item) {
+        $all_mt[$item->id()] = $item->label();
+      }
+      $form['media']['mediatypes'] = [
+        '#type' => 'checkboxes',
+        '#title' => $this->t('Mediatypes'),
+        '#options' => $all_mt,
+        '#default_value' => $config->get('mediatypes'),
+        '#description' => $this->t('Select mediatypes which should be checked for IPTC & Exif data.'),
+      ];
+
+      $meta_data = ExifHelper::allMetaData();
+      $meta_options = [];
+      if (is_array($meta_data) && count($meta_data) > 0) {
+        foreach ($meta_data as $meta_group => $meta_tags) {
+          if (is_array($meta_tags)) {
+            foreach (array_keys($meta_tags) as $meta_tag) {
+              $meta_options[$meta_group][$meta_group . ':' . $meta_tag] = $meta_group . ':' . $meta_tag;
+            }
+          }
+        }
+      }
+      $form['media']['save_alt'] = [
+        '#type' => 'select',
+        '#title' => $this->t('Pre-load meta data as image "alt" text'),
+        '#options' => $meta_options,
+        '#default_value' => $config->get('save_alt') ?? '',
+        '#description' => $this->t('Automatically save the value of this meta data element to the image "alt" value when the file is uploaded. This works with the basic core media uploader; support for DropzoneJS is available by enabling the EXIF+DropzoneJS module.'),
+        '#disabled' => !count($meta_options),
+        '#empty_option' => $this->t('- Not used -'),
+        '#required' => FALSE,
+      ];
+    }
+
+    else {
+      $form['media']['mediatypes'] = [
+        '#type' => 'hidden',
+        '#default_value' => $config->get('mediatypes'),
+      ];
+    }
+
     if ($this->moduleHandler->moduleExists('node')) {
       $all_nodetypes = $this->entityTypeManager->getStorage('node_type')
         ->loadMultiple();
@@ -254,52 +224,6 @@ class ExifSettingsForm extends ConfigFormBase implements ContainerInjectionInter
           '#options' => $all_types,
           '#default_value' => $config->get('nodetypes'),
           '#description' => $this->t('Select content types which should be checked for IPTC & Exif data.'),
-        ];
-      }
-    }
-
-    // The old way (still in use so keep it).
-    if ($this->moduleHandler->moduleExists('file_entity')) {
-      // List all file types.
-      $all_types = [];
-      foreach (FileType::loadEnabled() as $item) {
-        $all_types[$item->id()] = $item->label();
-      }
-      if (!empty($all_types)) {
-        $form['file'] = [
-          '#type' => 'details',
-          '#title' => $this->t('File types'),
-          '#group' => 'exif',
-        ];
-        $form['file']['filetypes'] = [
-          '#type' => 'checkboxes',
-          '#title' => $this->t('File types'),
-          '#options' => $all_types,
-          '#default_value' => $config->get('filetypes'),
-          '#description' => $this->t('Select file types which should be checked for Exif & IPTC data.'),
-        ];
-      }
-    }
-
-    if ($this->moduleHandler->moduleExists('media')) {
-      $all_mediatypes = $this->entityTypeManager->getStorage('media_type')
-        ->loadMultiple();
-      $all_types = [];
-      foreach ($all_mediatypes as $item) {
-        $all_types[$item->id()] = $item->label();
-      }
-      if (!empty($all_types)) {
-        $form['media'] = [
-          '#type' => 'details',
-          '#title' => $this->t('Media types'),
-          '#group' => 'exif',
-        ];
-        $form['media']['mediatypes'] = [
-          '#type' => 'checkboxes',
-          '#title' => $this->t('Media types'),
-          '#options' => $all_types,
-          '#default_value' => $config->get('mediatypes'),
-          '#description' => $this->t('Select media types which should be checked for IPTC & Exif data.'),
         ];
       }
     }
@@ -339,6 +263,7 @@ class ExifSettingsForm extends ConfigFormBase implements ContainerInjectionInter
       ->set('date_format_exif', $form_state->getValue('date_format_exif'))
       ->set('extraction_solution', $form_state->getValue('extraction_solution'))
       ->set('exiftool_location', $form_state->getValue('exiftool_location'))
+      ->set('save_alt', $form_state->getValue('save_alt'))
       ->save();
 
     parent::submitForm($form, $form_state);

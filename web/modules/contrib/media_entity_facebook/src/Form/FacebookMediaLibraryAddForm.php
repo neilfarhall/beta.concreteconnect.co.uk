@@ -16,7 +16,7 @@ class FacebookMediaLibraryAddForm extends AddFormBase {
   /**
    * {@inheritdoc}
    */
-  public function getFormId() {
+  public function getFormId(): string {
     return 'media_entity_facebook_media_library_add';
   }
 

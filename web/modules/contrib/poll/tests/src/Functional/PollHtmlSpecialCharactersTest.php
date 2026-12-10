@@ -2,6 +2,8 @@
 
 namespace Drupal\Tests\poll\Functional;
 
+use Drupal\Core\StringTranslation\StringTranslationTrait;
+
 /**
  * Check that HTML special characters are displayed correctly.
  *
@@ -9,17 +11,33 @@ namespace Drupal\Tests\poll\Functional;
  */
 class PollHtmlSpecialCharactersTest extends PollTestBase {
 
+  use StringTranslationTrait;
+
+  /**
+   * Special choice string.
+   *
+   * @var string
+   */
+  protected string $specialChoice;
+
+  /**
+   * Page title string.
+   *
+   * @var string
+   */
+  protected string $pageTitle;
+
   /**
    * {@inheritdoc}
    */
-  function setUp(): void {
+  public function setUp(): void {
     parent::setUp();
 
-    $this->special_choice = '> old & spice <';
-    $this->page_title = 'Salt & pepper > here';
+    $this->specialChoice = '> old & spice <';
+    $this->pageTitle = 'Salt & pepper > here';
 
     $this->poll
-      ->setQuestion($this->page_title)
+      ->setQuestion($this->pageTitle)
       ->setAnonymousVoteAllow(TRUE)
       ->save();
   }
@@ -34,14 +52,14 @@ class PollHtmlSpecialCharactersTest extends PollTestBase {
 
     // Verify the page title.
     $result = $this->xpath("//div[contains(concat(' ', @class, ' '), ' block-page-title-block ')]/h1");
-    $this->assertEquals($this->page_title, $result[0]->getText(), 'HTML entities displayed correctly in page title.');
+    $this->assertEquals($this->pageTitle, $result[0]->getText(), 'HTML entities displayed correctly in page title.');
     $this->drupalGet('poll/' . $this->poll->id());
 
     // Verify the poll title is escaped correctly in the poll results.
-    $this->submitForm(['choice' => 1], t('Vote'));
+    $this->submitForm(['choice' => '1'], 'Vote');
     $this->assertSession()->pageTextContains('Your vote has been recorded.');
     $this->drupalGet('polls');
-    $this->assertSession()->elementTextContains('css', 'h3.poll-question', $this->page_title);
+    $this->assertSession()->elementTextContains('css', 'h3.poll-question', $this->pageTitle);
   }
 
   /**
@@ -50,7 +68,7 @@ class PollHtmlSpecialCharactersTest extends PollTestBase {
   public function testPollChoice() {
     $poll = $this->poll;
     // Update the first choice.
-    $poll->choice[0]->entity->setChoice($this->special_choice);
+    $poll->choice[0]->entity->setChoice($this->specialChoice);
     $poll->choice[0]->entity->save();
 
     // View the updated poll.
@@ -59,16 +77,17 @@ class PollHtmlSpecialCharactersTest extends PollTestBase {
 
     // Verify the updated choice.
     $result = $this->xpath("//div[@id='edit-choice']/div[1]/label/text()");
-    $this->assertEquals($this->special_choice, $result[0]->getText(), 'HTML entities displayed correctly in choice option.');
+    $this->assertEquals($this->specialChoice, $result[0]->getText(), 'HTML entities displayed correctly in choice option.');
     $this->drupalGet('poll/' . $this->poll->id());
 
     // Vote.
-    $this->submitForm(['choice' => 1], t('Vote'));
+    $this->submitForm(['choice' => '1'], 'Vote');
     $this->assertSession()->pageTextContains('Your vote has been recorded.');
     $this->assertSession()->pageTextContains('Total votes: 1');
 
     // Verify the results page.
     $result = $this->xpath('//*[@id="poll-view-form-1"]/div/dl/dt[1]/text()');
-    $this->assertEquals($this->special_choice, $result[0]->getText(), 'HTML entities displayed correctly in vote results.');
+    $this->assertEquals($this->specialChoice, $result[0]->getText(), 'HTML entities displayed correctly in vote results.');
   }
+
 }

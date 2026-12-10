@@ -93,24 +93,6 @@ function slick_lightbox_blazy_settings_alter(array &$build, $items) {
 }
 
 /**
- * Overrides variables for theme_blazy().
- *
- * @todo remove post blazy:2.17.
- */
-function slick_lightbox_preprocess_blazy(array &$variables) {
-  $settings = &$variables['settings'];
-  $blazies  = $settings['blazies'];
-  $switch   = $settings['media_switch'] ?? '';
-
-  // With clones, add a persistent delta.
-  if ($switch == 'slick_lightbox') {
-    if (!isset($variables['url_attributes']['data-b-delta'])) {
-      $variables['url_attributes']['data-b-delta'] = $blazies->get('delta');
-    }
-  }
-}
-
-/**
  * Implements hook_help().
  */
 function slick_lightbox_help($route_name) {

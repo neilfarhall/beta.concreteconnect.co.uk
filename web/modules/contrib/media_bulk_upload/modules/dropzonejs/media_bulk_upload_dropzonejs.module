@@ -1,12 +1,12 @@
 <?php
 
 /**
+ * @file
+ * Contains custom code for media_bulk_upload_dropzonejs.
+ */
+
+/**
  * Implements hook_media_bulk_upload_file_ids_alter().
- *
- * @param array $file_ids
- * @param string $media_bulk_config_id
- *
- * @return void
  */
 function media_bulk_upload_dropzonejs_media_bulk_upload_file_ids_alter(array &$file_ids, string $media_bulk_config_id) {
   if (!isset($file_ids['uploaded_files'])) {

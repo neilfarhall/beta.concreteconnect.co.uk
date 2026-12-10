@@ -15,7 +15,7 @@ class MediaBulkConfigListBuilder extends ConfigEntityListBuilder {
    * {@inheritdoc}
    */
   public function buildHeader() {
-    $header['label'] = $this->t('Media Bulk Config');
+    $header['label'] = $this->t('Media bulk upload configuration');
     $header['id'] = $this->t('Machine name');
     return $header + parent::buildHeader();
   }
@@ -26,7 +26,6 @@ class MediaBulkConfigListBuilder extends ConfigEntityListBuilder {
   public function buildRow(EntityInterface $entity) {
     $row['label'] = $entity->label();
     $row['id'] = $entity->id();
-    // You probably want a few more properties here...
     return $row + parent::buildRow($entity);
   }
 
@@ -35,9 +34,12 @@ class MediaBulkConfigListBuilder extends ConfigEntityListBuilder {
    */
   public function render() {
     $build = parent::render();
-    $build['table']['#empty'] = $this->t('No media types available. <a href=":url">Add media type</a>.', [
-      ':url' => Url::fromRoute('entity.media_bulk_config.add_form')->toString(),
-    ]);
+    $build['table']['#empty'] = $this->t(
+      'There is no media bulk upload configuration yet. <a href=":url">Add a new media bulk upload configuration.</a>.',
+      [
+        ':url' => Url::fromRoute('entity.media_bulk_config.add_form')->toString(),
+      ]);
     return $build;
   }
+
 }

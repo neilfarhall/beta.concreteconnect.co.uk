@@ -15,11 +15,15 @@ class ContextServiceProvider extends ServiceProviderBase {
    * {@inheritdoc}
    */
   public function alter(ContainerBuilder $container) {
-    // Override the menu active trail with a new class.
+    // Override the menu active trail with a new class, unless another module
+    // has already replaced core's class.
     $definition = $container->getDefinition('menu.active_trail');
-    if (!is_subclass_of($definition, 'Drupal\Core\Menu\MenuActiveTrail') && $definition instanceof MenuActiveTrail) {
-      $definition->setClass('Drupal\context\ContextMenuActiveTrail');
-      $definition->addArgument($container->getDefinition('context.manager'));
+    if ($definition->getClass() === MenuActiveTrail::class) {
+      // Only the class is changed, so core's constructor arguments are passed
+      // unchanged. ContextMenuActiveTrail gets the context manager itself, so
+      // a module that later replaces the class isn't left with a method call
+      // its class doesn't have.
+      $definition->setClass(ContextMenuActiveTrail::class);
     }
   }
 

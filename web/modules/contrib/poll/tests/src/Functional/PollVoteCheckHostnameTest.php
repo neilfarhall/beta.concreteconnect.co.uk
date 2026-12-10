@@ -3,24 +3,28 @@
 namespace Drupal\Tests\poll\Functional;
 
 use Drupal\Core\Session\AccountInterface;
-use Drupal\Core\Session\AnonymousUserSession;
+use Drupal\Core\StringTranslation\StringTranslationTrait;
 
 /**
- * Check that users and anonymous users from specified ip-address can only vote once.
+ * Check users and anonymous users from specified ip-address can only vote once.
  *
  * @group poll
  */
 class PollVoteCheckHostnameTest extends PollTestBase {
+  use StringTranslationTrait;
 
-  function setUp(): void {
+  /**
+   * {@inheritdoc}
+   */
+  public function setUp(): void {
     parent::setUp();
 
     // Allow anonymous users to vote on polls.
-    user_role_change_permissions(AccountInterface::ANONYMOUS_ROLE, array(
+    user_role_change_permissions(AccountInterface::ANONYMOUS_ROLE, [
       // 'vote on polls' => TRUE,
       'cancel own vote' => TRUE,
       'access polls' => TRUE,
-    ));
+    ]);
 
     $this->poll->setAnonymousVoteAllow(TRUE)->save();
   }
@@ -31,27 +35,27 @@ class PollVoteCheckHostnameTest extends PollTestBase {
    * Also checks that authenticated users can only vote once, even when the
    * user's IP address has changed.
    */
-  function testHostnamePollVote() {
+  public function testHostnamePollVote() {
 
-    $web_user2 = $this->drupalCreateUser(array('access polls'));
+    $webUser2 = $this->drupalCreateUser(['access polls']);
     // Login User1.
-    $this->drupalLogin($this->web_user);
+    $this->drupalLogin($this->webUser);
 
-    $edit = array(
+    $edit = [
       'choice' => '1',
-    );
+    ];
     $this->drupalGet('poll/' . $this->poll->id());
 
-    //  $this->web_user->getUserName();
+    // $this->webUser->getUserName();
     // User1 vote on Poll.
-    $this->submitForm($edit, t('Vote'));
-    $this->assertSession()->pageTextContains(t('Your vote has been recorded.'));
-    $this->assertSession()->pageTextContains(t('Total votes: @votes', array('@votes' => 1)));
+    $this->submitForm($edit, 'Vote');
+    $this->assertSession()->pageTextContains('Your vote has been recorded.');
+    $this->assertSession()->pageTextContains('Total votes: 1');
 
     // Check to make sure User1 cannot vote again.
     $this->drupalGet('poll/' . $this->poll->id());
     $elements = $this->xpath('//input[@value="Vote"]');
-    $this->assertTrue(empty($elements), $this->web_user->getAccountName() . " is not able to vote again.");
+    $this->assertTrue(empty($elements), $this->webUser->getAccountName() . " is not able to vote again.");
     $elements = $this->xpath('//input[@value="Cancel vote"]');
     $this->assertTrue(!empty($elements), "'Cancel vote' button appears.");
 
@@ -65,9 +69,9 @@ class PollVoteCheckHostnameTest extends PollTestBase {
     $this->assertSession()->responseHeaderEquals('x-drupal-cache', 'HIT');
 
     // Anonymous user vote on Poll.
-    $this->submitForm($edit, t('Vote'));
-    $this->assertSession()->pageTextContains(t('Your vote has been recorded.'));
-    $this->assertSession()->pageTextContains(t('Total votes: @votes', array('@votes' => 2)));
+    $this->submitForm($edit, 'Vote');
+    $this->assertSession()->pageTextContains('Your vote has been recorded.');
+    $this->assertSession()->pageTextContains('Total votes: 2');
     $elements = $this->xpath('//input[@value="Cancel vote"]');
     $this->assertTrue(!empty($elements), "'Cancel vote' button appears.");
 
@@ -80,13 +84,13 @@ class PollVoteCheckHostnameTest extends PollTestBase {
     $this->assertTrue(!empty($elements), "'Cancel vote' button appears.");
 
     // Login User2.
-    $this->drupalLogin($web_user2);
+    $this->drupalLogin($webUser2);
     $this->drupalGet('poll/' . $this->poll->id());
 
     // User2 vote on poll.
-    $this->submitForm($edit, t('Vote'));
-    $this->assertSession()->pageTextContains(t('Your vote has been recorded.'));
-    $this->assertSession()->pageTextContains(t('Total votes: @votes', array('@votes' => 3)));
+    $this->submitForm($edit, 'Vote');
+    $this->assertSession()->pageTextContains('Your vote has been recorded.');
+    $this->assertSession()->pageTextContains('Total votes: 3');
     $elements = $this->xpath('//input[@value="Cancel vote"]');
     $this->assertTrue(empty($elements), "'Cancel vote' button does not appear.");
 
@@ -95,9 +99,9 @@ class PollVoteCheckHostnameTest extends PollTestBase {
 
     // Change host name for anonymous users.
     \Drupal::database()->update('poll_vote')
-      ->fields(array(
+      ->fields([
         'hostname' => '123.456.789.1',
-      ))
+      ])
       ->condition('hostname', '', '<>')
       ->execute();
 
@@ -105,9 +109,9 @@ class PollVoteCheckHostnameTest extends PollTestBase {
     // a hostname change.
     $this->drupalGet('poll/' . $this->poll->id());
     $this->assertSession()->responseHeaderEquals('x-drupal-cache', 'HIT');
-    $this->submitForm($edit, t('Vote'));
-    $this->assertSession()->pageTextContains(t('Your vote has been recorded.'));
-    $this->assertSession()->pageTextContains(t('Total votes: @votes', array('@votes' => 4)));
+    $this->submitForm($edit, 'Vote');
+    $this->assertSession()->pageTextContains('Your vote has been recorded.');
+    $this->assertSession()->pageTextContains('Total votes: 4');
     $elements = $this->xpath('//input[@value="Cancel vote"]');
     $this->assertTrue(!empty($elements), "'Cancel vote' button appears.");
 
@@ -118,19 +122,20 @@ class PollVoteCheckHostnameTest extends PollTestBase {
     $this->getSession()->setCookie($this->getSessionName());
     $this->drupalGet('poll/' . $this->poll->id());
     $this->assertSession()->responseHeaderEquals('x-drupal-cache', 'HIT');
-    $this->submitForm($edit, t('Vote'));
-    $this->assertSession()->pageTextContains(t('Your vote for this poll has already been submitted.'));
+    $this->submitForm($edit, 'Vote');
+    $this->assertSession()->pageTextContains('Your vote for this poll has already been submitted.');
     $elements = $this->xpath('//input[@value="Cancel vote"]');
     $this->assertTrue(empty($elements), "'Cancel vote' button does not appear.");
 
     // Login User1.
-    $this->drupalLogin($this->web_user);
+    $this->drupalLogin($this->webUser);
 
     // Check to make sure User1 still cannot vote even after hostname changed.
     $this->drupalGet('poll/' . $this->poll->id());
     $elements = $this->xpath('//input[@value="Vote"]');
-    $this->assertTrue(empty($elements), $this->web_user->getAccountName() . " is not able to vote again.");
+    $this->assertTrue(empty($elements), $this->webUser->getAccountName() . " is not able to vote again.");
     $elements = $this->xpath('//input[@value="Cancel vote"]');
     $this->assertTrue(!empty($elements), "'Cancel vote' button appears.");
   }
+
 }

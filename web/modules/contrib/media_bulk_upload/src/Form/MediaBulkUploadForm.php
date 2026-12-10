@@ -2,7 +2,7 @@
 
 namespace Drupal\media_bulk_upload\Form;
 
-use Drupal;
+use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Component\Utility\Bytes;
 use Drupal\Component\Utility\Environment;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
@@ -12,7 +12,6 @@ use Drupal\Core\Form\FormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Messenger\MessengerInterface;
 use Drupal\Core\Session\AccountProxyInterface;
-use Drupal\Core\Utility\Error;
 use Drupal\file\Entity\File;
 use Drupal\file\FileInterface;
 use Drupal\file\FileRepositoryInterface;
@@ -21,11 +20,11 @@ use Drupal\media\MediaInterface;
 use Drupal\media\MediaTypeInterface;
 use Drupal\media_bulk_upload\Entity\MediaBulkConfigInterface;
 use Drupal\media_bulk_upload\MediaSubFormManager;
-use Exception;
 use Symfony\Component\DependencyInjection\ContainerInterface;
+use Drupal\Core\Logger\LoggerChannelFactoryInterface;
 
 /**
- * Class BulkMediaUploadForm.
+ * Builds form for media bulk upload.
  *
  * @package Drupal\media_upload\Form
  */
@@ -78,7 +77,7 @@ class MediaBulkUploadForm extends FormBase {
    *
    * @var array
    */
-  protected $allowed_extensions = [];
+  protected $allowedExtensions = [];
 
   /**
    * The current user.
@@ -102,7 +101,35 @@ class MediaBulkUploadForm extends FormBase {
   protected $fileValidator;
 
   /**
-   * BulkMediaUploadForm constructor.
+   * The Drupal Logger Factory.
+   *
+   * @var \Drupal\Core\Logger\LoggerChannelFactoryInterface
+   */
+  protected $loggerFactory;
+
+  /**
+   * The module handler service.
+   *
+   * @var \Drupal\Core\Extension\ModuleHandlerInterface
+   */
+  protected $moduleHandler;
+
+  /**
+   * The file system service.
+   *
+   * @var \Drupal\Core\File\FileSystemInterface
+   */
+  protected $fileSystem;
+
+  /**
+   * The access control handler for media entities.
+   *
+   * @var \Drupal\Core\Access\AccessControlHandlerInterface
+   */
+  protected $accessControlHandler;
+
+  /**
+   * Constructs a new BulkMediaUploadForm.
    *
    * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
    *   Entity type manager.
@@ -111,14 +138,32 @@ class MediaBulkUploadForm extends FormBase {
    * @param \Drupal\Core\Session\AccountProxyInterface $currentUser
    *   Current User.
    * @param \Drupal\Core\Messenger\MessengerInterface $messenger
-   *   The messenger.
+   *   The messenger service.
+   * @param Drupal\file\FileRepositoryInterface $fileRepository
+   *   The file repository service.
    * @param \Drupal\file\Validation\FileValidatorInterface $validator
    *   File validation service.
+   * @param \Drupal\Core\Logger\LoggerChannelFactoryInterface $loggerFactory
+   *   The Drupal Logger Factory.
+   * @param \Drupal\Core\Extension\ModuleHandlerInterface $moduleHandler
+   *   The module handler service.
+   * @param Drupal\Core\File\FileSystemInterface $fileSystem
+   *   The file system service.
    *
    * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
    * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
    */
-  public function __construct(EntityTypeManagerInterface $entityTypeManager, MediaSubFormManager $mediaSubFormManager, AccountProxyInterface $currentUser, MessengerInterface $messenger, FileRepositoryInterface $fileRepository, FileValidatorInterface $validator) {
+  public function __construct(
+    EntityTypeManagerInterface $entityTypeManager,
+    MediaSubFormManager $mediaSubFormManager,
+    AccountProxyInterface $currentUser,
+    MessengerInterface $messenger,
+    FileRepositoryInterface $fileRepository,
+    FileValidatorInterface $validator,
+    LoggerChannelFactoryInterface $loggerFactory,
+    ModuleHandlerInterface $moduleHandler,
+    FileSystemInterface $fileSystem,
+  ) {
     $this->mediaTypeStorage = $entityTypeManager->getStorage('media_type');
     $this->mediaBulkConfigStorage = $entityTypeManager->getStorage('media_bulk_config');
     $this->mediaStorage = $entityTypeManager->getStorage('media');
@@ -129,6 +174,10 @@ class MediaBulkUploadForm extends FormBase {
     $this->fileRepository = $fileRepository;
     $this->maxFileSizeForm = '';
     $this->fileValidator = $validator;
+    $this->loggerFactory = $loggerFactory;
+    $this->moduleHandler = $moduleHandler;
+    $this->fileSystem = $fileSystem;
+    $this->accessControlHandler = $entityTypeManager->getAccessControlHandler('media');
   }
 
   /**
@@ -144,7 +193,10 @@ class MediaBulkUploadForm extends FormBase {
       $container->get('current_user'),
       $container->get('messenger'),
       $container->get('file.repository'),
-      $container->get('file.validator')
+      $container->get('file.validator'),
+      $container->get('logger.factory'),
+      $container->get('module_handler'),
+      $container->get('file_system'),
     );
   }
 
@@ -185,6 +237,10 @@ class MediaBulkUploadForm extends FormBase {
     $mediaTypeLabels = [];
 
     foreach ($mediaTypes as $mediaType) {
+      // Check if current user has permission to create media of this type.
+      if (!$this->accessControlHandler->createAccess($mediaType->id(), $this->currentUser)) {
+        continue;
+      }
       $extensions = $mediaTypeManager->getMediaTypeExtensions($mediaType);
       natsort($extensions);
       $this->addAllowedExtensions($extensions);
@@ -212,7 +268,6 @@ class MediaBulkUploadForm extends FormBase {
     $form['information_wrapper']['information_label'] = [
       '#type' => 'html_tag',
       '#tag' => 'label',
-      '#value' => $this->t('Information'),
       '#attributes' => [
         'class' => [
           'form-control-label',
@@ -223,7 +278,7 @@ class MediaBulkUploadForm extends FormBase {
 
     $form['information_wrapper']['information'] = [
       '#theme' => 'item_list',
-      '#title' => $this->t('Media Types:'),
+      '#title' => $this->t('Media types'),
       '#items' => $mediaTypeLabels,
     ];
 
@@ -237,15 +292,15 @@ class MediaBulkUploadForm extends FormBase {
       ];
     }
 
-    $validators = array(
-      'FileExtension' => ['extensions' => implode(' ', $this->allowed_extensions)],
+    $validators = [
+      'FileExtension' => ['extensions' => implode(' ', $this->allowedExtensions)],
       'FileSizeLimit' => ['fileLimit' => Bytes::toNumber($this->maxFileSizeForm)],
-    );
+    ];
 
     $form['file_upload'] = [
       '#type' => 'managed_file',
       '#multiple' => TRUE,
-      '#title' => $this->t('File Upload'),
+      '#title' => $this->t('File upload'),
       '#required' => TRUE,
       '#description' => $this->t('Click or drop your files here. You can upload up to <strong>@limit</strong> files at once.', ['@limit' => ini_get('max_file_uploads')]),
       '#upload_validators' => $validators,
@@ -281,31 +336,31 @@ class MediaBulkUploadForm extends FormBase {
    * Add allowed extensions.
    *
    * @param array $extensions
-   *   Allowed Extensions.
+   *   A list of allowed extensions.
    *
    * @return $this
    *   MediaBulkUploadForm.
    */
   protected function addAllowedExtensions(array $extensions) {
-    $this->allowed_extensions = array_unique(array_merge($this->allowed_extensions, $extensions));
+    $this->allowedExtensions = array_unique(array_merge($this->allowedExtensions, $extensions));
 
     return $this;
   }
 
   /**
-   * Validate if a max file size is bigger then the current max file size.
+   * Checks if a max file size is bigger then the current max file size.
    *
-   * @param string $MaxFileSize
-   *   File Size.
+   * @param string $maxFileSize
+   *   Maximum file size.
    *
    * @return bool
-   *  TRUE if the given size is larger than the one that is set.
+   *   TRUE if the given size is larger than the one that is set.
    */
-  protected function isMaxFileSizeLarger($MaxFileSize) {
-    $size = Bytes::toNumber($MaxFileSize);
+  protected function isMaxFileSizeLarger($maxFileSize) {
+    $maxSize = Bytes::toNumber($maxFileSize);
     $currentSize = Bytes::toNumber($this->maxFileSizeForm);
 
-    return ($size > $currentSize);
+    return ($maxSize > $currentSize);
   }
 
   /**
@@ -338,11 +393,11 @@ class MediaBulkUploadForm extends FormBase {
     $values = $form_state->getValues();
     $mediaBundleConfigId = $values['media_bundle_config'];
 
-    /** @var MediaBulkConfigInterface $mediaBulkConfig */
+    /** @var \Drupal\media_bulk_upload\Entity\MediaBulkConfigInterface $mediaBulkConfig */
     $mediaBulkConfig = $this->mediaBulkConfigStorage->load($mediaBundleConfigId);
     $fileIds = $values['file_upload'];
 
-    \Drupal::moduleHandler()->alter('media_bulk_upload_file_ids', $fileIds, $mediaBundleConfigId);
+    $this->moduleHandler->alter('media_bulk_upload_file_ids', $fileIds, $mediaBundleConfigId);
 
     if (empty($fileIds)) {
       return;
@@ -418,21 +473,16 @@ class MediaBulkUploadForm extends FormBase {
           '@id' => $id,
         ]
       );
-    } catch (Exception $e) {
-      if (method_exists(Error::class, 'logException')) {
-        Error::logException($this->getLogger('media_bulk_upload'), $e);
-      }
-      else {
-        // @phpstan-ignore-next-line
-        watchdog_exception('media_bulk_upload', $e);
-      }
+    }
+    catch (\Exception $e) {
+      $this->loggerFactory->get('media_bulk_upload')->error($e);
     }
   }
 
   /**
    * Batch finished callback.
    *
-   * @param boolean $success
+   * @param bool $success
    *   Batch success.
    * @param array $results
    *   Batch results.
@@ -441,12 +491,18 @@ class MediaBulkUploadForm extends FormBase {
    */
   public function batchFinished($success, array $results, array $operations) {
     if ($success) {
-      $this->messenger()->addMessage($this->t('@count media have been created.', ['@count' => count($results)]));
+      $this->messenger()->addMessage(
+        $this->t(
+          '@count media item(s) have been created.',
+          ['@count' => count($results)]
+        )
+      );
     }
     else {
       $errorOperation = reset($operations);
       $this->messenger()->addError(
-        $this->t('An error occurred while processing @operation with arguments : @args',
+        $this->t(
+          'An error occurred while processing @operation with arguments : @args',
           [
             '@operation' => $errorOperation[0],
             '@args' => print_r($errorOperation[0], TRUE),
@@ -478,8 +534,11 @@ class MediaBulkUploadForm extends FormBase {
     $filename = $file->getFilename();
 
     if (!$this->validateFile($file)) {
-      $this->messenger()->addError($this->t('File :filename does not have a valid extension or filename.', [':filename' => $filename]));
-      throw new Exception("File $filename does not have a valid extension or filename.");
+      $this->messenger()->addError(
+        $this->t('File @filename does not have a valid extension or filename.',
+        ['@filename' => $filename])
+      );
+      throw new \Exception("File $filename does not have a valid extension or filename.");
     }
 
     $allowedMediaTypes = $this->mediaSubFormManager->getMediaTypeManager()
@@ -491,42 +550,64 @@ class MediaBulkUploadForm extends FormBase {
     $mediaTypes = array_intersect_key($matchingMediaTypes, $allowedMediaTypes);
     $mediaType = reset($mediaTypes);
 
+    // Check if user has permission to create media of this type.
+    $can_create = $this->accessControlHandler->createAccess($mediaType->id(), $this->currentUser);
+    if (!$can_create) {
+      $this->messenger()->addError(
+        $this->t('You do not have permission to create media of type @media_type for file @filename.',
+        [
+          '@media_type' => $mediaType->label(),
+          '@filename' => $filename,
+        ])
+      );
+      throw new \Exception("You do not have permission to create media of type " . $mediaType->label() . " for file $filename.");
+    }
+
     if (!$this->validateFileSize($mediaType, $file)) {
       $fileSizeSetting = $this->mediaSubFormManager->getMediaTypeManager()
         ->getTargetFieldMaxSize($mediaType);
       $mediaTypeLabel = $mediaType->label();
       $this->messenger()
-        ->addError($this->t('File :filename exceeds the maximum file size of :file_size for media type :media_type exceeded.', [
-          ':filename' => $filename,
-          ':file_size' => $fileSizeSetting,
-          ':media_type' => $mediaTypeLabel,
-        ]));
-      throw new Exception("File $filename exceeds the maximum file size of $fileSizeSetting for media type $mediaTypeLabel exceeded.");
+        ->addError(
+          $this->t(
+            'File @filename exceeds the maximum file size of @file_size for media type @media_type exceeded.',
+            [
+              '@filename' => $filename,
+              '@file_size' => $fileSizeSetting,
+              '@media_type' => $mediaTypeLabel,
+            ]
+          )
+        );
+      throw new \Exception("File $filename exceeds the maximum file size of $fileSizeSetting for media type $mediaTypeLabel exceeded.");
     }
 
     if ($mediaType->getSource()->getPluginId() == 'image') {
       $errors = $this->validateImageResolution($mediaType, $file);
       if (!empty($errors)) {
-        $this->messenger()->addError($this->t('File :filename has image resolution errors. Check the logs for more details.', [':filename' => $filename]));
+        $this->messenger()->addError(
+          $this->t(
+            'File @filename has image resolution errors. Check the logs for more details.',
+            ['@filename' => $filename]
+          )
+        );
         throw new \Exception('File image resolution errors: ' . implode(', ', $errors));
       }
     }
 
     $uri_scheme = $this->mediaSubFormManager->getTargetFieldDirectory($mediaType);
     $destination = $uri_scheme . '/' . $file->getFilename();
-    $file_default_scheme = Drupal::config('system.file')->get('default_scheme') . '://';
-    if ($uri_scheme === $file_default_scheme) {
-      $destination = $uri_scheme . $file->getFilename();
-    }
 
     if (!$this->fileRepository->move($file, $destination, FileExists::Rename)) {
-      $this->messenger()->addError($this->t('File :filename could not be moved.', [':filename' => $filename]), 'error');
-      throw new Exception('File entity could not be moved.');
+      $this->messenger()->addError(
+        $this->t(
+          'File @filename could not be moved.',
+          ['@filename' => $filename]),
+        'error'
+      );
+      throw new \Exception('File entity could not be moved.');
     }
 
     $values = $this->getNewMediaValues($mediaType, $file);
-    /** @var \Drupal\media\MediaInterface $media */
-
     return $this->mediaStorage->create($values);
   }
 
@@ -534,6 +615,7 @@ class MediaBulkUploadForm extends FormBase {
    * Validate if the filename and extension are valid in the provided file info.
    *
    * @param \Drupal\file\FileInterface $file
+   *   File to be validated.
    *
    * @return bool
    *   If the file info validates, returns true.
@@ -546,8 +628,9 @@ class MediaBulkUploadForm extends FormBase {
    * Check the size of a file.
    *
    * @param \Drupal\media\MediaTypeInterface $mediaType
-   *   Media Type.
+   *   Media type.
    * @param \Drupal\file\FileInterface $file
+   *   File to be validated.
    *
    * @return bool
    *   True if max size for a given file do not exceeds max size for its type.
@@ -560,7 +643,7 @@ class MediaBulkUploadForm extends FormBase {
       : Environment::getUploadMaxSize();
 
     if ((int) $maxFileSize === 0) {
-      return true;
+      return TRUE;
     }
 
     return $fileSize <= $maxFileSize;
@@ -654,13 +737,20 @@ class MediaBulkUploadForm extends FormBase {
    */
   protected function prepareFormValues(FormStateInterface $form_state) {
     // If the shared name is empty, remove it from the form state.
-    // Otherwise the extractFormValues function will override with an empty value.
+    // Or it will override with an empty value.
     $shared = $form_state->getValue(['fields', 'shared']);
     if (empty($shared['name'][0]['value'])) {
       unset($shared['name']);
       $form_state->setValue(['fields', 'shared'], $shared);
     }
     return $this;
+  }
+
+  /**
+   * Route title callback.
+   */
+  public function getTitle(?MediaBulkConfigInterface $media_bulk_config) {
+    return $media_bulk_config->label();
   }
 
 }

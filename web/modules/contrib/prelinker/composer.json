@@ -1,0 +1,16 @@
+{
+    "name": "drupal/prelinker",
+    "description": "Allows configuration of preload and preconnect links, either within the response header or via Link elements in the Head section.",
+    "type": "drupal-module",
+    "homepage": "https://drupal.org/project/prelinker",
+    "license": "GPL-2.0-or-later",
+    "support": {
+        "issues": "https://www.drupal.org/project/issues/prelinker",
+        "source": "https://git.drupalcode.org/project/prelinker"
+    },
+    "require": {
+        "drupal/core": "^11"
+    },
+    "require-dev": {}
+}
+

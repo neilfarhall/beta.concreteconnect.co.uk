@@ -18,7 +18,7 @@ Provides a simple integration with Slick Lightbox.
 
 ## <a name="first"> </a>FIRST THINGS FIRST!
 Read more at:
-* [Github](https://git.drupalcode.org/project/blazy/-/blob/8.x-2.x/docs/README.md#first-things-first)
+* [Github](https://git.drupalcode.org/project/blazy/-/blob/3.0.x/docs/README.md#first-things-first)
 * [Blazy UI](/admin/help/blazy_ui#first)
 
 ***
@@ -35,7 +35,7 @@ Read more at:
 
     You can remove non-essential files, except these two files.
 
-* [Slick](https://drupal.org/project/slick), 2.9+.
+* [Slick 3.x](https://drupal.org/project/slick)
 
 
 ***

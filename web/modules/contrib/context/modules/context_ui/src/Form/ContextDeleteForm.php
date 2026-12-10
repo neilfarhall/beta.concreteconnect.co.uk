@@ -3,15 +3,18 @@
 namespace Drupal\context_ui\Form;
 
 use Drupal\Core\Url;
-use Drupal\context\ContextManager;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Entity\EntityConfirmFormBase;
-use Symfony\Component\DependencyInjection\ContainerInterface;
+use Drupal\context\ContextManager;
+use Drupal\Core\DependencyInjection\AutowireTrait;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Provides a form to delete a context.
  */
 class ContextDeleteForm extends EntityConfirmFormBase {
+
+  use AutowireTrait;
 
   /**
    * The Context module context manager.
@@ -21,22 +24,16 @@ class ContextDeleteForm extends EntityConfirmFormBase {
   protected $contextManager;
 
   /**
-   * ContextDeleteForm constructor.
+   * Constructs a new ContextDeleteForm.
    *
    * @param \Drupal\context\ContextManager $contextManager
    *   The Context module context manager.
    */
-  public function __construct(ContextManager $contextManager) {
+  public function __construct(
+    #[Autowire(service: 'context.manager')]
+    ContextManager $contextManager,
+  ) {
     $this->contextManager = $contextManager;
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public static function create(ContainerInterface $container) {
-    return new static(
-      $container->get('context.manager')
-    );
   }
 
   /**

@@ -16,7 +16,7 @@ interface ExcludeNodeTitleManagerInterface {
    * @return string
    *   Exclude mode.
    */
-  public function getBundleExcludeMode($param);
+  public function getBundleExcludeMode(mixed $param): string;
 
   /**
    * Loads excluded view modes for node type.
@@ -27,7 +27,7 @@ interface ExcludeNodeTitleManagerInterface {
    * @return array
    *   View modes.
    */
-  public function getExcludedViewModes($param);
+  public function getExcludedViewModes(mixed $param): array;
 
   /**
    * Loads excluded node ids list.
@@ -35,7 +35,7 @@ interface ExcludeNodeTitleManagerInterface {
    * @return array
    *   Nodes identifiers list.
    */
-  public function getExcludedNodes();
+  public function getExcludedNodes(): array;
 
   /**
    * Helper function to that extracts node information from $param.
@@ -43,10 +43,10 @@ interface ExcludeNodeTitleManagerInterface {
    * @param mixed $param
    *   Can be a NodeInterface object or integer value (nid).
    *
-   * @return mixed
+   * @return array|bool
    *   Returns an array with node id and node type, or FALSE if errors exist.
    */
-  public function getNodeInfo($param);
+  public function getNodeInfo(mixed $param): array|bool;
 
   /**
    * Checks if exclude from Search elements is enabled.
@@ -54,7 +54,7 @@ interface ExcludeNodeTitleManagerInterface {
    * @return bool
    *   Enabled status.
    */
-  public function isSearchExcluded();
+  public function isSearchExcluded(): bool;
 
   /**
    * Tells if node should get hidden or not.
@@ -65,17 +65,20 @@ interface ExcludeNodeTitleManagerInterface {
    *   Node view mode to check.
    *
    * @return bool
-   *   Returns boolean TRUE if should be hidden, FALSE when not.
+   *   Returns boolean TRUE if title should be hidden, FALSE when not.
    */
-  public function isTitleExcluded($param, $view_mode = 'full');
+  public function isTitleExcluded(mixed $param, string $view_mode = 'full'): bool;
 
   /**
    * Tells if node is in exclude list.
    *
    * @param mixed $param
    *   Can be a node object or integer value (nid).
+   *
+   * @return bool
+   *   Returns boolean if node is excluded list.
    */
-  public function isNodeExcluded($param);
+  public function isNodeExcluded(mixed $param): bool;
 
   /**
    * Remove the title from the variables array.
@@ -87,7 +90,7 @@ interface ExcludeNodeTitleManagerInterface {
    * @param string $view_mode
    *   View mode name.
    */
-  public function preprocessTitle(&$vars, $node, $view_mode);
+  public function preprocessTitle(mixed &$vars, mixed $node, string $view_mode);
 
   /**
    * Adds node to exclude list.
@@ -95,7 +98,7 @@ interface ExcludeNodeTitleManagerInterface {
    * @param mixed $param
    *   Can be a node object or integer value (nid).
    */
-  public function addNodeToList($param);
+  public function addNodeToList(mixed $param);
 
   /**
    * Removes node exclude list.
@@ -103,6 +106,30 @@ interface ExcludeNodeTitleManagerInterface {
    * @param mixed $param
    *   Can be a node object or integer value (nid).
    */
-  public function removeNodeFromList($param);
+  public function removeNodeFromList(mixed $param);
+
+  /**
+   * Retrieve render type.
+   *
+   * @return mixed
+   *   Returns render type.
+   */
+  public function getRenderType(): mixed;
+
+  /**
+   * Tells if render type is hidden.
+   *
+   * @return bool
+   *   Returns if render type equals hidden.
+   */
+  public function isRenderHidden(): bool;
+
+  /**
+   * Tells if render type is remove.
+   *
+   * @return bool
+   *   Returns if render type equals remove.
+   */
+  public function isRenderRemove(): bool;
 
 }

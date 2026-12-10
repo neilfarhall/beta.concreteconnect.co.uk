@@ -2,7 +2,7 @@ name: ccradix
 description: "ccradix theme based on <a href='https://www.drupal.org/project/radix' target='_blank'>Radix 6.x</a> and Bootstrap 5.x"
 screenshot: screenshot.png
 'alt text': 'ccradix theme screenshot'
-core_version_requirement: ^10
+core_version_requirement: ^10 || ^11
 engine: twig
 type: theme
 'base theme': radix
@@ -43,6 +43,5 @@ libraries-extend:
   clientside_validation_jquery/cv.jquery.validate:
     - ccradix/jquery.validate
 version: 6.0.2
-project: radix
 datestamp: 1746711574
 generator: 'radix_starterkit:6.0.2'

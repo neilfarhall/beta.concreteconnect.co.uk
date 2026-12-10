@@ -145,15 +145,15 @@ class SettingsForm extends ConfigFormBase {
       '#default_value' => $config->get('front_title'),
       '#options' => [
         0 => $this->t('Use "Home" as title'),
-        1 => $this->t('Uses the site name from the configuration settings: if this option is not set, a translated value for "Home" will be used.'),
-        2 => $this->t('Use title menu parent'),
+        1 => $this->t('Use site name from the configuration.'),
+        2 => $this->t('Use title from menu parent'),
       ],
     ];
 
     $form['exclude_empty_url'] = [
       '#type' => 'checkbox',
       '#title' => $this->t('Exclude menu items with empty URLs'),
-      '#description' => $this->t('If TRUE, menu items whose Link fields resolves to an empty string (like in the case "&lt;none&gt;" was used) will not be included in the breadcrumb trail.'),
+      '#description' => $this->t('If TRUE, menu items whose Link field resolves to an empty string (like in the case "&lt;none&gt;" was used) will not be included in the breadcrumb trail.'),
       '#default_value' => $config->get('exclude_empty_url'),
     ];
 
@@ -237,16 +237,16 @@ class SettingsForm extends ConfigFormBase {
    */
   public function submitForm(array &$form, FormStateInterface $form_state) {
     $this->config('menu_breadcrumb.settings')
-      ->set('determine_menu', (boolean) $form_state->getValue('determine_menu'))
-      ->set('disable_admin_page', (boolean) $form_state->getValue('disable_admin_page'))
-      ->set('append_current_page', (boolean) $form_state->getValue('append_current_page'))
-      ->set('current_page_as_link', (boolean) $form_state->getValue('current_page_as_link'))
-      ->set('stop_on_first_match', (boolean) $form_state->getValue('stop_on_first_match'))
-      ->set('append_member_page', (boolean) $form_state->getValue('append_member_page'))
-      ->set('member_page_as_link', (boolean) $form_state->getValue('member_page_as_link'))
+      ->set('determine_menu', $form_state->getValue('determine_menu'))
+      ->set('disable_admin_page', $form_state->getValue('disable_admin_page'))
+      ->set('append_current_page', $form_state->getValue('append_current_page'))
+      ->set('current_page_as_link', $form_state->getValue('current_page_as_link'))
+      ->set('stop_on_first_match', $form_state->getValue('stop_on_first_match'))
+      ->set('append_member_page', $form_state->getValue('append_member_page'))
+      ->set('member_page_as_link', $form_state->getValue('member_page_as_link'))
       ->set('front_title', $form_state->getValue('front_title'))
-      ->set('remove_home', (boolean) $form_state->getValue('remove_home'))
-      ->set('add_home', (boolean) $form_state->getValue('add_home'))
+      ->set('remove_home', $form_state->getValue('remove_home'))
+      ->set('add_home', $form_state->getValue('add_home'))
       ->set('menu_breadcrumb_menus', $form_state->getValue('menu_breadcrumb_menus'))
       ->set('exclude_empty_url', $form_state->getValue('exclude_empty_url'))
       ->set('exclude_disabled_menu_items', $form_state->getValue('exclude_disabled_menu_items'))

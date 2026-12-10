@@ -4,16 +4,22 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\layout_builder_restrictions_by_region\FunctionalJavascript;
 
+use Drupal\Component\Utility\DeprecationHelper;
+use Drupal\Tests\block_content\Traits\BlockContentCreationTrait;
+use Drupal\Tests\layout_builder_restrictions\FunctionalJavascript\LayoutBuilderRestrictionsTestBase;
 use Drupal\block_content\Entity\BlockContent;
-use Drupal\block_content\Entity\BlockContentType;
-use Drupal\FunctionalJavascriptTests\WebDriverTestBase;
+use Drupal\filter\FilterFormatRepositoryInterface;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Demonstrate that blocks can be restricted by category.
- *
- * @group layout_builder_restrictions_by_region
  */
-class BlockPlacementCategoryRestrictionTest extends WebDriverTestBase {
+#[Group('layout_builder_restrictions_by_region')]
+#[RunTestsInSeparateProcesses]
+class BlockPlacementCategoryRestrictionTest extends LayoutBuilderRestrictionsTestBase {
+
+  use BlockContentCreationTrait;
 
   /**
    * {@inheritdoc}
@@ -41,9 +47,6 @@ class BlockPlacementCategoryRestrictionTest extends WebDriverTestBase {
   protected function setUp(): void {
     parent::setUp();
 
-    // Create a node bundle.
-    $this->createContentType(['type' => 'bundle_with_section_field']);
-
     $this->drupalLogin($this->drupalCreateUser([
       'access administration pages',
       'administer blocks',
@@ -68,7 +71,7 @@ class BlockPlacementCategoryRestrictionTest extends WebDriverTestBase {
     ];
     $config = \Drupal::service('config.factory')->getEditable('layout_builder_restrictions.plugins');
     $config->set('plugin_config', $layout_builder_restrictions_plugins)->save();
-    $this->getSession()->resizeWindow(900, 2000);
+    $this->getSession()->resizeWindow(1600, 2000);
   }
 
   /**
@@ -77,10 +80,13 @@ class BlockPlacementCategoryRestrictionTest extends WebDriverTestBase {
   public function testBlockRestriction() {
     $this->blockTestSetup();
 
-    $this->getSession()->resizeWindow(1200, 4000);
+    $this->getSession()->resizeWindow(1600, 4000);
     $assert_session = $this->assertSession();
     $page = $this->getSession()->getPage();
     $field_ui_prefix = 'admin/structure/types/manage/bundle_with_section_field';
+    $restriction_form_selector = '#drupal-modal form[id^="layout-builder-by-region-allowed-blocks"]';
+    $content_fields_option = $restriction_form_selector . ' input[name="allowed_blocks[Content fields][restriction]"][value="all"]';
+    $inline_blocks_option = $restriction_form_selector . ' input[name="allowed_blocks[Inline blocks][restriction]"][value="all"]';
 
     // From the manage display page, go to manage the layout.
     $this->drupalGet("$field_ui_prefix/display/default");
@@ -120,13 +126,13 @@ class BlockPlacementCategoryRestrictionTest extends WebDriverTestBase {
     $element->click();
     $element = $page->find('xpath', '//*[@id="edit-layout-builder-restrictions-allowed-blocks-by-layout-layout-onecol-table"]/tbody/tr[@data-region="all_regions"]//a');
     $element->click();
-    $this->assertNotEmpty($assert_session->waitForText('Allowed blocks'));
+    $this->assertNotEmpty($assert_session->waitForElementVisible('css', $content_fields_option));
     // Set 'Content' fields category to be restricted.
     $element = $page->find('xpath', '//*[contains(@class, "form-item-allowed-blocks-content-fields-restriction")]/input[@value="restrict_all"]');
     $element->click();
-    $element = $page->find('xpath', '//*[starts-with(@id,"edit-submit--")]');
-    $element->click();
-    $this->assertNotEmpty($assert_session->waitForText('Save'));
+    $element = $assert_session->elementExists('css', $restriction_form_selector . ' input[type="submit"]');
+    $element->press();
+    $this->assertNotEmpty($assert_session->waitForElementRemoved('css', $restriction_form_selector));
     $page->pressButton('Save');
     $element = $page->find('xpath', '//*[@id="edit-layout-builder-restrictions-allowed-blocks-by-layout-layout-onecol"]/summary');
     $element->click();
@@ -135,9 +141,15 @@ class BlockPlacementCategoryRestrictionTest extends WebDriverTestBase {
     $this->clickLink('Manage layout');
     // Remove default one-column layout and replace with two-column layout.
     $this->clickLink('Remove Section 1');
-    $this->assertNotEmpty($assert_session->waitForText('Remove'));
-    $page->pressButton('Remove');
+    $remove_button = $assert_session->waitForElementVisible('css', '#drupal-off-canvas input[type="submit"][value="Remove"]');
+    $this->assertNotNull($remove_button);
+    $remove_button->press();
+    $this->assertNotEmpty($assert_session->waitForElementRemoved('css', '.layout-builder-remove-section.confirmation'));
+    $page->pressButton('Save layout');
+    $this->assertNotEmpty($assert_session->waitForText('Manage layout'));
+    $this->clickLink('Manage layout');
     $this->assertNotEmpty($assert_session->waitForLink('Add section'));
+    $this->assertNotEmpty($element);
     $this->clickLink('Add section');
     $this->assertNotEmpty($assert_session->waitForLink('Two column'));
     $this->clickLink('Two column');
@@ -173,7 +185,7 @@ class BlockPlacementCategoryRestrictionTest extends WebDriverTestBase {
     $element->click();
     $element = $page->find('xpath', '//*[@id="edit-layout-builder-restrictions-allowed-blocks-by-layout-layout-twocol-section-table"]/tbody/tr[@data-region="first"]//a');
     $element->click();
-    $this->assertNotEmpty($assert_session->waitForText('Allowed blocks'));
+    $this->assertNotEmpty($assert_session->waitForElementVisible('css', $content_fields_option));
 
     // Impose Custom Block type restrictions.
     $assert_session->checkboxChecked('Allow all existing & new Content fields blocks.');
@@ -187,9 +199,9 @@ class BlockPlacementCategoryRestrictionTest extends WebDriverTestBase {
     // Set block types category to be restricted.
     $element = $page->find('xpath', '//*[contains(@class, "form-item-allowed-blocks-custom-block-types-restriction")]/input[@value="restrict_all"]');
     $element->click();
-    $element = $page->find('xpath', '//*[starts-with(@id,"edit-submit--")]');
-    $element->click();
-    $this->assertNotEmpty($assert_session->waitForText('Save'));
+    $element = $assert_session->elementExists('css', $restriction_form_selector . ' input[type="submit"]');
+    $element->press();
+    $this->assertNotEmpty($assert_session->waitForElementRemoved('css', $restriction_form_selector));
     $page->pressButton('Save');
 
     $this->drupalGet("$field_ui_prefix/display/default");
@@ -225,7 +237,7 @@ class BlockPlacementCategoryRestrictionTest extends WebDriverTestBase {
     $element->click();
     $element = $page->find('xpath', '//*[@id="edit-layout-builder-restrictions-allowed-blocks-by-layout-layout-twocol-section-table"]/tbody/tr[@data-region="first"]//a');
     $element->click();
-    $this->assertNotEmpty($assert_session->waitForText('Allowed blocks'));
+    $this->assertNotEmpty($assert_session->waitForElementVisible('css', $inline_blocks_option));
 
     // Impose Custom Block type restrictions.
     $assert_session->checkboxChecked('Allow all existing & new Inline blocks blocks.');
@@ -234,9 +246,9 @@ class BlockPlacementCategoryRestrictionTest extends WebDriverTestBase {
     // Set Inline blocks category to be restricted.
     $element = $page->find('xpath', '//*[contains(@class, "form-item-allowed-blocks-inline-blocks-restriction")]/input[@value="restrict_all"]');
     $element->click();
-    $element = $page->find('xpath', '//*[starts-with(@id,"edit-submit--")]');
-    $element->click();
-    $this->assertNotEmpty($assert_session->waitForText('Save'));
+    $element = $assert_session->elementExists('css', $restriction_form_selector . ' input[type="submit"]');
+    $element->press();
+    $this->assertNotEmpty($assert_session->waitForElementRemoved('css', $restriction_form_selector));
     $page->pressButton('Save');
 
     $this->drupalGet("$field_ui_prefix/display/default");
@@ -275,22 +287,25 @@ class BlockPlacementCategoryRestrictionTest extends WebDriverTestBase {
    */
   protected function blockTestSetup() {
     // Create 2 custom block types, with 3 block instances.
-    $bundle = BlockContentType::create([
+    $this->createBlockContentType([
       'id' => 'basic',
       'label' => 'Basic',
     ]);
-    $bundle->save();
-    $bundle = BlockContentType::create([
+    $this->createBlockContentType([
       'id' => 'alternate',
       'label' => 'Alternate',
-    ]);
-    $bundle->save();
-    block_content_add_body_field($bundle->id());
+    ], TRUE);
     $blocks = [
       'Basic Block 1' => 'basic',
       'Basic Block 2' => 'basic',
       'Alternate Block 1' => 'alternate',
     ];
+    $default_format = DeprecationHelper::backwardsCompatibleCall(
+      \Drupal::VERSION,
+      '11.4.0',
+      fn() => \Drupal::service(FilterFormatRepositoryInterface::class)->getDefaultFormat()->id(),
+      fn() => filter_default_format(),
+    );
     foreach ($blocks as $info => $type) {
       $block = BlockContent::create([
         'info' => $info,
@@ -298,7 +313,7 @@ class BlockPlacementCategoryRestrictionTest extends WebDriverTestBase {
         'body' => [
           [
             'value' => 'This is the block content',
-            'format' => filter_default_format(),
+            'format' => $default_format,
           ],
         ],
       ]);

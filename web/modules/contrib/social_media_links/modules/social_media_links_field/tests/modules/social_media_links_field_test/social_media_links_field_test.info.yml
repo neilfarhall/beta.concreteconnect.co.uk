@@ -1,0 +1,14 @@
+type: module
+name: 'Social Media Links Field Test'
+description: 'Testing module for Social Media Links Field.'
+package: Testing
+
+dependencies:
+  - drupal:entity_test
+  - drupal:field
+  - social_media_links:social_media_links_field
+
+# Information added by Drupal.org packaging script on 2026-12-09
+version: '8.x-2.12'
+project: 'social_media_links'
+datestamp: 1796780438

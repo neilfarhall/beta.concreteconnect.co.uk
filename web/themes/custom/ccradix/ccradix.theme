@@ -89,19 +89,6 @@ function ccradix_preprocess_html(array &$variables): void {
     // Keep the remainder of your existing restricted-content code here.
   }
 
-  /**
-   * Implements hook_preprocess_taxonomy_term().
-   */
-  function ccradix_preprocess_taxonomy_term(array &$variables): void {
-    if (
-      isset($variables['term'])
-      && $variables['term'] instanceof TermInterface
-    ) {
-      $variables['attributes']['class'][] = 'news-type-page';
-      $variables['attributes']['class'][] =
-        'news-type--tid-' . $variables['term']->id();
-    }
-  }
 
 
   // Add body class for restricted news articles viewed by anonymous users.
@@ -114,6 +101,20 @@ function ccradix_preprocess_html(array &$variables): void {
     && $node->get('field_restricted_content')->value == 1
     && \Drupal::currentUser()->isAnonymous()) {
     $variables['attributes']['class'][] = 'restricted-anonymous';
+  }
+}
+
+/**
+ * Implements hook_preprocess_taxonomy_term().
+ */
+function ccradix_preprocess_taxonomy_term(array &$variables): void {
+  if (
+    isset($variables['term'])
+    && $variables['term'] instanceof TermInterface
+  ) {
+    $variables['attributes']['class'][] = 'news-type-page';
+    $variables['attributes']['class'][] =
+      'news-type--tid-' . $variables['term']->id();
   }
 }
 

@@ -2,14 +2,14 @@ name: Context UI
 description: 'Provides a simple UI for settings up a site structure using Context.'
 package: Context
 type: module
-core_version_requirement: ^9.3 || ^10 || ^11
+core_version_requirement: ^10.3 || ^11 || ^12
 configure: entity.context.collection
 
 # Module dependencies.
 dependencies:
   - context:context
 
-# Information added by Drupal.org packaging script on 2025-03-06
-version: '5.0.0-rc2'
+# Information added by Drupal.org packaging script on 2026-11-27
+version: '5.0.0-rc4'
 project: 'context'
-datestamp: 1741253307
+datestamp: 1795795948

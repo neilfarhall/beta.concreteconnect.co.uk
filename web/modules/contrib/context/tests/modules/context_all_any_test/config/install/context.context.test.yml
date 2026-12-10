@@ -1,6 +1,6 @@
 langcode: en
 status: true
-dependencies: {  }
+dependencies: {}
 name: test
 label: test
 group: null
@@ -13,4 +13,4 @@ conditions:
     status_codes:
       200: 200
     negate: false
-    context_mapping: {  }
+    context_mapping: {}

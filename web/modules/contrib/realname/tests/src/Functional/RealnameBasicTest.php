@@ -137,7 +137,7 @@ class RealnameBasicTest extends BrowserTestBase {
     // Assert real name field is not shown in manage form display list.
     $assert_session->pageTextNotContains('Real name');
 
-    $this->drupalGet('admin/config/people/accounts/display');
+    $this->drupalGet('admin/config/people/accounts/display/default');
     $this->assertSession()->titleEquals('Manage display | Drupal');
     // Assert real name field is shown in manage display.
     $assert_session->pageTextContains('Real name');
@@ -148,7 +148,7 @@ class RealnameBasicTest extends BrowserTestBase {
     $assert_session->pageTextNotContains('Real name');
 
     // Make realname field visible on user page.
-    $this->drupalGet('admin/config/people/accounts/display');
+    $this->drupalGet('admin/config/people/accounts/display/default');
     $edit = ['fields[realname][region]' => 'content'];
     $this->submitForm($edit, 'Save');
     $assert_session->statusCodeEquals(200);

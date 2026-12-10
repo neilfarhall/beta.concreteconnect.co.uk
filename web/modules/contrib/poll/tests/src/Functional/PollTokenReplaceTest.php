@@ -2,6 +2,7 @@
 
 namespace Drupal\Tests\poll\Functional;
 
+use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\poll\Entity\Poll;
 
 /**
@@ -10,6 +11,8 @@ use Drupal\poll\Entity\Poll;
  * @group poll
  */
 class PollTokenReplaceTest extends PollTestBase {
+
+  use StringTranslationTrait;
 
   /**
    * Creates a poll, then tests the tokens generated from it.
@@ -21,47 +24,47 @@ class PollTokenReplaceTest extends PollTestBase {
     $poll_nid = $poll->id();
 
     // Create four users and have each of them vote.
-    $vote_user1 = $this->drupalCreateUser(array('access polls', 'access content'));
+    $vote_user1 = $this->drupalCreateUser(['access polls', 'access content']);
     $this->drupalLogin($vote_user1);
-    $edit = array(
-      'choice' => $this->getChoiceId($poll, 1),
-    );
+    $edit = [
+      'choice' => (string) $this->getChoiceId($poll, 1),
+    ];
     $this->drupalGet('poll/' . $poll_nid);
-    $this->submitForm($edit, t('Vote'));
+    $this->submitForm($edit, 'Vote');
     $this->drupalLogout();
 
-    $vote_user2 = $this->drupalCreateUser(array('access polls', 'access content'));
+    $vote_user2 = $this->drupalCreateUser(['access polls', 'access content']);
     $this->drupalLogin($vote_user2);
-    $edit = array(
-      'choice' => $this->getChoiceId($poll, 1),
-    );
+    $edit = [
+      'choice' => (string) $this->getChoiceId($poll, 1),
+    ];
     $this->drupalGet('poll/' . $poll_nid);
-    $this->submitForm($edit, t('Vote'));
+    $this->submitForm($edit, 'Vote');
     $this->drupalLogout();
 
-    $vote_user3 = $this->drupalCreateUser(array('access polls', 'access content'));
+    $vote_user3 = $this->drupalCreateUser(['access polls', 'access content']);
     $this->drupalLogin($vote_user3);
-    $edit = array(
-      'choice' => $this->getChoiceId($poll, 2),
-    );
+    $edit = [
+      'choice' => (string) $this->getChoiceId($poll, 2),
+    ];
     $this->drupalGet('poll/' . $poll_nid);
-    $this->submitForm($edit, t('Vote'));
+    $this->submitForm($edit, 'Vote');
     $this->drupalLogout();
 
-    $vote_user4 = $this->drupalCreateUser(array('access polls', 'access content'));
+    $vote_user4 = $this->drupalCreateUser(['access polls', 'access content']);
     $this->drupalLogin($vote_user4);
-    $edit = array(
-      'choice' => $this->getChoiceId($poll, 3),
-    );
+    $edit = [
+      'choice' => (string) $this->getChoiceId($poll, 3),
+    ];
     $this->drupalGet('poll/' . $poll_nid);
-    $this->submitForm($edit, t('Vote'));
+    $this->submitForm($edit, 'Vote');
     $this->drupalLogout();
 
     /** @var \Drupal\poll\Entity\Poll $poll */
     $poll = Poll::load($poll_nid);
 
     // Generate and test sanitized tokens.
-    $tests = array();
+    $tests = [];
     $tests['[poll:votes]'] = 4;
     $tests['[poll:winner]'] = $poll->getOptions()[$this->getChoiceId($poll, 1)];
     $tests['[poll:winner-votes]'] = 2;
@@ -73,7 +76,7 @@ class PollTokenReplaceTest extends PollTestBase {
 
     $token = \Drupal::service('token');
     foreach ($tests as $input => $expected) {
-      $output = $token->replace($input, array('poll' => $poll));
+      $output = $token->replace($input, ['poll' => $poll]);
       $this->assertEquals($output, $expected, "Sanitized poll token $input replaced.");
     }
 
@@ -81,7 +84,7 @@ class PollTokenReplaceTest extends PollTestBase {
     $tests['[poll:winner]'] = $poll->getOptions()[$this->getChoiceId($poll, 1)];
 
     foreach ($tests as $input => $expected) {
-      $output = $token->replace($input, array('poll' => $poll), array('sanitize' => FALSE));
+      $output = $token->replace($input, ['poll' => $poll], ['sanitize' => FALSE]);
       $this->assertEquals($output, $expected, "Unsanitized poll token $input replaced.");
     }
   }

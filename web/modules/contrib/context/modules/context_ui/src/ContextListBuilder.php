@@ -2,17 +2,13 @@
 
 namespace Drupal\context_ui;
 
-use Drupal\context\ContextManager;
 use Drupal\context\Entity\Context;
 use Drupal\Component\Utility\Html;
 use Drupal\Core\Form\FormInterface;
 use Drupal\context\Form\AjaxFormTrait;
 use Drupal\Core\Form\FormStateInterface;
-use Drupal\Core\Form\FormBuilderInterface;
 use Drupal\Core\Entity\EntityTypeInterface;
-use Drupal\Core\Entity\EntityStorageInterface;
 use Drupal\Core\Config\Entity\ConfigEntityListBuilder;
-use Drupal\Core\Messenger\MessengerInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
@@ -44,44 +40,14 @@ class ContextListBuilder extends ConfigEntityListBuilder implements FormInterfac
   protected $messenger;
 
   /**
-   * Constructs a new ContextListBuilder object.
-   *
-   * @param \Drupal\Core\Entity\EntityTypeInterface $entity_type
-   *   The entity type definition.
-   * @param \Drupal\Core\Entity\EntityStorageInterface $storage
-   *   The entity storage class.
-   * @param \Drupal\context\ContextManager $contextManager
-   *   The Context module context manager.
-   * @param \Drupal\Core\Form\FormBuilderInterface $formBuilder
-   *   The Drupal form builder.
-   * @param \Drupal\Core\Messenger\MessengerInterface $messenger
-   *   The messenger.
-   */
-  public function __construct(
-    EntityTypeInterface $entity_type,
-    EntityStorageInterface $storage,
-    ContextManager $contextManager,
-    FormBuilderInterface $formBuilder,
-    MessengerInterface $messenger
-  ) {
-    parent::__construct($entity_type, $storage);
-
-    $this->contextManager = $contextManager;
-    $this->formBuilder = $formBuilder;
-    $this->messenger = $messenger;
-  }
-
-  /**
    * {@inheritdoc}
    */
   public static function createInstance(ContainerInterface $container, EntityTypeInterface $entity_type) {
-    return new static(
-      $entity_type,
-      $container->get('entity_type.manager')->getStorage($entity_type->id()),
-      $container->get('context.manager'),
-      $container->get('form_builder'),
-      $container->get('messenger')
-    );
+    $instance = parent::createInstance($container, $entity_type);
+    $instance->contextManager = $container->get('context.manager');
+    $instance->formBuilder = $container->get('form_builder');
+    $instance->messenger = $container->get('messenger');
+    return $instance;
   }
 
   /**

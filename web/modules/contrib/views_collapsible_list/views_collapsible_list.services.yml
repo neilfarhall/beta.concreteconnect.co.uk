@@ -1,0 +1,5 @@
+
+services:
+  Drupal\views_collapsible_list\Hook\ViewsCollapsibleListHooks:
+    class: Drupal\views_collapsible_list\Hook\ViewsCollapsibleListHooks
+    autowire: true

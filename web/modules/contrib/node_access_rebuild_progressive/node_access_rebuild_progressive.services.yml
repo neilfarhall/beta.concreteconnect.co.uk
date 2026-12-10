@@ -1,0 +1,5 @@
+
+services:
+  Drupal\node_access_rebuild_progressive\Hook\NodeAccessRebuildProgressiveHooks:
+    class: Drupal\node_access_rebuild_progressive\Hook\NodeAccessRebuildProgressiveHooks
+    autowire: true

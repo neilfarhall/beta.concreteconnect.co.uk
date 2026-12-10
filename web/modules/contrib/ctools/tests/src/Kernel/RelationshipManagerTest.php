@@ -2,6 +2,8 @@
 
 namespace Drupal\Tests\ctools\Kernel;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\Core\Plugin\Context\Context;
 use Drupal\Core\Plugin\Context\EntityContextDefinition;
 
@@ -9,6 +11,8 @@ use Drupal\Core\Plugin\Context\EntityContextDefinition;
  * @coversDefaultClass \Drupal\ctools\Plugin\RelationshipManager
  * @group CTools
  */
+#[Group('CTools')]
+#[RunTestsInSeparateProcesses]
 class RelationshipManagerTest extends RelationshipsTestBase {
 
   /**
@@ -16,13 +20,14 @@ class RelationshipManagerTest extends RelationshipsTestBase {
    */
   public function testRelationshipConstraints() {
     $definitions = $this->relationshipManager->getDefinitions();
-    $expected = [
-      'Bundle' => [
-        0 => "page",
-        1 => "foo",
-      ],
-    ];
-    $this->assertSame($expected, $definitions['typed_data_relationship:entity:node:body']['context_definitions']['base']->getConstraints());
+    // The Bundle constraint must be stored in whichever format the running
+    // core reads back: Drupal 11.4+ expects ['bundle' => [...]] while Drupal 10
+    // expects the bare list. Assert via getBundles() rather than against a
+    // literal constraint array so this holds on both.
+    $context_definition = $definitions['typed_data_relationship:entity:node:body']['context_definitions']['base'];
+    $this->assertSame(['Bundle'], array_keys($context_definition->getConstraints()));
+    $bundles = $context_definition->getDataDefinition()->getBundles();
+    $this->assertSame(['page', 'foo'], array_values($bundles));
 
     // Check that typed data primitive labels are formatted properly.
     $this->assertSame('Body from Page and Foo', (string) $definitions['typed_data_relationship:entity:node:body']['label']);

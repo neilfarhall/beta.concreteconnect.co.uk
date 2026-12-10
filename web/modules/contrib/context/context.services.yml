@@ -1,7 +1,15 @@
 services:
   context.manager:
     class: Drupal\context\ContextManager
-    arguments: ['@entity_type.manager', '@context.repository', '@context.handler', '@entity.form_builder', '@theme.manager', '@current_route_match']
+    arguments:
+      [
+        '@entity_type.manager',
+        '@context.repository',
+        '@context.handler',
+        '@entity.form_builder',
+        '@theme.manager',
+        '@current_route_match',
+      ]
   plugin.manager.context_reaction:
     class: Drupal\context\ContextReactionManager
     parent: default_plugin_manager
@@ -12,6 +20,10 @@ services:
       - { name: event_subscriber }
   theme.negotiator.context_themeswitcher:
     class: Drupal\context\Theme\ThemeSwitcherNegotiator
-    arguments: ['@context.manager']
+    arguments: ['@config.factory', '@context.manager']
     tags:
       - { name: theme_negotiator, priority: 1000 }
+
+  Drupal\context\Hook\ContextHooks:
+    class: Drupal\context\Hook\ContextHooks
+    autowire: true

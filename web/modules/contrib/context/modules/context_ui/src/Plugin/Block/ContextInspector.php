@@ -4,10 +4,9 @@ namespace Drupal\context_ui\Plugin\Block;
 
 use Drupal\context\ContextManager;
 use Drupal\Core\Block\BlockBase;
-use Drupal\Core\Extension\ModuleHandler;
+use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\Core\Session\AccountProxyInterface;
-use Drupal\devel\DevelDumperManager;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
@@ -24,9 +23,9 @@ class ContextInspector extends BlockBase implements ContainerFactoryPluginInterf
   /**
    * The module handler.
    *
-   * @var \Drupal\Core\Extension\ModuleHandler
+   * @var \Drupal\Core\Extension\ModuleHandlerInterface
    */
-  protected ModuleHandler $moduleHandler;
+  protected ModuleHandlerInterface $moduleHandler;
 
   /**
    * The current user.
@@ -43,11 +42,14 @@ class ContextInspector extends BlockBase implements ContainerFactoryPluginInterf
   protected ContextManager $contextManager;
 
   /**
-   * The devel dumper.
+   * The devel dumper manager, if the Devel module is installed.
    *
-   * @var \Drupal\devel\DevelDumperManager
+   * This is typed as a generic object so the class does not depend on the
+   * optional Devel module being present.
+   *
+   * @var object|null
    */
-  protected ?DevelDumperManager $develDumper;
+  protected ?object $develDumper;
 
   /**
    * Constructs a new ContextInspector block.
@@ -58,23 +60,24 @@ class ContextInspector extends BlockBase implements ContainerFactoryPluginInterf
    *   The plugin ID for the plugin instance.
    * @param mixed $plugin_definition
    *   The plugin implementation definition.
-   * @param \Drupal\Core\Extension\ModuleHandler $module_handler
+   * @param \Drupal\Core\Extension\ModuleHandlerInterface $module_handler
    *   The module handler.
    * @param \Drupal\Core\Session\AccountProxyInterface $current_user
    *   The current user.
    * @param \Drupal\context\ContextManager $context_manager
    *   The context manager.
-   * @param \Drupal\devel\DevelDumperManager $devel_dumper
-   *   The devel dumper manager.
+   * @param object|null $devel_dumper
+   *   The devel dumper manager ('devel.dumper' service), or NULL if the Devel
+   *   module is not installed.
    */
   public function __construct(
     array $configuration,
     $plugin_id,
     $plugin_definition,
-    ModuleHandler $module_handler,
+    ModuleHandlerInterface $module_handler,
     AccountProxyInterface $current_user,
     ContextManager $context_manager,
-    DevelDumperManager|null $devel_dumper
+    ?object $devel_dumper,
   ) {
     parent::__construct($configuration, $plugin_id, $plugin_definition);
     $this->moduleHandler = $module_handler;
@@ -110,7 +113,7 @@ class ContextInspector extends BlockBase implements ContainerFactoryPluginInterf
    * {@inheritdoc}
    */
   public function build(): array {
-    $module = $this->moduleHandler->moduleExists('devel');
+    $module = $this->moduleHandler->moduleExists('devel') && $this->develDumper !== NULL;
     $permission = $this->currentUser->hasPermission('access devel information');
     if ($module && $permission) {
       /** @codingStandardsIgnoreStart * */

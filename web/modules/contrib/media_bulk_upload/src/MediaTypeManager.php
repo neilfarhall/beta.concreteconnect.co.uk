@@ -2,16 +2,16 @@
 
 namespace Drupal\media_bulk_upload;
 
-use Drupal\Core\Language\LanguageInterface;
-use Drupal\Core\StringTranslation\ByteSizeMarkup;
 use Drupal\Component\Utility\Environment;
 use Drupal\Core\Entity\EntityFieldManagerInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\Language\LanguageInterface;
+use Drupal\Core\StringTranslation\ByteSizeMarkup;
 use Drupal\media\MediaTypeInterface;
 use Drupal\media_bulk_upload\Entity\MediaBulkConfigInterface;
 
 /**
- * Class MediaTypeManager
+ * Implementation of Media Type manager interface.
  *
  * @package Drupal\media_bulk_upload
  */
@@ -39,7 +39,7 @@ class MediaTypeManager implements MediaTypeManagerInterface {
   protected $entityFieldManager;
 
   /**
-   * MediaTypeMatcher constructor.
+   * Constructs a new MediaTypeMatcher.
    *
    * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
    *   Entity Type Manager.
@@ -80,9 +80,6 @@ class MediaTypeManager implements MediaTypeManagerInterface {
    *
    * @param \Drupal\media\MediaTypeInterface $mediaType
    *   Media Type.
-   *
-   * @return $this
-   *   Media Type Manager.
    */
   private function processMediaTypeExtensions(MediaTypeInterface $mediaType) {
     foreach ($this->getMediaTypeExtensions($mediaType) as $extension) {
@@ -102,7 +99,7 @@ class MediaTypeManager implements MediaTypeManagerInterface {
    * {@inheritdoc}
    */
   public function getTargetFieldExtensions(array $targetFieldSettings) {
-    $extensions = isset($targetFieldSettings['file_extensions']) ? $targetFieldSettings['file_extensions'] : '';
+    $extensions = $targetFieldSettings['file_extensions'] ?? '';
     return array_map('trim', explode(' ', $extensions));
   }
 

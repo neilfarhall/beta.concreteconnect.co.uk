@@ -16,7 +16,7 @@ class MiniLayoutStorage extends ConfigEntityStorage {
   /**
    * {@inheritdoc}
    */
-  protected function mapToStorageRecord(EntityInterface $entity) {
+  protected function mapToStorageRecord(EntityInterface $entity): array {
     $record = parent::mapToStorageRecord($entity);
 
     /**
@@ -33,7 +33,7 @@ class MiniLayoutStorage extends ConfigEntityStorage {
   /**
    * {@inheritdoc}
    */
-  protected function mapFromStorageRecords(array $records) {
+  protected function mapFromStorageRecords(array $records): array {
     foreach ($records as $id => &$record) {
       if (!empty($record['sections'])) {
         $sections = &$record['sections'];

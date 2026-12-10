@@ -20,7 +20,10 @@ class PollAccessControlHandler extends EntityAccessControlHandler {
    * {@inheritdoc}
    */
   protected function checkCreateAccess(AccountInterface $account, array $context, $entity_bundle = NULL) {
-    return AccessResult::allowedIfHasPermissions($account, ['create polls', 'administer polls'], 'OR');
+    return AccessResult::allowedIfHasPermissions($account, [
+      'create polls',
+      'administer polls',
+    ], 'OR');
   }
 
   /**
@@ -28,24 +31,33 @@ class PollAccessControlHandler extends EntityAccessControlHandler {
    */
   protected function checkAccess(EntityInterface $entity, $operation, AccountInterface $account) {
     // Allow view access if the user has the access polls permission.
-    if ($operation == 'view') {
+    if ($operation === 'view') {
+      if (!$entity->isPublished()) {
+        return AccessResult::allowedIfHasPermission($account, 'access unpublished polls');
+      }
       return AccessResult::allowedIfHasPermission($account, 'access polls');
     }
-    elseif ($operation == 'update' && !$account->isAnonymous() && $account->id() == $entity->get('uid')->target_id) {
-      return AccessResult::allowedIfHasPermissions($account, [
-        'edit own polls',
+    elseif ($operation === 'update') {
+      $ownEntityAccess = AccessResult::allowedIf(!$account->isAnonymous() && $account->id() == $entity->get('uid')->target_id);
+      $ownPollAccess = AccessResult::allowedIfHasPermission($account, 'edit own polls')
+        ->andIf($ownEntityAccess);
+
+      $adminPermissions = [
         'administer polls',
-      ], 'OR');
+        'edit any polls',
+      ];
+      return AccessResult::allowedIfHasPermissions($account, $adminPermissions, 'OR')
+        ->orIf($ownPollAccess);
     }
-    // Otherwise fall back to the parent which checks the administer polls
-    // permission.
+
+    // Otherwise fall back to the parent permission.
     return parent::checkAccess($entity, $operation, $account);
   }
 
   /**
    * {@inheritdoc}
    */
-  protected function checkFieldAccess($operation, FieldDefinitionInterface $field_definition, AccountInterface $account, FieldItemListInterface $items = NULL) {
+  protected function checkFieldAccess($operation, FieldDefinitionInterface $field_definition, AccountInterface $account, ?FieldItemListInterface $items = NULL) {
     $restricted_fields = [
       'uid',
     ];
@@ -54,4 +66,5 @@ class PollAccessControlHandler extends EntityAccessControlHandler {
     }
     return parent::checkFieldAccess($operation, $field_definition, $account, $items);
   }
+
 }

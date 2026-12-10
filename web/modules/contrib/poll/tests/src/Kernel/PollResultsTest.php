@@ -2,8 +2,6 @@
 
 namespace Drupal\Tests\poll\Kernel;
 
-use Drupal\poll\Form\PollViewForm;
-
 /**
  * Tests results generation for Polls.
  *
@@ -18,9 +16,7 @@ class PollResultsTest extends PollKernelTestBase {
     $poll = $this->createPoll();
 
     $this->saveVote($poll, $poll->get('choice')->target_id);
-
-    $poll_view_form = new PollViewForm();
-    $poll_results = $poll_view_form->showPollResults($poll);
+    $poll_results = $this->pollViewForm->showPollResults($poll);
 
     /** @var \Drupal\poll\PollVoteStorage $vote_storage */
     $vote_storage = \Drupal::service('poll_vote.storage');

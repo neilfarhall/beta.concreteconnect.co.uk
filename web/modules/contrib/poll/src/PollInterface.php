@@ -10,10 +10,56 @@ use Drupal\Core\Entity\ContentEntityInterface;
 interface PollInterface extends ContentEntityInterface {
 
   /**
+   * Denotes that the poll is not published.
+   */
+  const NOT_PUBLISHED = 0;
+
+  /**
+   * Denotes that the poll is published.
+   */
+  const PUBLISHED = 1;
+
+  /**
+   * Order votes by weight (default).
+   */
+  const VOTES_ORDER_WEIGHT = 0;
+
+  /**
+   * Order votes by count (ascending).
+   */
+  const VOTES_ORDER_COUNT_ASC = 1;
+
+  /**
+   * Order votes by count (descending).
+   */
+  const VOTES_ORDER_COUNT_DESC = 2;
+
+  /**
+   * Setting to allow only one anonymous vote per ip address.
+   *
+   * @var string
+   */
+  const ANONYMOUS_VOTE_RESTRICT_IP = 'ip';
+
+  /**
+   * Setting to allow only one anonymous vote per user session.
+   *
+   * @var string
+   */
+  const ANONYMOUS_VOTE_RESTRICT_SESSION = 'session';
+
+  /**
+   * Setting to allow anonymous users to vote multiple times.
+   *
+   * @var string
+   */
+  const ANONYMOUS_VOTE_RESTRICT_NONE = 'unlimited';
+
+  /**
    * Sets the question for the poll.
    *
    * @param string $question
-   *   The short title of the feed.
+   *   The question of the poll.
    *
    * @return \Drupal\poll\PollInterface
    *   The class instance that this method is called on.
@@ -21,58 +67,56 @@ interface PollInterface extends ContentEntityInterface {
   public function setQuestion($question);
 
   /**
-   * Return when the feed was modified last time.
+   * Return when the poll was modified last time.
    *
    * @return int
-   *   The timestamp of the last time the feed was modified.
+   *   The timestamp of the last time the poll was modified.
    */
   public function getCreated();
 
   /**
-   * Sets the last modification of the feed.
+   * Sets the last modification of the poll.
    *
    * @param int $created
-   *   The timestamp when the feed was modified.
+   *   The timestamp when the poll was modified.
    *
    * @return \Drupal\poll\PollInterface
    *   The class instance that this method is called on.
    */
   public function setCreated($created);
 
-
   /**
-   * Returns the runtime of the feed in seconds.
+   * Returns the runtime of the poll in seconds.
    *
    * @return int
-   *   The refresh rate of the feed in seconds.
+   *   The refresh rate of the poll in seconds.
    */
   public function getRuntime();
 
   /**
-   * Sets the runtime of the feed in seconds.
+   * Sets the runtime of the poll in seconds.
    *
    * @param int $runtime
-   *   The refresh rate of the feed in seconds.
+   *   The refresh rate of the poll in seconds.
    *
    * @return \Drupal\poll\PollInterface
    *   The class instance that this method is called on.
    */
-  public function setRuntime($runtime);
-
+  public function setRuntime(int $runtime);
 
   /**
-   * Returns the last time where the feed was checked for new items.
+   * Return if an anonymous user is allowed to vote.
    *
-   * @return int
-   *   The timestamp when new items were last checked for.
+   * @return bool
+   *   True if allowed, false otherwise.
    */
   public function getAnonymousVoteAllow();
 
   /**
-   * Sets the time when this feed was queued for refresh, 0 if not queued.
+   * Sets if an anonymous user is allowed to vote.
    *
-   * @param int $anonymous_vote_allow
-   *   The timestamp of the last refresh.
+   * @param bool $anonymous_vote_allow
+   *   True if allowed, false otherwise.
    *
    * @return \Drupal\poll\PollInterface
    *   The class instance that this method is called on.
@@ -80,38 +124,37 @@ interface PollInterface extends ContentEntityInterface {
   public function setAnonymousVoteAllow($anonymous_vote_allow);
 
   /**
-   * Returns the time when this feed was queued for refresh, 0 if not queued.
+   * Returns if the user is allowed to cancel their vote.
    *
-   * @return int
-   *   The timestamp of the last refresh.
+   * @return bool
+   *   True if allowed, false otherwise.
    */
   public function getCancelVoteAllow();
 
   /**
-   * Sets the time when this feed was queued for refresh, 0 if not queued.
+   * Sets if the user is allowed to cancel their vote.
    *
-   * @param int $cancel_vote_allow
-   *   The timestamp of the last refresh.
+   * @param bool $cancel_vote_allow
+   *   True if allowed, false otherwise.
    *
    * @return \Drupal\poll\PollInterface
    *   The class instance that this method is called on.
    */
   public function setCancelVoteAllow($cancel_vote_allow);
 
-
   /**
-   * Returns the time when this feed was queued for refresh, 0 if not queued.
+   * Returns if the user is allowed to view the poll results.
    *
-   * @return int
-   *   The timestamp of the last refresh.
+   * @return bool
+   *   True if allowed, false otherwise.
    */
   public function getResultVoteAllow();
 
   /**
-   * Sets the time when this feed was queued for refresh, 0 if not queued.
+   * Sets if the user is allowed to view the poll results.
    *
-   * @param int $result_vote_allow
-   *   The timestamp of the last refresh.
+   * @param bool $result_vote_allow
+   *   True if allowed, false otherwise.
    *
    * @return \Drupal\poll\PollInterface
    *   The class instance that this method is called on.
@@ -145,9 +188,49 @@ interface PollInterface extends ContentEntityInterface {
   public function open();
 
   /**
-   * @todo: Refactor - doesn't belong here.
+   * Returns whether or not auto submit should be used in the voting form.
    *
-   * @return mixed
+   * @return bool
+   *   Whether or not auto submit should be used in the voting form.
+   */
+  public function getAutoSubmit();
+
+  /**
+   * Sets whether or not auto submit should be used in the voting form.
+   *
+   * @param bool $submit
+   *   Whether or not the poll should have auto submit enabled.
+   *
+   * @return \Drupal\poll\PollInterface
+   *   The class instance that this method is called on.
+   */
+  public function setAutoSubmit($submit);
+
+  /**
+   * Returns the vote restriction that applies for anonymous users.
+   *
+   * See also the class constants that start with "ANONYMOUS_VOTE_RESTRICT_".
+   *
+   * @return string
+   *   The vote restriction for anonymous users. Possible values:
+   *   - ip: only one vote per ip address is allowed;
+   *   - session: only one vote per user session is allowed;
+   *   - unlimited: no restrictions apply. Anonymous users can place multiple
+   *     votes for the same poll.
+   *
+   * @see ::ANONYMOUS_VOTE_RESTRICT_IP
+   * @see ::ANONYMOUS_VOTE_RESTRICT_SESSION
+   * @see ::ANONYMOUS_VOTE_RESTRICT_NONE
+   */
+  public function getVoteRestriction();
+
+  /**
+   * Returns whether the user has voted for this poll.
+   *
+   * @return array|false
+   *   An associative array of vote data when available, or FALSE.
+   *
+   * @todo Refactor - doesn't belong here.
    */
   public function hasUserVoted();
 
@@ -171,7 +254,59 @@ interface PollInterface extends ContentEntityInterface {
    * Get all the votes of this poll.
    *
    * @return array
+   *   An associative array of vote data keyed by choice id.
    */
   public function getVotes();
+
+  /**
+   * Get votes order type.
+   *
+   * @return int
+   *   Votes order type. One of the following values:
+   *    - PollInterface::VOTES_ORDER_WEIGHT: Order votes by weight (default).
+   *    - PollInterface::VOTES_ORDER_COUNT_ASC: Order votes by count
+   *      (ascending).
+   *    - PollInterface::VOTES_ORDER_COUNT_DESC: Order votes by count
+   *      (descending).
+   */
+  public function getVotesOrderType();
+
+  /**
+   * Sets votes order type.
+   *
+   * @param int $order_type
+   *   One of the following values:
+   *    - PollInterface::VOTES_ORDER_WEIGHT: Order votes by weight (default).
+   *    - PollInterface::VOTES_ORDER_COUNT_ASC: Order votes by count
+   *      (ascending).
+   *    - PollInterface::VOTES_ORDER_COUNT_DESC: Order votes by count
+   *      (descending).
+   *
+   * @return \Drupal\poll\PollInterface
+   *   The class instance that this method is called on.
+   */
+  public function setVotesOrderType(int $order_type);
+
+  /**
+   * Checks if the current user is allowed to cancel on the given poll.
+   *
+   * @param \Drupal\poll\PollInterface $poll
+   *   A poll.
+   *
+   * @return bool
+   *   TRUE if the user can cancel.
+   */
+  public function isCancelAllowed(PollInterface $poll): bool;
+
+  /**
+   * Checks if the current user is allowed to vote on the given poll.
+   *
+   * @param \Drupal\poll\PollInterface $poll
+   *   The poll to check.
+   *
+   * @return bool
+   *   True if the user can vote, false otherwise.
+   */
+  public function isVotingAllowed(PollInterface $poll): bool;
 
 }

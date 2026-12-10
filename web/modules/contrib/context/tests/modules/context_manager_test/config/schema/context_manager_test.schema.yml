@@ -1,0 +1,3 @@
+condition.plugin.context_manager_test_reentrant:
+  type: condition.plugin
+  mapping: {}

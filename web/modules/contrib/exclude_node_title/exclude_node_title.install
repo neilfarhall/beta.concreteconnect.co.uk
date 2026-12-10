@@ -8,21 +8,9 @@
 use Drupal\user\Entity\Role;
 
 /**
- * Implements hook_install().
- */
-function exclude_node_title_install() {
-  // Attaches default permission to use exclude node title.
-  $roles = Role::loadMultiple();
-  foreach ($roles as $role) {
-    $role->grantPermission('use exclude node title');
-    $role->save();
-  }
-}
-
-/**
  * Implements hook_uninstall().
  */
-function exclude_node_title_uninstall() {
+function exclude_node_title_uninstall(): void {
   // Uninstall old configuration.
   \Drupal::configFactory()->getEditable('exclude_node_title.settings')->delete();
 
@@ -34,7 +22,7 @@ function exclude_node_title_uninstall() {
 /**
  * Implements hook_update_N().
  */
-function exclude_node_title_update_8001() {
+function exclude_node_title_update_8001(): void {
   $config = \Drupal::configFactory()
     ->getEditable('exclude_node_title.settings');
 
@@ -62,9 +50,23 @@ function exclude_node_title_update_8001() {
 /**
  * Defaults render type to 'remove' for retroactivity.
  */
-function exclude_node_title_update_8002() {
+function exclude_node_title_update_8002(): void {
   \Drupal::configFactory()
     ->getEditable('exclude_node_title.settings')
     ->set('type', 'remove')
     ->save();
+}
+
+/**
+ * Remove 'use exclude node title' permission.
+ */
+function exclude_node_title_update_100301(): void {
+  // Attaches default permission to use exclude node title.
+  $roles = Role::loadMultiple();
+  foreach ($roles as $role) {
+    if ($role->hasPermission('use exclude node title')) {
+      $role->revokePermission('use exclude node title');
+      $role->save();
+    }
+  }
 }

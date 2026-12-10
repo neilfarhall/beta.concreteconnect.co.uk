@@ -18,7 +18,6 @@ campaign-view:
       css/mailchimp_campaign.css: {}
   dependencies: []
 
-
 campaign-stats:
   version: 1.x
   js:

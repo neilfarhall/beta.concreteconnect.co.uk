@@ -3,11 +3,11 @@
 namespace Drupal\poll\Form;
 
 use Drupal\Core\Entity\ContentEntityConfirmFormBase;
-use Drupal\Core\Url;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Url;
 
 /**
- * Provides a deletion confirmation form for items that belong to a feed.
+ * Provides a deletion confirmation form for items that belong to a poll.
  */
 class PollItemsDeleteForm extends ContentEntityConfirmFormBase {
 
@@ -15,7 +15,7 @@ class PollItemsDeleteForm extends ContentEntityConfirmFormBase {
    * {@inheritdoc}
    */
   public function getQuestion() {
-    return $this->t('Are you sure you want to delete all items from the feed %feed?', array('%feed' => $this->entity->label()));
+    return $this->t('Are you sure you want to delete all items from the poll %poll?', ['%poll' => $this->entity->label()]);
   }
 
   /**

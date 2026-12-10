@@ -2,8 +2,8 @@
 
 namespace Drupal\migrate_devel\Plugin\migrate\process;
 
-use Drupal\migrate\ProcessPluginBase;
 use Drupal\migrate\MigrateExecutableInterface;
+use Drupal\migrate\ProcessPluginBase;
 use Drupal\migrate\Row;
 
 /**
@@ -49,6 +49,24 @@ use Drupal\migrate\Row;
  * once for each item in the source, if the source is an array.
  * It will also print "Debug Step 1: " before printing the source.
  *
+ * @code
+ * process:
+ *   field_tricky:
+ *     -
+ *       plugin: debug
+ *       dump: destination
+ * @endcode
+ *
+ * This will print all set values for the destination thus far. Options for
+ * the "dump"
+ * configuration are:
+ *
+ * - "destination": All destination values set so far
+ * - "source": All source values set so far
+ * - "source_ids": Source ID keys and values
+ * - "source_keys": Keys for all source values
+ * - "value": The value passed in for debugging (default)
+ *
  * @see \Drupal\migrate\Plugin\MigrateProcessInterface
  *
  * @MigrateProcessPlugin(
@@ -63,12 +81,29 @@ class Debug extends ProcessPluginBase {
    */
   public function transform($value, MigrateExecutableInterface $migrate_executable, Row $row, $destination_property) {
     if (isset($this->configuration['label'])) {
-      print_r($this->configuration['label']);
+      dump($this->configuration['label']);
     }
-    print_r($value);
-    if (!is_array($value)) {
-      print_r(PHP_EOL);
+
+    $dump = $this->configuration['dump'] ?? 'value';
+    switch ($dump) {
+      case 'destination':
+        $value = $row->getDestination();
+        break;
+
+      case 'source':
+        $value = $row->getSource();
+        break;
+
+      case 'source_ids':
+        $value = $row->getSourceIdValues();
+        break;
+
+      case 'source_keys':
+        $value = array_keys($row->getSource());
+        break;
     }
+
+    dump($value);
 
     return $value;
   }

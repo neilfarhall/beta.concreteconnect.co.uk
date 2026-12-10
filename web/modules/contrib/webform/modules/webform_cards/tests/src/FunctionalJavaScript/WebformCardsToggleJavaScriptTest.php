@@ -21,7 +21,7 @@ class WebformCardsToggleJavaScriptTest extends WebformWebDriverTestBase {
   /**
    * Test webform cards toggle show/hide all.
    */
-  public function testToggle() {
+  public function testToggle(): void {
     $session = $this->getSession();
     $page = $session->getPage();
     $assert_session = $this->assertSession();
@@ -63,6 +63,7 @@ class WebformCardsToggleJavaScriptTest extends WebformWebDriverTestBase {
     $this->assertElementNotVisible('#edit-submit');
     // Check that progress is visible.
     $this->assertElementVisible('.webform-progress');
+
   }
 
 }

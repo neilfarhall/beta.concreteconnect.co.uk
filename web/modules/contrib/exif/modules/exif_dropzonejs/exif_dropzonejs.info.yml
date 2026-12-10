@@ -1,0 +1,16 @@
+name: "Exif-DropzoneJS"
+description: "Integrations the EXIF data processing with the DropzoneJS module."
+type: module
+package: Media
+core_version_requirement: ^9 || ^10 || ^11 || ^12
+dependencies:
+  - drupal:file
+  - drupal:image
+  - drupal:taxonomy
+  - dropzonejs:dropzonejs
+  - exif:exif
+
+# Information added by Drupal.org packaging script on 2026-09-16
+version: '8.x-2.8'
+project: 'exif'
+datestamp: 1789555840

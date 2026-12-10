@@ -2,17 +2,17 @@
 
 namespace Drupal\context\Reaction\Blocks\Controller;
 
-use Drupal\context\ContextManager;
 use Drupal\Core\Ajax\AjaxResponse;
 use Drupal\Core\Ajax\ReplaceCommand;
-use Drupal\Core\Extension\ThemeHandlerInterface;
 use Drupal\Core\Url;
 use Drupal\context\ContextInterface;
 use Drupal\Component\Serialization\Json;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Block\BlockManagerInterface;
+use Drupal\Core\Extension\ThemeHandlerInterface;
 use Drupal\Core\Plugin\Context\ContextRepositoryInterface;
-use Symfony\Component\DependencyInjection\ContainerInterface;
+use Drupal\context\ContextManager;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -64,24 +64,13 @@ class ContextReactionBlocksController extends ControllerBase {
     BlockManagerInterface $blockManager,
     ContextRepositoryInterface $contextRepository,
     ThemeHandlerInterface $themeHandler,
-    ContextManager $contextManager
+    #[Autowire(service: 'context.manager')]
+    ContextManager $contextManager,
   ) {
     $this->blockManager = $blockManager;
     $this->contextRepository = $contextRepository;
     $this->themeHandler = $themeHandler;
     $this->contextManager = $contextManager;
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public static function create(ContainerInterface $container) {
-    return new static(
-      $container->get('plugin.manager.block'),
-      $container->get('context.repository'),
-      $container->get('theme_handler'),
-      $container->get('context.manager')
-    );
   }
 
   /**

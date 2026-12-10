@@ -29,7 +29,7 @@ class PinterestEmbedFormatter extends FormatterBase {
     foreach ($items as $delta => $item) {
       $matches = [];
       foreach (Pinterest::$validationRegexp as $pattern => $key) {
-        // URLs will sometimes have urlencoding, so we decode for matching.
+        // URLs will sometimes have encoding, so we decode for matching.
         if (preg_match($pattern, urldecode($this->getEmbedCode($item)), $item_matches)) {
           $matches[] = $item_matches;
         }
@@ -41,10 +41,10 @@ class PinterestEmbedFormatter extends FormatterBase {
 
       // PIN_URL_RE matched.
       if (
-          !empty($matches['id']) &&
-          isset($matches[2]) &&
-          isset($matches[3]) &&
-          isset($matches[4])
+            !empty($matches['id']) &&
+            isset($matches[2]) &&
+            isset($matches[3]) &&
+            isset($matches[4])
         ) {
         $element[$delta] = [
           '#theme' => 'media_entity_pinterest_pin',
@@ -59,12 +59,12 @@ class PinterestEmbedFormatter extends FormatterBase {
 
       // BOARD_SECTION_URL_RE matched.
       if (
-          !empty($matches['username']) &&
-          !empty($matches['slug']) &&
-          !empty($matches['section']) &&
-          isset($matches[2]) &&
-          isset($matches[3]) &&
-          isset($matches[4])
+            !empty($matches['username']) &&
+            !empty($matches['slug']) &&
+            !empty($matches['section']) &&
+            isset($matches[2]) &&
+            isset($matches[3]) &&
+            isset($matches[4])
         ) {
         $element[$delta] = [
           '#theme' => 'media_entity_pinterest_board_section',
@@ -80,12 +80,12 @@ class PinterestEmbedFormatter extends FormatterBase {
 
       // BOARD_URL_RE matched.
       if (
-          !empty($matches['username']) &&
-          !empty($matches['slug']) &&
-          empty($matches['section']) &&
-          isset($matches[2]) &&
-          isset($matches[3]) &&
-          isset($matches[4])
+            !empty($matches['username']) &&
+            !empty($matches['slug']) &&
+            empty($matches['section']) &&
+            isset($matches[2]) &&
+            isset($matches[3]) &&
+            isset($matches[4])
         ) {
         $element[$delta] = [
           '#theme' => 'media_entity_pinterest_board',
@@ -101,12 +101,12 @@ class PinterestEmbedFormatter extends FormatterBase {
 
       // USER_URL_RE matched.
       if (
-          !empty($matches['username']) &&
-          empty($matches['slug']) &&
-          empty($matches['section']) &&
-          isset($matches[2]) &&
-          isset($matches[3]) &&
-          isset($matches[4])
+            !empty($matches['username']) &&
+            empty($matches['slug']) &&
+            empty($matches['section']) &&
+            isset($matches[2]) &&
+            isset($matches[3]) &&
+            isset($matches[4])
         ) {
         $element[$delta] = [
           '#theme' => 'media_entity_pinterest_profile',
@@ -155,5 +155,5 @@ class PinterestEmbedFormatter extends FormatterBase {
     }
   }
 
-  // @TODO: Provide settings form to configure field formatters.
+  // @todo Provide settings form to configure field formatters.
 }

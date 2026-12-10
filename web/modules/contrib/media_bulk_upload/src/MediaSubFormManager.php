@@ -11,14 +11,14 @@ use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Language\LanguageInterface;
 use Drupal\Core\Render\Element;
 use Drupal\Core\StringTranslation\ByteSizeMarkup;
+use Drupal\Core\Utility\Token;
 use Drupal\media\MediaTypeInterface;
 use Drupal\media_bulk_upload\Entity\MediaBulkConfigInterface;
-use Drupal\Core\Utility\Token;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use function in_array;
 
 /**
- * Class MediaSubFormManager.
+ * Implementation of media form.
  *
  * @package Drupal\media_bulk_upload
  */
@@ -74,7 +74,7 @@ class MediaSubFormManager implements ContainerInjectionInterface, MediaSubFormMa
   protected $fileSystem;
 
   /**
-   * BulkMediaUploadForm constructor.
+   * Constructs a new MediaSubFormManager.
    *
    * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
    *   Entity type manager.
@@ -82,6 +82,8 @@ class MediaSubFormManager implements ContainerInjectionInterface, MediaSubFormMa
    *   Media Type Manager.
    * @param \Drupal\Core\Utility\Token $token
    *   Token service.
+   * @param \Drupal\Core\File\FileSystemInterface $fileSystem
+   *   File system interface.
    *
    * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
    * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
@@ -243,4 +245,5 @@ class MediaSubFormManager implements ContainerInjectionInterface, MediaSubFormMa
   public function getDefaultMaxFileSize() {
     return $this->defaultMaxFileSize;
   }
+
 }

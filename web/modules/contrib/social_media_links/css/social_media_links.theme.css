@@ -1,0 +1,24 @@
+.social-media-links--platforms {
+  padding-left: 0;
+}
+
+.social-media-links--platforms.horizontal li {
+  display: inline-block;
+  padding: 0.2em 0.35em;
+  text-align: center;
+}
+
+.social-media-links--platforms.vertical li {
+  margin: 0 0 0.5em 0;
+  list-style-type: none;
+}
+
+.social-media-links--platforms.vertical li a img {
+  margin-right: 0.5em;
+  vertical-align: middle;
+}
+
+.iconsets-wrapper {
+  display: inherit;
+  overflow-x: auto;
+}

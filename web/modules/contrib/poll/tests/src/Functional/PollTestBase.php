@@ -2,39 +2,48 @@
 
 namespace Drupal\Tests\poll\Functional;
 
-use Drupal\poll\PollInterface;
+use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\Tests\BrowserTestBase;
-use InvalidArgumentException;
+use Drupal\poll\PollInterface;
+use Drupal\user\UserInterface;
 
 /**
  * Defines a base class for testing the Poll module.
  */
 abstract class PollTestBase extends BrowserTestBase {
 
-  /**
-   * @var \Drupal\user\UserInterface
-   */
-  protected $admin_user;
+  use StringTranslationTrait;
 
   /**
+   * A user with administrative permissions.
+   *
    * @var \Drupal\user\UserInterface
    */
-  protected $web_user;
+  protected $adminUser;
 
   /**
+   * A user with access to view polls but without administrative permissions.
+   *
+   * @var \Drupal\user\UserInterface
+   */
+  protected $webUser;
+
+  /**
+   * The poll under test.
+   *
    * @var \Drupal\poll\PollInterface
    */
   protected $poll;
 
   /**
-   * List of permissions used by admin_user.
+   * List of permissions used by adminUser.
    *
    * @var array
    */
   protected $adminPermissions = [];
 
   /**
-   * List of permissions used by web_user.
+   * List of permissions used by webUser.
    *
    * @var array
    */
@@ -45,7 +54,7 @@ abstract class PollTestBase extends BrowserTestBase {
    *
    * @var array
    */
-  protected static $modules = array('poll', 'node', 'block');
+  protected static $modules = ['poll', 'node', 'block'];
 
   /**
    * {@inheritdoc}
@@ -60,18 +69,19 @@ abstract class PollTestBase extends BrowserTestBase {
 
     $this->drupalPlaceBlock('local_tasks_block');
     $this->drupalPlaceBlock('local_actions_block');
+    $this->drupalPlaceBlock('system_breadcrumb_block');
     $this->drupalPlaceBlock('page_title_block');
 
-    $this->admin_user = $this->drupalCreateUser(array_merge([
+    $this->adminUser = $this->drupalCreateUser(array_merge([
       'administer polls',
       'access polls',
       'access poll overview',
       'view poll results',
     ], $this->adminPermissions));
-    $this->web_user = $this->drupalCreateUser(array_merge([
+    $this->webUser = $this->drupalCreateUser(array_merge([
       'access polls',
       'cancel own vote',
-      ], $this->webUserPermissions));
+    ], $this->webUserPermissions));
     $this->poll = $this->pollCreate();
   }
 
@@ -81,17 +91,18 @@ abstract class PollTestBase extends BrowserTestBase {
    * @param int $choice_count
    *   (optional) The number of choices to generate. Defaults to 7.
    * @param \Drupal\user\UserInterface $account
-   *   (optional) Poll creator user. Defaults to NULL, then use $this->admin_user.
-   * @param boolean $preview
+   *   (optional) Poll creator user. Defaults to NULL, then use
+   *   $this->adminUser.
+   * @param bool $preview
    *   (optional) Whether to test if the preview is working or not. Defaults to
    *   TRUE.
    *
    * @return mixed
    *   The created poll entity, or FALSE on error.
    */
-  function pollCreate($choice_count = 7, $account = NULL, $preview = TRUE) {
+  public function pollCreate($choice_count = 7, ?UserInterface $account = NULL, $preview = TRUE) {
     if (!$account) {
-      $this->drupalLogin($this->admin_user);
+      $this->drupalLogin($this->adminUser);
     }
     else {
       $this->drupalLogin($account);
@@ -102,30 +113,28 @@ abstract class PollTestBase extends BrowserTestBase {
 
     $question = $this->randomMachineName();
     $choices = $this->generateChoices($choice_count);
-    list($edit, $index) = $this->pollGenerateEdit($question, $choices);
+    [$edit, $index] = $this->pollGenerateEdit($question, $choices);
 
     // Re-submit the form until all choices are filled in.
     if (count($choices) > 0) {
       for ($delta = 0; $delta <= count($choices); $delta++) {
-        $this->submitForm($edit, t('Add another item'));
-        list($edit, $index) = $this->pollGenerateEdit($question, $choices, $index);
+        $this->submitForm($edit, 'Add another item');
+        [$edit, $index] = $this->pollGenerateEdit($question, $choices, $index);
       }
     }
-
-//    if ($preview) {
-//      $this->drupalPostForm('poll/add', $edit, t('Preview'));
-//      $this->assertPollChoiceOrder($choices, $index, TRUE);
-//      list($edit, $index) = $this->pollGenerateEdit($title, $choices, $index);
-//    }
-
-    $this->submitForm($edit, t('Save'));
+    // If ($preview) {
+    // $this->drupalPostForm('poll/add', $edit, t('Preview'));
+    // $this->assertPollChoiceOrder($choices, $index, TRUE);
+    // list($edit, $index) = $this->pollGenerateEdit($title, $choices, $index);
+    // }.
+    $this->submitForm($edit, 'Save');
 
     // Load the first poll returned from the database.
     $polls = \Drupal::entityTypeManager()
       ->getStorage('poll')
-      ->loadByProperties(array('question' => $question));
+      ->loadByProperties(['question' => $question]);
     $poll = reset($polls);
-    $this->assertSession()->pageTextContains(t('The poll @question has been added.', array('@question' => $question)));
+    $this->assertSession()->pageTextContains("The poll $question has been added.");
     $this->assertInstanceOf(PollInterface::class, $poll);
 
     return $poll instanceof PollInterface ? $poll : FALSE;
@@ -146,25 +155,24 @@ abstract class PollTestBase extends BrowserTestBase {
    * @return array
    *   An indexed array containing:
    *   - The generated POST values, suitable for
-   *     Drupal\simpletest\WebTestBase::drupalPostForm().
+   *     \Drupal\Tests\UiHelperTrait::submitForm().
    *   - The number of poll choices contained in 'edit', for potential re-usage
    *     in subsequent invocations of this function.
    */
-
   private function pollGenerateEdit($question, array $choices, $index = 0) {
     $max_new_choices = 1;
     $already_submitted_choices = array_slice($choices, 0, $index);
     $new_choices = array_values(array_slice($choices, $index, $max_new_choices));
-    $edit = array(
+    $edit = [
       'question[0][value]' => $question,
-    );
+    ];
     foreach ($already_submitted_choices as $k => $text) {
       $edit['choice[' . $k . '][choice]'] = $text;
     }
     foreach ($new_choices as $k => $text) {
       $edit['choice[' . $k . '][choice]'] = $text;
     }
-    return array($edit, count($already_submitted_choices) + count($new_choices));
+    return [$edit, count($already_submitted_choices) + count($new_choices)];
   }
 
   /**
@@ -173,11 +181,11 @@ abstract class PollTestBase extends BrowserTestBase {
    * @param int $count
    *   (optional) The number of choices to generate. Defaults to 7.
    *
-   * @return array $choices
+   * @return array
    *   An array of generated choices.
    */
   private function generateChoices($count = 7) {
-    $choices = array();
+    $choices = [];
     for ($i = 1; $i <= $count; $i++) {
       $choices[] = $this->randomMachineName();
     }
@@ -200,8 +208,8 @@ abstract class PollTestBase extends BrowserTestBase {
    *
    * @see PollTestBase::pollGenerateEdit()
    */
-  function assertPollChoiceOrder(array $choices, $index = 0, $preview = FALSE) {
-    $expected = array();
+  public function assertPollChoiceOrder(array $choices, $index = 0, $preview = FALSE) {
+    $expected = [];
     $weight = 0;
     foreach ($choices as $id => $label) {
       if ($id < $index) {
@@ -216,10 +224,10 @@ abstract class PollTestBase extends BrowserTestBase {
     ksort($expected);
 
     // Verify DOM order of poll choices (i.e., #weight of form elements).
-    $elements = $this->xpath('//input[starts-with(@name, :prefix) and contains(@name, :suffix)]', array(
+    $elements = $this->xpath('//input[starts-with(@name, :prefix) and contains(@name, :suffix)]', [
       ':prefix' => 'choice[chid:',
       ':suffix' => '][chtext]',
-    ));
+    ]);
     $expected_order = $expected;
     foreach ($elements as $element) {
       $next_label = array_shift($expected_order);
@@ -228,10 +236,10 @@ abstract class PollTestBase extends BrowserTestBase {
 
     // If requested, also verify DOM order in preview.
     if ($preview) {
-      $elements = $this->xpath('//div[contains(@class, :teaser)]/descendant::div[@class=:text]', array(
+      $elements = $this->xpath('//div[contains(@class, :teaser)]/descendant::div[@class=:text]', [
         ':teaser' => 'node-teaser',
         ':text' => 'text',
-      ));
+      ]);
       $expected_order = $expected;
       foreach ($elements as $element) {
         $next_label = array_shift($expected_order);
@@ -248,10 +256,10 @@ abstract class PollTestBase extends BrowserTestBase {
    * @param int $delta
    *   The number of the choice.
    *
-   * @return int $key
+   * @return int
    *   Returns the choice ID or an error.
    *
-   * @throws InvalidArgumentException
+   * @throws \InvalidArgumentException
    *   Throws it if the poll does not have the choice delta.
    */
   protected function getChoiceId(PollInterface $poll, $delta) {
@@ -262,7 +270,7 @@ abstract class PollTestBase extends BrowserTestBase {
         return $key;
       }
     }
-    throw new InvalidArgumentException();
+    throw new \InvalidArgumentException();
   }
 
   /**
@@ -273,10 +281,10 @@ abstract class PollTestBase extends BrowserTestBase {
    * @param string $label
    *   The label of the choice.
    *
-   * @return int $id
+   * @return int
    *   Returns the choice id or an error.
    *
-   * @throws InvalidArgumentException
+   * @throws \InvalidArgumentException
    *   Throws it if the poll does not have the choice label.
    */
   protected function getChoiceIdByLabel(PollInterface $poll, $label) {
@@ -286,7 +294,7 @@ abstract class PollTestBase extends BrowserTestBase {
         return $id;
       }
     }
-    throw new InvalidArgumentException();
+    throw new \InvalidArgumentException();
   }
 
 }

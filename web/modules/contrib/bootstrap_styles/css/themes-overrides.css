@@ -1,0 +1,14 @@
+#bs_ui .custom-control-label::before,
+#bs_ui .custom-control-label::after {
+  display: none;
+}
+
+#bs_ui .custom-control {
+  margin-top: 10px;
+  margin-bottom: 10px;
+  padding-left: 0;
+}
+
+#bs_ui .custom-switch {
+  padding-left: 0;
+}

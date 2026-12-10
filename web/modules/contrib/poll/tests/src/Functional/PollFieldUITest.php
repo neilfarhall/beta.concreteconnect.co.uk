@@ -2,12 +2,16 @@
 
 namespace Drupal\Tests\poll\Functional;
 
+use Drupal\Tests\field_ui\Traits\FieldUiTestTrait;
+
 /**
  * Tests the poll field UI.
  *
  * @group poll
  */
 class PollFieldUITest extends PollTestBase {
+
+  use FieldUiTestTrait;
 
   /**
    * Modules to enable.
@@ -16,6 +20,7 @@ class PollFieldUITest extends PollTestBase {
    */
   protected static $modules = [
     'field_ui',
+    'link',
     'help',
   ];
 
@@ -36,9 +41,9 @@ class PollFieldUITest extends PollTestBase {
   /**
    * Test if 'Manage fields' page is visible in the poll's settings UI.
    */
-  public function testPollFieldUI() {
+  public function testPollFieldUi() {
+    $this->drupalLogin($this->adminUser);
 
-    $this->drupalLogin($this->admin_user);
     $this->drupalGet('admin/config/content/poll');
     $this->assertSession()->statusCodeEquals(200);
 
@@ -50,50 +55,42 @@ class PollFieldUITest extends PollTestBase {
     $this->clickLink('Manage display');
     $this->assertSession()->titleEquals('Manage display | Drupal');
 
-    // Ensure vote results in List
+    // Ensure vote results in List.
     $element = $this->cssSelect('#poll-votes');
-    $this->assertNotEquals($element, array(), '"Vote form/Results" field is available.');
+    $this->assertNotEquals($element, [], '"Vote form/Results" field is available.');
 
     // Ensure that the 'Manage fields' page is visible.
     $this->clickLink('Manage fields');
     $this->assertSession()->titleEquals('Manage fields | Drupal');
 
-    // Add a poll field.
-    $this->clickLink('Add field');
-    $edit = [
-      'new_storage_type' => 'field_ui:entity_reference:user',
-      'label' => 'poll',
-      'field_name' => 'poll',
-    ];
-    $this->submitForm($edit, 'Save and continue');
-
-    $edit = [
-      'settings[target_type]' => 'poll',
-    ];
-    $this->submitForm($edit, 'Save field settings');
-    $this->assertSession()->pageTextContains('Updated field poll field settings.');
-
-    $edit = [
-      'label' => 'field_poll',
-    ];
-    $this->submitForm($edit, 'Save settings');
-    $this->assertSession()->pageTextContains('Saved field_poll configuration.');
-
-    // Ensure that the newly created field is listed.
-    $this->assertSession()->pageTextContains($edit['label']);
+    // Add a new field with Field UI.
+    $storage_edit = ['settings[target_type]' => 'poll'];
+    $this->fieldUIAddNewField('admin/config/content/poll', 'poll', 'poll', 'field_ui:entity_reference:node', $storage_edit);
   }
 
   /**
-   * Tests if the links on the Poll Help-page are working properly.
+   * Tests if the Poll Help-page is working properly.
    */
-  function testPollHelpLinks() {
+  public function testPollHelpPage() {
+    // Help pages have an new permission in Drupal 10.2.
+    // @see: https://www.drupal.org/node/3344060.
+    if (version_compare(\Drupal::VERSION, '10.2', '>=')) {
+      $this->createRole(['access help pages'], 'helppages', 'helppages');
+      $this->adminUser->addRole('helppages')->save();
+    }
+
+    $this->drupalLogin($this->adminUser);
+
+    // Check access to the help overview.
+    $this->drupalGet('admin/help');
+    $this->assertSession()->pageTextContains('Help');
+    $this->assertSession()->pageTextContains('Module overviews');
+    $this->assertSession()->pageTextContains('Poll');
+
+    // Go to poll page.
     $this->drupalGet('admin/help/poll');
 
-    $this->clickLink('Poll module');
-    $this->assertSession()->addressEquals('https://www.drupal.org/docs/contributed-modules/poll');
-    $this->drupalGet('admin/help/poll');
-
-    $this->clickLink('Add a poll');
+    $this->clickLink('Add poll');
     $this->assertSession()->addressEquals('poll/add');
     $this->drupalGet('admin/help/poll');
 
@@ -112,4 +109,5 @@ class PollFieldUITest extends PollTestBase {
     $this->clickLink('Configure Poll permissions');
     $this->assertSession()->pageTextContains('Access the Poll overview page');
   }
+
 }

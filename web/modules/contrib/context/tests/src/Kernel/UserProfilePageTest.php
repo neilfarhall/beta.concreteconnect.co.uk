@@ -6,9 +6,13 @@ use Drupal\Core\Path\CurrentPathStack;
 use Drupal\Core\Routing\CurrentRouteMatch;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\Tests\user\Traits\UserCreationTrait;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Symfony\Component\HttpFoundation\ParameterBag;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\HttpFoundation\Session\Session;
+use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 use Symfony\Component\Routing\Route;
 
 /**
@@ -18,6 +22,8 @@ use Symfony\Component\Routing\Route;
  *
  * @group context
  */
+#[Group('context')]
+#[RunTestsInSeparateProcesses]
 class UserProfilePageTest extends KernelTestBase {
 
   use UserCreationTrait;
@@ -68,8 +74,10 @@ class UserProfilePageTest extends KernelTestBase {
   /**
    * Tests the view inclusion condition against a view path/route.
    */
-  public function testUserProfilePage() {
+  public function testUserProfilePage(): void {
     $request = Request::create('');
+    $request->setSession(new Session(new MockArraySessionStorage()));
+    $request->attributes->set('_route', 'entity.node.canonical');
     $request->attributes->set('_route_object', new Route('/node/'));
     $this->requestStack->push($request);
 
@@ -87,6 +95,7 @@ class UserProfilePageTest extends KernelTestBase {
 
     // Checks if viewing_profile is set to work on user/id page.
     $request = Request::create('/user/2');
+    $request->setSession(new Session(new MockArraySessionStorage()));
     $request->attributes->set('_route', 'entity.user.canonical');
     $request->request->set('user', 2);
     $request->attributes->set('_raw_variables', new ParameterBag(['user' => 2]));
@@ -112,6 +121,7 @@ class UserProfilePageTest extends KernelTestBase {
 
     // Checks if field_value is set to work if roles are present/not empty.
     $request = Request::create('/user/3/edit');
+    $request->setSession(new Session(new MockArraySessionStorage()));
     $request->attributes->set('_route', 'entity.user.edit_form');
     $request->request->set('user', 3);
     $request->attributes->set('_raw_variables', new ParameterBag(['user' => 3]));
@@ -125,8 +135,10 @@ class UserProfilePageTest extends KernelTestBase {
   /**
    * Tests the view inclusion condition against a view path/route.
    */
-  public function testUserProfilePageNegate() {
+  public function testUserProfilePageNegate(): void {
     $request = Request::create('');
+    $request->setSession(new Session(new MockArraySessionStorage()));
+    $request->attributes->set('_route', 'entity.node.canonical');
     $request->attributes->set('_route_object', new Route('/node/'));
     $this->requestStack->push($request);
 
@@ -145,6 +157,7 @@ class UserProfilePageTest extends KernelTestBase {
 
     // Checks if viewing_profile is set to work on user/id page.
     $request = Request::create('/user/2');
+    $request->setSession(new Session(new MockArraySessionStorage()));
     $request->attributes->set('_route', 'entity.user.canonical');
     $request->request->set('user', 2);
     $request->attributes->set('_raw_variables', new ParameterBag(['user' => 2]));
@@ -170,6 +183,7 @@ class UserProfilePageTest extends KernelTestBase {
 
     // Checks if field_value is set to work if no roles are present/not empty.
     $request = Request::create('/user/3/edit');
+    $request->setSession(new Session(new MockArraySessionStorage()));
     $request->attributes->set('_route', 'entity.user.edit_form');
     $request->request->set('user', 3);
     $request->attributes->set('_raw_variables', new ParameterBag(['user' => 3]));

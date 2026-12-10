@@ -1,0 +1,8 @@
+.editorconfig
+.gitattributes
+
+# ddev-drupal-contrib add-on setup
+composer.lock
+/recipes/
+/vendor/
+/web/

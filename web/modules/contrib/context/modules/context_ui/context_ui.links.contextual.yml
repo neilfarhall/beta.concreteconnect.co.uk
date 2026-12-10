@@ -6,3 +6,7 @@ context_block_delete:
   title: 'Remove block from context'
   route_name: 'context.reaction.blocks.block_delete'
   group: 'context_block'
+context_edit:
+  title: 'Edit context'
+  route_name: 'entity.context.edit_form'
+  group: 'context_block'

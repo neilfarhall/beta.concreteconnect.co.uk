@@ -38,6 +38,8 @@ exif.settings:
     exiftool_location:
       type: string
       label: 'exiftool location'
+    save_alt:
+      type: string
 
 field.widget.settings.exif_readonly:
   type: mapping
@@ -80,3 +82,16 @@ field.widget.settings.exif_html:
     image_field:
       type: string
       label: 'image field to use to look for metadata'
+
+# Configuration managed from the media entity configuration.
+media.type.*.third_party.exif:
+  type: mapping
+  mapping:
+    image_field:
+      type: string
+    alt:
+      type: string
+    field_map:
+      type: sequence
+      sequence:
+        type: string

@@ -2,17 +2,18 @@
 
 namespace Drupal\context\Plugin\ContextReaction;
 
+use Drupal\context\Attribute\ContextReaction;
 use Drupal\context\ContextReactionPluginBase;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 
 /**
  * Provides a content reaction that will let you change theme.
- *
- * @ContextReaction(
- *   id = "page_template_suggestions",
- *   label = @Translation("Page template suggestions")
- * )
  */
+#[ContextReaction(
+  id: 'page_template_suggestions',
+  label: new TranslatableMarkup('Page template suggestions'),
+)]
 class PageTemplateSuggestions extends ContextReactionPluginBase {
 
   /**
@@ -20,6 +21,15 @@ class PageTemplateSuggestions extends ContextReactionPluginBase {
    */
   public function summary() {
     return $this->t('Gives you ability to add template suggestions.');
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function defaultConfiguration() {
+    return [
+      'suggestions' => '',
+    ] + parent::defaultConfiguration();
   }
 
   /**
@@ -39,7 +49,7 @@ class PageTemplateSuggestions extends ContextReactionPluginBase {
     $form['suggestions'] = [
       '#type' => 'textarea',
       '#title' => $this->t('Page template suggestions'),
-      '#default_value' => isset($config['suggestions']) ? $config['suggestions'] : '',
+      '#default_value' => $config['suggestions'] ?? '',
       '#description' => $this->t('Enter page template suggestions such as "page__front", one per line, in order of preference (using underscores instead of hyphens). Entered template suggestions will override page.html.twig template.'),
     ];
 

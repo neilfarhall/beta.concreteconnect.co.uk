@@ -8,6 +8,7 @@ use Drupal\Core\Entity\EntityTypeBundleInfoInterface;
 use Drupal\Core\Entity\EntityTypeInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\metatag\MetatagDefaultsInterface;
 use Drupal\metatag\MetatagManager;
 use Drupal\metatag\MetatagManagerInterface;
@@ -28,35 +29,28 @@ class MetatagDefaultsForm extends EntityForm {
    *
    * @var \Drupal\Core\Entity\EntityTypeBundleInfoInterface
    */
-  protected $entityTypeBundleInfo;
+  protected EntityTypeBundleInfoInterface $entityTypeBundleInfo;
 
   /**
    * The Metatag manager service.
    *
    * @var \Drupal\metatag\MetatagManagerInterface
    */
-  protected $metatagManager;
+  protected MetatagManagerInterface $metatagManager;
 
   /**
    * The Metatag token service.
    *
    * @var \Drupal\metatag\MetatagToken
    */
-  protected $metatagToken;
-
-  /**
-   * The module handler service.
-   *
-   * @var \Drupal\Core\Extension\ModuleHandlerInterface
-   */
-  protected $moduleHandler;
+  protected MetatagToken $metatagToken;
 
   /**
    * The Metatag tag plugin manager service.
    *
    * @var \Drupal\metatag\MetatagTagPluginManager
    */
-  protected $metatagPluginManager;
+  protected MetatagTagPluginManager $metatagPluginManager;
 
   /**
    * Constructs a new MetatagDefaultsForm.
@@ -98,6 +92,7 @@ class MetatagDefaultsForm extends EntityForm {
    */
   public function form(array $form, FormStateInterface $form_state) {
     $form = parent::form($form, $form_state);
+    /** @var \Drupal\metatag\MetatagDefaultsInterface $metatag_defaults */
     $metatag_defaults = $this->entity;
 
     $form['#ajax_wrapper_id'] = 'metatag-defaults-form-ajax-wrapper';
@@ -166,7 +161,7 @@ class MetatagDefaultsForm extends EntityForm {
     }
 
     // See if there are requested groups for this entity type and bundle.
-    if (isset($entity_type) && !empty($entity_type_groups[$entity_type]) && !empty($entity_type_groups[$entity_type][$entity_bundle])) {
+    if (isset($entity_type) && !is_null($entity_bundle) && !empty($entity_type_groups[$entity_type]) && !empty($entity_type_groups[$entity_type][$entity_bundle])) {
       $form = $this->metatagManager->form($values, $form, [$entity_type], $entity_type_groups[$entity_type][$entity_bundle], NULL, TRUE);
     }
     // Otherwise, display all groups.
@@ -189,17 +184,9 @@ class MetatagDefaultsForm extends EntityForm {
   }
 
   /**
-   * Ajax form submit handler that will return the whole rebuilt form.
-   *
-   * @param array $form
-   *   An associative array containing the structure of the form.
-   * @param \Drupal\Core\Form\FormStateInterface $form_state
-   *   The current state of the form.
-   *
-   * @return array
-   *   The form structure.
+   * {@inheritdoc}
    */
-  public function rebuildForm(array &$form, FormStateInterface $form_state) {
+  public function rebuildForm(array &$form, FormStateInterface $form_state): array {
     return $form;
   }
 
@@ -231,6 +218,7 @@ class MetatagDefaultsForm extends EntityForm {
    * {@inheritdoc}
    */
   public function save(array $form, FormStateInterface $form_state) {
+    /** @var \Drupal\metatag\MetatagDefaultsInterface $metatag_defaults */
     $metatag_defaults = $this->entity;
 
     $metatag_defaults->setStatus($form_state->getValue('status'));
@@ -267,7 +255,9 @@ class MetatagDefaultsForm extends EntityForm {
       }
 
       // Set the label to the config entity.
-      $this->entity->set('label', $entity_label);
+      /** @var \Drupal\metatag\MetatagDefaultsInterface $entity */
+      $entity = $this->entity;
+      $entity->set('label', $entity_label);
     }
 
     // Set tags within the Metatag entity.
@@ -316,7 +306,7 @@ class MetatagDefaultsForm extends EntityForm {
    * @return array
    *   A list of available bundles as $id => $label.
    */
-  protected function getAvailableBundles() {
+  protected function getAvailableBundles(): array {
     $options = [];
     $entity_types = static::getSupportedEntityTypes();
     $metatags_defaults_manager = $this->entityTypeManager->getStorage('metatag_defaults');
@@ -343,7 +333,7 @@ class MetatagDefaultsForm extends EntityForm {
    * @return array
    *   A list of available entity types as $machine_name => $label.
    */
-  public static function getSupportedEntityTypes() {
+  public static function getSupportedEntityTypes(): array {
     $entity_types = [];
 
     /** @var \Drupal\Core\Entity\EntityTypeManagerInterface $entity_type_manager */
@@ -353,15 +343,35 @@ class MetatagDefaultsForm extends EntityForm {
     $unsupported_types = [
       // Custom blocks.
       'block_content',
-      // Comments.
-      'comment',
       // Contact messages are the messages submitted on individual contact forms
       // so obviously shouldn't get meta tags.
       'contact_message',
       // Menu items.
       'menu_link_content',
+      // Path aliases.
+      'path_alias',
       // Shortcut items.
       'shortcut',
+      // From contributed modules:
+      // Various Commerce entities.
+      'commerce_order',
+      'commerce_payment',
+      'commerce_payment_method',
+      'commerce_promotion',
+      'commerce_promotion_coupon',
+      'commerce_shipment',
+      'commerce_shipping_method',
+      'commerce_stock_location',
+      // Feeds.
+      'feeds_feed',
+      // LinkChecker.
+      'linkcheckerlink',
+      // Redirect.
+      'redirect',
+      // Salesforce.
+      'salesforce_mapped_object',
+      // Webform.
+      'webform_submission',
     ];
 
     // Make a list of supported content types.
@@ -371,15 +381,38 @@ class MetatagDefaultsForm extends EntityForm {
         continue;
       }
 
-      // Identify supported entities.
-      if ($definition instanceof ContentEntityType) {
-        // Only work with entity types that have a list of links, i.e. publicly
-        // viewable.
-        $links = $definition->get('links');
-        if (!empty($links)) {
-          $entity_types[$entity_name] = static::getEntityTypeLabel($definition);
-        }
+      // Skip "internal" entity types; not sure what these might be?
+      if ($definition->isInternal()) {
+        continue;
       }
+
+      // Must be a content entity type.
+      // @todo Are there circumstances when these should be supported?
+      if (!($definition instanceof ContentEntityType)) {
+        continue;
+      }
+
+      // Don't support entity types that can't be cached, e.g. Paragraphs
+      // Library Items. Hopefully this doesn't cause problems for other entity
+      // types.
+      if (!$definition->isRenderCacheable()) {
+        continue;
+      }
+
+      // Only work with entity types that have a list of links, i.e. publicly
+      // viewable.
+      $links = $definition->get('links');
+      if (empty($links) || !isset($links['canonical'])) {
+        continue;
+      }
+
+      // If the 'edit' form has the same path as the display path, this is not
+      // an entity type intended for public visitors to see.
+      if (isset($links['edit-form']) && ($links['edit-form'] == $links['canonical'])) {
+        continue;
+      }
+
+      $entity_types[$entity_name] = static::getEntityTypeLabel($definition);
     }
 
     return $entity_types;
@@ -394,7 +427,7 @@ class MetatagDefaultsForm extends EntityForm {
    * @return string
    *   A label.
    */
-  public static function getEntityTypeLabel(EntityTypeInterface $entityType) {
+  public static function getEntityTypeLabel(EntityTypeInterface $entityType): string {
     $label = $entityType->getLabel();
 
     if (is_a($label, 'Drupal\Core\StringTranslation\TranslatableMarkup')) {
@@ -414,7 +447,7 @@ class MetatagDefaultsForm extends EntityForm {
    * @return \Drupal\Core\StringTranslation\TranslatableMarkup
    *   Translated route title.
    */
-  public function getTitle(MetatagDefaultsInterface $metatag_defaults) {
+  public function getTitle(MetatagDefaultsInterface $metatag_defaults): TranslatableMarkup {
     return $this->t('Edit default meta tags for @path', [
       '@path' => $metatag_defaults->label(),
     ]);

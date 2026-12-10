@@ -6,6 +6,7 @@ use Drupal\Component\Plugin\Derivative\DeriverBase;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Plugin\Context\ContextDefinition;
 use Drupal\Core\Plugin\Discovery\ContainerDeriverInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 class MiniLayoutBlockDeriver extends DeriverBase implements ContainerDeriverInterface {
@@ -18,7 +19,7 @@ class MiniLayoutBlockDeriver extends DeriverBase implements ContainerDeriverInte
   /**
    * {@inheritdoc}
    */
-  public static function create(ContainerInterface $container, $base_plugin_id) {
+  public static function create(ContainerInterface $container, $base_plugin_id): static {
     return new static(
       $container->get('entity_type.manager')
     );
@@ -50,10 +51,13 @@ class MiniLayoutBlockDeriver extends DeriverBase implements ContainerDeriverInte
       $definition['mini_layout'] = $id;
       $definition['admin_label'] = $mini_layout->admin_label;
       $definition['category'] = $mini_layout->category ?: 'Layouts';
-      $definition['context'] = [];
-      foreach ($mini_layout->required_context as $name => $info) {
-        $definition['context'][$name] = new ContextDefinition($info['type'], $info['label'], !empty($info['required']));
-      }
+      $definition['context_definitions'] = $mini_layout->getRequiredContextDefinitions();
+      // Field blocks inside the mini layout require a view mode. It is
+      // optional here so that, unmapped, the parent display's "view_mode"
+      // context is used by name; MiniLayout::build() falls back to "default".
+      $definition['context_definitions'] += [
+        'view_mode' => new ContextDefinition('string', new TranslatableMarkup('View mode'), FALSE),
+      ];
       $this->derivatives[$id] = $definition;
     }
 

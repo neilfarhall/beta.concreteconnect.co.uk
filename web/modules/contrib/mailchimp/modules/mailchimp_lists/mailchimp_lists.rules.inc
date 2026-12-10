@@ -40,7 +40,7 @@ function mailchimp_lists_rules_action_info() {
 }
 
 /**
- * Action callback: Subscribe an entity to an audience.
+ * Action callback: Subscribe an entity to a audience.
  */
 function mailchimp_lists_rules_action_entity_subscribe($entity, $field, $subscribe) {
   $field_info = $field->info();

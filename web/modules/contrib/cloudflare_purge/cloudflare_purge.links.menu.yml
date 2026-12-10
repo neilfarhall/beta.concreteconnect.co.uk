@@ -1,12 +1,91 @@
+# Cloudflare Purge module admin menu links.
+
+# Top-level Cloudflare Purge section. Points at a neutral landing route so the
+# section is reachable by any user with a Cloudflare Purge permission, not only
+# administrators. Each child link is shown or hidden by its own route access.
 cloudflare_purge.admin:
   title: 'Cloudflare Purge'
-  route_name: cloudflare_purge.admin
+  description: 'Configure Cloudflare cache purging settings and credentials.'
+  route_name: cloudflare_purge.admin_config
   parent: system.admin_config
+  weight: 50
+
+# Credentials tab.
 cloudflare_purge.form:
-  title: 'Credentials form'
+  title: 'Credentials'
+  description: 'Configure Cloudflare API credentials.'
   route_name: cloudflare_purge.form
   parent: cloudflare_purge.admin
-cloudflare_purge.cache:
-  title: 'Purge Cloudflare'
-  route_name: cloudflare_purge.cache
+  weight: 0
+
+# Settings tab.
+cloudflare_purge.settings:
+  title: 'Auto-Purge Settings'
+  description: 'Configure automatic cache tag purging.'
+  route_name: cloudflare_purge.settings
   parent: cloudflare_purge.admin
+  weight: 10
+
+# Purge by URL.
+cloudflare_purge.purge_by_url:
+  title: 'Purge by URL'
+  description: 'Purge specific URLs from Cloudflare cache.'
+  route_name: cloudflare_purge.purge_by_url
+  parent: cloudflare_purge.admin
+  weight: 20
+
+# Purge by cache tag.
+cloudflare_purge.purge_by_tag:
+  title: 'Purge by Cache Tag'
+  description: 'Purge content by cache tags.'
+  route_name: cloudflare_purge.purge_by_tag
+  parent: cloudflare_purge.admin
+  weight: 30
+
+# Purge by prefix.
+cloudflare_purge.purge_by_prefix:
+  title: 'Purge by Prefix'
+  description: 'Purge all content under URL prefixes.'
+  route_name: cloudflare_purge.purge_by_prefix
+  parent: cloudflare_purge.admin
+  weight: 40
+
+# Purge by hostname.
+cloudflare_purge.purge_by_hostname:
+  title: 'Purge by Hostname'
+  description: 'Purge all content for hostnames.'
+  route_name: cloudflare_purge.purge_by_hostname
+  parent: cloudflare_purge.admin
+  weight: 50
+
+# Purge everything (destructive).
+cloudflare_purge.purge_everything:
+  title: 'Purge Everything'
+  description: 'Clear the entire Cloudflare cache for your zone.'
+  route_name: cloudflare_purge.purge_everything
+  parent: cloudflare_purge.admin
+  weight: 60
+
+# Queued tags (deduplicated pending set + drain, queue mode).
+cloudflare_purge.queued_tags:
+  title: 'Queued Tags'
+  description: 'Review cache tags queued for a Cloudflare purge and drain them.'
+  route_name: cloudflare_purge.queued_tags
+  parent: cloudflare_purge.admin
+  weight: 70
+
+# Purge history.
+cloudflare_purge.history:
+  title: 'Purge History'
+  description: 'View recent purge operations.'
+  route_name: cloudflare_purge.history
+  parent: cloudflare_purge.admin
+  weight: 90
+
+# Cloudflare plans & limits reference.
+cloudflare_purge.limits:
+  title: 'Plans & Limits'
+  description: 'Cloudflare purge limits and rate limits by plan, with sources.'
+  route_name: cloudflare_purge.limits
+  parent: cloudflare_purge.admin
+  weight: 100

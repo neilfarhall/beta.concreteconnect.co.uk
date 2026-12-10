@@ -5,8 +5,12 @@ namespace Drupal\Tests\context\Kernel;
 use Drupal\Core\Path\CurrentPathStack;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\system\Tests\Routing\MockAliasManager;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\HttpFoundation\Session\Session;
+use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
 /**
  * Tests the request path exclusion condition plugin.
@@ -15,6 +19,8 @@ use Symfony\Component\HttpFoundation\RequestStack;
  *
  * @group context
  */
+#[Group('context')]
+#[RunTestsInSeparateProcesses]
 class RequestPathExclusionTest extends KernelTestBase {
 
   /**
@@ -56,8 +62,6 @@ class RequestPathExclusionTest extends KernelTestBase {
   protected function setUp(): void {
     parent::setUp();
 
-    $this->installSchema('system', ['sequences']);
-
     $this->pluginManager = $this->container->get('plugin.manager.condition');
 
     // Set a mock alias manager in the container.
@@ -78,6 +82,7 @@ class RequestPathExclusionTest extends KernelTestBase {
   public function testRequestPathExclusion() {
     $pages = "/my/exclude/page\r\n/my/exclude/page2\r\n/excludefoo";
     $request = Request::create('/my/exclude/page2');
+    $request->setSession(new Session(new MockArraySessionStorage()));
     $this->requestStack->push($request);
 
     // Test a standard path.

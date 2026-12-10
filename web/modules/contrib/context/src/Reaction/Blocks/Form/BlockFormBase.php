@@ -2,30 +2,33 @@
 
 namespace Drupal\context\Reaction\Blocks\Form;
 
-use Drupal\block\BlockRepositoryInterface;
 use Drupal\block\Entity\Block;
-use Drupal\Component\Plugin\PluginManagerInterface;
 use Drupal\Component\Utility\Html;
 use Drupal\context\Form\AjaxFormTrait;
 use Drupal\context\ContextInterface;
-use Drupal\context\ContextManager;
-use Drupal\context\ContextReactionManager;
+use Drupal\context\SystemRegionListTrait;
 use Drupal\Core\Ajax\AjaxResponse;
 use Drupal\Core\Ajax\CloseModalDialogCommand;
+use Drupal\Core\Ajax\MessageCommand;
 use Drupal\Core\Ajax\RemoveCommand;
 use Drupal\Core\Ajax\ReplaceCommand;
-use Drupal\Core\Extension\ModuleHandlerInterface;
-use Drupal\Core\Extension\ThemeHandlerInterface;
 use Drupal\Core\Form\FormBase;
-use Drupal\Core\Form\FormBuilderInterface;
 use Drupal\Core\Form\FormState;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Form\SubformState;
-use Drupal\Core\Plugin\Context\ContextRepositoryInterface;
+use Drupal\Core\Messenger\MessengerInterface;
 use Drupal\Core\Plugin\ContextAwarePluginInterface;
 use Drupal\Core\Render\Element\StatusMessages;
 use Drupal\Core\Url;
-use Symfony\Component\DependencyInjection\ContainerInterface;
+use Drupal\Core\Block\BlockManagerInterface;
+use Drupal\Core\DependencyInjection\AutowireTrait;
+use Drupal\Core\Extension\ModuleHandlerInterface;
+use Drupal\Core\Extension\ThemeHandlerInterface;
+use Drupal\Core\Form\FormBuilderInterface;
+use Drupal\Core\Plugin\Context\ContextRepositoryInterface;
+use Drupal\context\ContextManager;
+use Drupal\context\ContextReactionManager;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
@@ -34,6 +37,8 @@ use Symfony\Component\HttpFoundation\RequestStack;
 abstract class BlockFormBase extends FormBase {
 
   use AjaxFormTrait;
+  use AutowireTrait;
+  use SystemRegionListTrait;
 
   /**
    * The plugin being configured.
@@ -59,7 +64,7 @@ abstract class BlockFormBase extends FormBase {
   /**
    * The block manager.
    *
-   * @var \Drupal\Component\Plugin\PluginManagerInterface
+   * @var \Drupal\Core\Block\BlockManagerInterface
    */
   protected $blockManager;
 
@@ -113,9 +118,9 @@ abstract class BlockFormBase extends FormBase {
   protected $moduleHandler;
 
   /**
-   * Constructs a new VariantPluginFormBase.
+   * Constructs a new BlockFormBase.
    *
-   * @param \Drupal\Component\Plugin\PluginManagerInterface $block_manager
+   * @param \Drupal\Core\Block\BlockManagerInterface $blockManager
    *   The block manager.
    * @param \Drupal\Core\Plugin\Context\ContextRepositoryInterface $contextRepository
    *   The Drupal context repository.
@@ -128,21 +133,23 @@ abstract class BlockFormBase extends FormBase {
    * @param \Drupal\context\ContextManager $contextManager
    *   The Context modules context manager.
    * @param \Symfony\Component\HttpFoundation\RequestStack $requestStack
-   *   The current request.
+   *   The request stack.
    * @param \Drupal\Core\Extension\ModuleHandlerInterface $moduleHandler
    *   The module handler.
    */
   public function __construct(
-    PluginManagerInterface $block_manager,
+    BlockManagerInterface $blockManager,
     ContextRepositoryInterface $contextRepository,
     ThemeHandlerInterface $themeHandler,
     FormBuilderInterface $formBuilder,
+    #[Autowire(service: 'plugin.manager.context_reaction')]
     ContextReactionManager $contextReactionManager,
+    #[Autowire(service: 'context.manager')]
     ContextManager $contextManager,
     RequestStack $requestStack,
-    ModuleHandlerInterface $moduleHandler
+    ModuleHandlerInterface $moduleHandler,
   ) {
-    $this->blockManager = $block_manager;
+    $this->blockManager = $blockManager;
     $this->contextRepository = $contextRepository;
     $this->themeHandler = $themeHandler;
     $this->formBuilder = $formBuilder;
@@ -150,22 +157,6 @@ abstract class BlockFormBase extends FormBase {
     $this->contextManager = $contextManager;
     $this->request = $requestStack->getCurrentRequest();
     $this->moduleHandler = $moduleHandler;
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public static function create(ContainerInterface $container) {
-    return new static(
-      $container->get('plugin.manager.block'),
-      $container->get('context.repository'),
-      $container->get('theme_handler'),
-      $container->get('form_builder'),
-      $container->get('plugin.manager.context_reaction'),
-      $container->get('context.manager'),
-      $container->get('request_stack'),
-      $container->get('module_handler')
-    );
   }
 
   /**
@@ -236,9 +227,10 @@ abstract class BlockFormBase extends FormBase {
       '#type' => 'machine_name',
       '#maxlength' => 64,
       '#description' => $this->t('A unique name for this block instance. Must be alpha-numeric and underscore separated.'),
-      '#default_value' => isset($configuration['custom_id']) ? $configuration['custom_id'] : preg_replace("/\W+/", "_", $this->block->getPluginId()),
+      '#default_value' => $configuration['custom_id'] ?? preg_replace("/\W+/", "_", $this->block->getPluginId()),
       '#machine_name' => [
         'source' => ['settings', 'label'],
+        'exists' => [$this, 'customIdExists'],
       ],
       '#required' => TRUE,
     ];
@@ -247,15 +239,15 @@ abstract class BlockFormBase extends FormBase {
       '#type' => 'select',
       '#title' => $this->t('Region'),
       '#description' => $this->t('Select the region where this block should be displayed.'),
-      '#options' => $this->getThemeRegionOptions($theme),
-      '#default_value' => isset($configuration['region']) ? $configuration['region'] : '',
+      '#options' => $this->getSystemRegionList($theme),
+      '#default_value' => $configuration['region'] ?? '',
     ];
 
     $form['unique'] = [
       '#type' => 'checkbox',
       '#title' => $this->t('Unique'),
       '#description' => $this->t('Check if the block should be uniquely placed. This means that the block can not be overridden by other blocks of the same type in the selected region. Most often you want this checked if a block unintentionally contains the same content as another block on the same page.'),
-      '#default_value' => isset($configuration['unique']) ? $configuration['unique'] : FALSE,
+      '#default_value' => $configuration['unique'] ?? FALSE,
     ];
 
     $form['theme'] = [
@@ -266,7 +258,7 @@ abstract class BlockFormBase extends FormBase {
     $form['css_class'] = [
       '#type' => 'textfield',
       '#title' => $this->t('Block Class'),
-      '#default_value' => isset($configuration['css_class']) ? $configuration['css_class'] : '',
+      '#default_value' => $configuration['css_class'] ?? '',
     ];
 
     $form['actions']['submit'] = [
@@ -360,6 +352,18 @@ abstract class BlockFormBase extends FormBase {
 
     $this->context->save();
 
+    // A machine name shared with a block in another context is allowed, since
+    // the contexts may never be active on the same page. Warn so the user can
+    // check, because if they are, the blocks can get the same HTML ID.
+    $contexts = $this->getOtherContextsUsingCustomId($configuration['custom_id'], $configuration['theme']);
+    if ($contexts) {
+      $this->messenger()->addWarning($this->t('The machine name %name is also used by a block for the same theme in: %contexts. If these contexts can be active on the same page as %context, the blocks may get the same HTML ID.', [
+        '%name' => $configuration['custom_id'],
+        '%contexts' => implode(', ', $contexts),
+        '%context' => $this->context->label(),
+      ]));
+    }
+
     $form_state->setRedirectUrl(Url::fromRoute('entity.context.edit_form', [
       'context' => $this->context->id(),
     ]));
@@ -388,30 +392,80 @@ abstract class BlockFormBase extends FormBase {
       $form = $this->contextManager->getForm($this->context, 'edit');
       $response->addCommand(new CloseModalDialogCommand());
       $response->addCommand(new ReplaceCommand('#context-reactions', $form['reactions']));
+
+      // The page is not reloaded, so show any warnings now instead of leaving
+      // them for the next page view.
+      $warnings = $this->messenger()->deleteByType(MessengerInterface::TYPE_WARNING);
+      foreach ($warnings as $delta => $warning) {
+        $response->addCommand(new MessageCommand($warning, NULL, ['type' => 'warning'], $delta === 0));
+      }
     }
 
     return $response;
   }
 
   /**
-   * Get a list of regions for the select list.
+   * Checks whether a block machine name is already used in this reaction.
    *
-   * @param string $theme
-   *   The theme to get a list of regions for.
-   * @param string $show
-   *   What type of regions that should be returned, defaults to all regions.
+   * The machine name becomes the block's HTML ID, so it only has to be unique
+   * among the other blocks placed for the same theme in this reaction.
    *
-   * @return array
-   *   The regions of the theme.
+   * @param string $value
+   *   The submitted machine name.
+   * @param array $element
+   *   The machine name form element.
+   * @param \Drupal\Core\Form\FormStateInterface $form_state
+   *   The current state of the form.
+   *
+   * @return bool
+   *   TRUE if another block in this reaction and theme uses the machine name.
    */
-  protected function getThemeRegionOptions($theme, $show = BlockRepositoryInterface::REGIONS_ALL) {
-    $regions = system_region_list($theme, $show);
+  public function customIdExists($value, array $element, FormStateInterface $form_state): bool {
+    $current_uuid = $this->block->getConfiguration()['uuid'] ?? NULL;
+    $theme = $form_state->getValue('theme');
 
-    foreach ($regions as $region => $title) {
-      $regions[$region] = $title;
+    foreach ($this->reaction->getBlocks() as $block) {
+      $configuration = $block->getConfiguration();
+      if (($configuration['uuid'] ?? NULL) === $current_uuid) {
+        continue;
+      }
+      if (($configuration['custom_id'] ?? NULL) === $value && ($configuration['theme'] ?? NULL) === $theme) {
+        return TRUE;
+      }
     }
 
-    return $regions;
+    return FALSE;
+  }
+
+  /**
+   * Gets the other contexts with a block using a machine name in a theme.
+   *
+   * @param string $custom_id
+   *   The block machine name.
+   * @param string $theme
+   *   The theme the block is placed for.
+   *
+   * @return string[]
+   *   The labels of the other contexts, keyed by context ID.
+   */
+  protected function getOtherContextsUsingCustomId(string $custom_id, string $theme): array {
+    $labels = [];
+
+    foreach ($this->contextManager->getContexts() as $context) {
+      if ($context->id() === $this->context->id() || !$context->hasReaction('blocks')) {
+        continue;
+      }
+
+      foreach ($context->getReaction('blocks')->getBlocks() as $block) {
+        $configuration = $block->getConfiguration();
+        if (($configuration['custom_id'] ?? NULL) === $custom_id && ($configuration['theme'] ?? NULL) === $theme) {
+          $labels[$context->id()] = $context->label();
+          break;
+        }
+      }
+    }
+
+    return $labels;
   }
 
   /**

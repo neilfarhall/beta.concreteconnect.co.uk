@@ -5,147 +5,69 @@
  * Contains paragraph_blocks.module.
  */
 
+use Drupal\Core\Hook\Attribute\LegacyHook;
+use Drupal\paragraph_blocks\Hook\ParagraphBlocksHooks;
 use Drupal\Core\Entity\EntityFormInterface;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Entity\EntityTypeInterface;
-use Drupal\Core\Field\BaseFieldDefinition;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Routing\RouteMatchInterface;
-use Drupal\paragraph_blocks\Entity\ParagraphBlocksEntity;
-use Drupal\paragraph_blocks\Plugin\Field\FieldWidget\ParagraphBlocksInlineParagraphsWidget;
 use Drupal\paragraphs\ParagraphsTypeInterface;
 
 /**
  * Implements hook_help().
  */
+#[LegacyHook]
 function paragraph_blocks_help($route_name, RouteMatchInterface $route_match) {
-  switch ($route_name) {
-    // Main module help for the paragraph_blocks module.
-    case 'help.page.paragraph_blocks':
-      $output = '<h3>' . t('About') . '</h3>';
-      $output .= '<p>' . t('The Paragraph Blocks module allows you to place each value of a multi-value paragraph field into a different block. And further it allows you to place paragraph fields from related entities in a similar manner. It does so by extending both paragraphs with an admin title that is only used in the UI for layout and extending layout builder by providing the blocks for placement.') . '</p>';
-      return $output;
-  }
+  return \Drupal::service(ParagraphBlocksHooks::class)->help($route_name, $route_match);
 }
 
 /**
  * Implements hook_entity_base_field_info().
  */
+#[LegacyHook]
 function paragraph_blocks_entity_base_field_info(EntityTypeInterface $entity_type) {
-  $fields = [];
-  if ($entity_type->id() === 'paragraph') {
-    $fields['admin_title'] = BaseFieldDefinition::create('string')
-      ->setLabel(t('Admin title'))
-      ->setDescription(t('The admin title is used to help identify paragraphs when using them as blocks.'))
-      ->setTranslatable(TRUE)
-      ->setRevisionable(TRUE)
-      ->setDisplayOptions('form', [
-        'type' => 'string_textfield',
-        'weight' => -10,
-      ])
-      ->setDisplayConfigurable('form', TRUE);
-  }
-
-  return $fields;
+  return \Drupal::service(ParagraphBlocksHooks::class)->entityBaseFieldInfo($entity_type);
 }
 
 /**
  * Implements hook_plugin_filter_TYPE__CONSUMER_alter().
  */
+#[LegacyHook]
 function paragraph_blocks_plugin_filter_block__layout_builder_alter(array &$definitions, array $extra) {
-  // Remove unused paragraphs and update the layout builder title from the
-  // paragraph.
-  /** @var \Drupal\paragraph_blocks\ParagraphBlocksLabeller $labeller */
-  $labeller = \Drupal::service('paragraph_blocks.labeller');
-  $labeller->hookLayoutBuilderChooseBlocksAlter($definitions);
+  \Drupal::service(ParagraphBlocksHooks::class)->pluginFilterBlockLayoutBuilderAlter($definitions, $extra);
 }
 
 /**
- * Implements hook_widget_info_alter().
+ * Implements hook_field_widget_info_alter().
  */
+#[LegacyHook]
 function paragraph_blocks_field_widget_info_alter(&$info) {
-  $info['entity_reference_paragraphs']['class'] = ParagraphBlocksInlineParagraphsWidget::class;
+  \Drupal::service(ParagraphBlocksHooks::class)->fieldWidgetInfoAlter($info);
 }
 
 /**
  * Implements hook_entity_type_alter().
  */
+#[LegacyHook]
 function paragraph_blocks_entity_type_alter(&$entity_types) {
-  // @todo Allow multiple modules to override this class (with reflection)?
-  /** @var \Drupal\Core\Entity\EntityTypeInterface[] $entity_types */
-  $entity_types['paragraph']->setClass(ParagraphBlocksEntity::class);
+  \Drupal::service(ParagraphBlocksHooks::class)->entityTypeAlter($entity_types);
 }
 
 /**
  * Implements hook_form_FORM_ID_alter().
  */
+#[LegacyHook]
 function paragraph_blocks_form_field_config_edit_form_alter(&$form, FormStateInterface $form_state) {
-  // Add a checkbox to field config form to enable/disable paragraph blocks
-  // for a paragraph field.
-  /** @var \Drupal\Core\Field\FieldConfigInterface $field_config */
-  $field_config = $form_state->getFormObject()->getEntity();
-  $settings = $field_config->getSettings();
-  if (isset($settings['handler']) && $settings['handler'] == 'default:paragraph') {
-    $form['third_party_settings']['paragraph_blocks']['status'] = [
-      '#type' => 'checkbox',
-      '#title' => t('Enable Paragraph Blocks'),
-      '#default_value' => $field_config->getThirdPartySetting('paragraph_blocks', 'status', TRUE),
-    ];
-  }
+  \Drupal::service(ParagraphBlocksHooks::class)->formFieldConfigEditFormAlter($form, $form_state);
 }
 
 /**
  * Implements hook_form_FORM_ID_alter() for the entity view display edit form.
  */
+#[LegacyHook]
 function paragraph_blocks_form_entity_view_display_edit_form_alter(&$form, FormStateInterface $form_state, $form_id) {
-  $config = \Drupal::config('paragraph_blocks.settings');
-  /** @var \Drupal\paragraph_blocks\ParagraphBlocksLabeller $labeller */
-  $labeller = \Drupal::service('paragraph_blocks.labeller');
-
-  if (!$config->get('individual_block_ui') && isset($form['layout']['layout_builder_restrictions'])) {
-    $validate_submit = FALSE;
-    $view_display = $form_state->getFormObject()->getEntity();
-    $target_type = $view_display->getTargetEntityTypeId();
-    $target_bundle = $view_display->getTargetBundle();
-    foreach ($form['layout']['layout_builder_restrictions']['allowed_blocks']['Paragraphs']['available_blocks'] ?? [] as $plugin_id => &$element) {
-      $plugin_info = $labeller->getPluginInfo($plugin_id);
-
-      if ($plugin_info['count'] < 5) {
-        continue;
-      }
-
-      if (!$labeller->paragraphFieldIsEnabled($plugin_id) || is_null($labeller->getParagraph($plugin_id))) {
-        unset($form['layout']['layout_builder_restrictions']['allowed_blocks']['Paragraphs']['available_blocks'][$plugin_id]);
-        continue;
-      }
-
-      if ($labeller->isParagraphField($plugin_id)) {
-        if ($plugin_info['plugin_entity_type_id'] === $target_type && $plugin_info['plugin_field_bundle'] === $target_bundle) {
-          if ($plugin_info['plugin_field_delta'] == 0) {
-            // Remove the delta number and present the user a general option to
-            // show/hide all widgets in the field.
-            $element['#title'] = str_replace("0", "", $element['#title']);
-            $validate_submit = TRUE;
-          }
-          else {
-            // Hide from view but leave in array so that it can be passed later
-            // to the validator.
-            $element['#access'] = FALSE;
-          }
-        }
-        else {
-          // This is for another bundle/entity type, remove it.
-          unset($form['layout']['layout_builder_restrictions']['allowed_blocks']['Paragraphs']['available_blocks'][$plugin_id]);
-        }
-      }
-    }
-
-    // We have at least one valid paragraph block field, so turn on our
-    // validator to handle it.
-    if ($validate_submit) {
-      $form['#validate'][] = '_paragraph_blocks_form_entity_view_display_edit_form_validate';
-    }
-  }
+  \Drupal::service(ParagraphBlocksHooks::class)->formEntityViewDisplayEditFormAlter($form, $form_state, $form_id);
 }
 
 /**
@@ -197,15 +119,17 @@ function _paragraph_blocks_form_entity_view_display_edit_form_validate(&$form, F
 /**
  * Implements hook_field_widget_WIDGET_TYPE_form_alter().
  */
+#[LegacyHook]
 function paragraph_blocks_field_widget_paragraphs_form_alter(&$element, FormStateInterface $form_state, $context) {
-  _paragraph_blocks_process_widget_form($element, $form_state, $context);
+  \Drupal::service(ParagraphBlocksHooks::class)->fieldWidgetParagraphsFormAlter($element, $form_state, $context);
 }
 
 /**
  * Implements hook_field_widget_WIDGET_TYPE_form_alter().
  */
+#[LegacyHook]
 function paragraph_blocks_field_widget_entity_reference_paragraphs_form_alter(&$element, FormStateInterface $form_state, $context) {
-  _paragraph_blocks_process_widget_form($element, $form_state, $context);
+  \Drupal::service(ParagraphBlocksHooks::class)->fieldWidgetEntityReferenceParagraphsFormAlter($element, $form_state, $context);
 }
 
 /**
@@ -237,56 +161,17 @@ function _paragraph_blocks_process_widget_form(array &$element, FormStateInterfa
 /**
  * Implements hook_entity_presave().
  */
+#[LegacyHook]
 function paragraph_blocks_entity_presave(EntityInterface $entity) {
-  if (method_exists($entity, 'isSyncing') && $entity->isSyncing()) {
-    // For the case where we have Workspace being published, doing the logic
-    // beyond this breaks the appearance of paragraphs in the page when it is
-    // deployed to the Live workspace. Workspaces sets that it is syncing, and
-    // we'll use that to prevent proceeding and causing our paragraphs to have
-    // incorrect order in the layout.
-    //
-    // One thing I'm uncertain of is if using this flag causes issues in other
-    // cases where the syncing flag might be used. Info on sync:
-    // https://www.drupal.org/project/drupal/issues/2985297
-    //
-    return;
-  }
-
-  // Check if entity is using layout builder.
-  if (method_exists($entity, 'hasField') && $entity->hasField('layout_builder__layout')) {
-    /** @var \Drupal\paragraph_blocks\ParagraphBlocksEntityPresaveHelper $presave_helper */
-    $presave_helper = \Drupal::service('paragraph_blocks.entity_presave_helper');
-    $presave_helper->setEntity($entity);
-    $presave_helper->updateLayoutBuilderConfiguration();
-  }
+  \Drupal::service(ParagraphBlocksHooks::class)->entityPresave($entity);
 }
 
 /**
  * Implements hook_form_FORM_ID_alter().
  */
+#[LegacyHook]
 function paragraph_blocks_form_paragraphs_type_form_alter(&$form, FormStateInterface $form_state) {
-  // Adds paragraph type grouping to the form.
-  /** @var \Drupal\paragraphs\ParagraphsTypeInterface $paragraph_type */
-  $paragraph_type = $form_state->getFormObject()->getEntity();
-  $form['#entity_builders'][] = 'paragraph_blocks_form_paragraphs_type_form_builder';
-
-  $form['default_admin_title'] = [
-    '#type' => 'textfield',
-    '#title' => t('Default admin title'),
-    '#description' => t('Set a default admin title for this paragraph type. The total aggregated output of each admin title is truncated to 100 characters.'),
-    '#default_value' => $paragraph_type->getThirdPartySetting('paragraph_blocks', 'default_admin_title', ''),
-  ];
-
-  if (\Drupal::moduleHandler()->moduleExists('token')) {
-    $form['default_admin_title']['#element_validate'][] = 'token_element_validate';
-    $form['default_admin_title']['#description'] .= ' ' . t('You can use tokens such as [paragraph:field_text]. The replaced token values will be calculated when truncating the field and might be trimmed in the field output.');
-
-    $form['default_admin_title_help'] = [
-      '#theme' => 'token_tree_link',
-      '#token_types' => 'all',
-      '#global_types' => TRUE,
-    ];
-  }
+  \Drupal::service(ParagraphBlocksHooks::class)->formParagraphsTypeFormAlter($form, $form_state);
 }
 
 /**
@@ -322,21 +207,7 @@ function paragraph_blocks_paragraph_create(EntityInterface $entity) {
 /**
  * Implements hook_field_widget_complete_form_alter().
  */
+#[LegacyHook]
 function paragraph_blocks_field_widget_complete_form_alter(&$field_widget_complete_form, FormStateInterface $form_state, $context) {
-  if (!\Drupal::moduleHandler()->moduleExists('token')) {
-    return;
-  }
-  if (
-    isset($context['items'])
-    && $context['items']->getName() === 'admin_title'
-    && $context['items']->getEntity()->getEntityTypeId() === 'paragraph'
-  ) {
-    $field_widget_complete_form["widget"][0]["value"]['#element_validate'] = ['token_element_validate'];
-
-    $field_widget_complete_form["widget"][] = [
-      '#theme' => 'token_tree_link',
-      '#token_types' => 'all',
-      '#global_types' => TRUE,
-    ];
-  }
+  \Drupal::service(ParagraphBlocksHooks::class)->fieldWidgetCompleteFormAlter($field_widget_complete_form, $form_state, $context);
 }

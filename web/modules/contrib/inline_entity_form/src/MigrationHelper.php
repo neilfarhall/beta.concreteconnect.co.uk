@@ -3,9 +3,8 @@
 namespace Drupal\inline_entity_form;
 
 use Drupal\Component\Utility\NestedArray;
-use Drupal\field\Plugin\migrate\source\d7\FieldInstance;
-use Drupal\field\Plugin\migrate\source\d7\FieldInstancePerFormDisplay;
 use Drupal\migrate\Exception\RequirementsException;
+use Drupal\migrate\Plugin\MigratePluginManagerInterface;
 use Drupal\migrate\Plugin\MigrateSourceInterface;
 use Drupal\migrate\Plugin\MigrationInterface;
 use Drupal\migrate\Row;
@@ -14,6 +13,41 @@ use Drupal\migrate\Row;
  * Helper for migration hooks in inline_entity_form.module.
  */
 class MigrationHelper {
+
+  /**
+   * The Drupal 7 field instance source plugin class.
+   *
+   * Referenced by name, the class is gone since Drupal 12 removed the Drupal 7
+   * migrations from core.
+   */
+  protected const FIELD_INSTANCE_SOURCE = 'Drupal\field\Plugin\migrate\source\d7\FieldInstance';
+
+  /**
+   * The Drupal 7 field instance per form display source plugin class.
+   */
+  protected const FIELD_INSTANCE_PER_FORM_DISPLAY_SOURCE = 'Drupal\field\Plugin\migrate\source\d7\FieldInstancePerFormDisplay';
+
+  /**
+   * The plugin manager for migration source plugins.
+   *
+   * @var \Drupal\migrate\Plugin\MigrationInterface|null
+   */
+  protected ?MigratePluginManagerInterface $sourcePluginManager;
+
+  /**
+   * Constructs a MigrationHelper object.
+   *
+   * @param \Drupal\migrate\Plugin\MigrationInterface|null $sourcePluginManager
+   *   The plugin manager for migration source plugins.
+   */
+  public function __construct(?MigratePluginManagerInterface $sourcePluginManager = NULL) {
+    if ($sourcePluginManager === NULL) {
+      @trigger_error('Calling ' . __METHOD__ . ' without the $sourcePluginManager argument is deprecated in inline_entity_form:3.0.0 and it will be required in inline_entity_form:4.0.0. See https://www.drupal.org/node/3417929', E_USER_DEPRECATED);
+      // @phpstan-ignore-next-line
+      $sourcePluginManager = \Drupal::service('plugin.manager.migrate.source');
+    }
+    $this->sourcePluginManager = $sourcePluginManager;
+  }
 
   /**
    * Alters the field migrations for the inline_entity_form widget.
@@ -25,8 +59,6 @@ class MigrationHelper {
    */
   public function alterPlugins(array &$migrations) {
     foreach ($migrations as &$migration) {
-      /** @var \Drupal\migrate\Plugin\MigrateSourcePluginManager $source_plugin_manager */
-      $source_plugin_manager = \Drupal::service('plugin.manager.migrate.source');
       $source = NULL;
       if (!empty($migration['migration_group'])) {
         // Integrate shared group configuration into the migration, in order to
@@ -34,11 +66,11 @@ class MigrationHelper {
         $this->getMigrationWithSharedConfiguration($migration);
       }
       if (isset($migration['source']['plugin'])) {
-        $source = $source_plugin_manager->getDefinition($migration['source']['plugin']);
+        $source = $this->sourcePluginManager->getDefinition($migration['source']['plugin']);
       }
       if (isset($source['class'])) {
         // Field instance.
-        if ($source['class'] === FieldInstance::class) {
+        if ($source['class'] === self::FIELD_INSTANCE_SOURCE) {
           $settings = $migration['process']['settings'];
           if (isset($settings['plugin'])) {
             // Prepare for multiple plugins,
@@ -53,7 +85,7 @@ class MigrationHelper {
           $settings = NestedArray::mergeDeepArray([$settings, $addition], TRUE);
           $migration['process']['settings'] = $settings;
         }
-        if (is_a($source['class'], FieldInstancePerFormDisplay::class, TRUE)) {
+        if (is_a($source['class'], self::FIELD_INSTANCE_PER_FORM_DISPLAY_SOURCE, TRUE)) {
           // Ensure the map exists and is an array:
           if (!empty($migration['process']['options/type']['type']['map']) && is_array($migration['process']['options/type']['type']['map'])) {
             $map_addition = [
@@ -86,11 +118,11 @@ class MigrationHelper {
    */
   public function alterRow(Row $row, MigrateSourceInterface $source, MigrationInterface $migration) {
     if ($source) {
-      if (get_class($source) === FieldInstance::class && $row->get('type') === 'entityreference') {
+      if (get_class($source) === self::FIELD_INSTANCE_SOURCE && $row->get('type') === 'entityreference') {
         $widget = $row->get('widget/type');
         if ($widget === 'inline_entity_form_single' || $widget === 'inline_entity_form') {
           $data = $row->get('field_definition/data');
-          $definition = unserialize($data);
+          $definition = unserialize(($data), ['allowed_classes' => FALSE]);
           if (empty($definition['settings']['handler_settings']['target_bundles'])) {
             $entity_type = $row->get('entity_type');
             $bundles = $this->getBundles($source, $entity_type);
@@ -151,7 +183,8 @@ class MigrationHelper {
    */
   protected function getMigrationWithSharedConfiguration(array &$migration) {
     // Integrate shared group configuration into the migration.
-    if (!empty($migration['migration_group'])) {
+    if (!empty($migration['migration_group']) && class_exists('\Drupal\migrate_plus\Entity\MigrationGroup')) {
+      // phpcs:ignore Drupal.Classes.FullyQualifiedNamespace
       $group = \Drupal\migrate_plus\Entity\MigrationGroup::load($migration['migration_group']);
       $shared_configuration = !empty($group) ? $group->get('shared_configuration') : [];
       if (!empty($shared_configuration)) {
@@ -164,8 +197,8 @@ class MigrationHelper {
             $merged_values = array_replace_recursive($group_value, $migration_value);
             $migration[$key] = $merged_values;
           }
-          // Where the group provides a value the migration doesn't, use the group
-          // value.
+          // Where the group provides a value the migration doesn't, use the
+          // group value.
           elseif (is_null($migration_value)) {
             $migration[$key] = $group_value;
           }

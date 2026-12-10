@@ -4,6 +4,7 @@ namespace Drupal\context\Theme;
 
 use Drupal\context\ContextManager;
 use Drupal\context\Plugin\ContextReaction\Theme;
+use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\Core\Theme\ThemeNegotiatorInterface;
 
@@ -11,6 +12,13 @@ use Drupal\Core\Theme\ThemeNegotiatorInterface;
  * Context Theme Switcher Negotiator.
  */
 class ThemeSwitcherNegotiator implements ThemeNegotiatorInterface {
+
+  /**
+   * The configuration factory.
+   *
+   * @var \Drupal\Core\Config\ConfigFactoryInterface
+   */
+  private $configFactory;
 
   /**
    * ContextManager.
@@ -36,10 +44,13 @@ class ThemeSwitcherNegotiator implements ThemeNegotiatorInterface {
   /**
    * Service constructor.
    *
+   * @param \Drupal\Core\Config\ConfigFactoryInterface $configFactory
+   *   The configuration factory.
    * @param \Drupal\context\ContextManager $contextManager
    *   ContextManager.
    */
-  public function __construct(ContextManager $contextManager) {
+  public function __construct(ConfigFactoryInterface $configFactory, ContextManager $contextManager) {
+    $this->configFactory = $configFactory;
     $this->contextManager = $contextManager;
     $this->evaluated = FALSE;
   }
@@ -73,11 +84,11 @@ class ThemeSwitcherNegotiator implements ThemeNegotiatorInterface {
         if (isset($configuration['theme'])) {
           switch ($configuration['theme']) {
             case '_admin':
-              $this->theme = \Drupal::config('system.theme')->get('admin');
+              $this->theme = $this->configFactory->get('system.theme')->get('admin');
               return TRUE;
 
             case '_default':
-              $this->theme = \Drupal::config('system.theme')->get('default');
+              $this->theme = $this->configFactory->get('system.theme')->get('default');
               return TRUE;
 
             default:

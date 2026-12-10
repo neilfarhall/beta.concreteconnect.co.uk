@@ -1,12 +1,15 @@
 name: 'Cloudflare Purge'
 type: module
-description: 'Allow customers to purge cached resources from Cloudflare.'
-package: CDN
-core: 8.x
-core_version_requirement: ^8 || ^9 || ^10
+description: 'Purges the Cloudflare cache by URL, cache tag, prefix or hostname, and can purge changed Drupal cache tags automatically, optionally in batches through a queue.'
+package: 'Performance'
+core_version_requirement: ^10 || ^11 || ^12
+php: ^8.1
 configure: cloudflare_purge.form
 
-# Information added by Drupal.org packaging script on 2023-05-20
-version: '8.x-1.7'
+dependencies:
+  - drupal:system
+
+# Information added by Drupal.org packaging script on 2026-11-29
+version: '3.1.7'
 project: 'cloudflare_purge'
-datestamp: 1684617409
+datestamp: 1795919602

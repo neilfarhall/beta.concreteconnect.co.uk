@@ -5,16 +5,19 @@ namespace Drupal\context_ui\Form;
 use Drupal\Core\Form\FormState;
 use Drupal\context\ContextManager;
 use Drupal\context\Entity\Context;
+use Drupal\Core\DependencyInjection\AutowireTrait;
 use Drupal\Core\Entity\EntityForm;
 use Drupal\Core\Form\FormStateInterface;
-use Drupal\Core\Plugin\ContextAwarePluginInterface;
 use Drupal\Core\Plugin\Context\ContextRepositoryInterface;
-use Symfony\Component\DependencyInjection\ContainerInterface;
+use Drupal\Core\Plugin\ContextAwarePluginInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Provides a context form base.
  */
 abstract class ContextFormBase extends EntityForm {
+
+  use AutowireTrait;
 
   /**
    * The entity being used by this form.
@@ -33,31 +36,25 @@ abstract class ContextFormBase extends EntityForm {
   /**
    * The Drupal context repository.
    *
-   * @var \Drupal\context\Entity\ContextRepositoryInterface
+   * @var \Drupal\Core\Plugin\Context\ContextRepositoryInterface
    */
   protected $contextRepository;
 
   /**
-   * Construct a new context form.
+   * Constructs a new context form.
    *
    * @param \Drupal\context\ContextManager $contextManager
    *   The Context module context manager.
-   * @param \Drupal\context\Entity\ContextRepositoryInterface $contextRepository
+   * @param \Drupal\Core\Plugin\Context\ContextRepositoryInterface $contextRepository
    *   The Drupal context repository.
    */
-  public function __construct(ContextManager $contextManager, ContextRepositoryInterface $contextRepository) {
+  public function __construct(
+    #[Autowire(service: 'context.manager')]
+    ContextManager $contextManager,
+    ContextRepositoryInterface $contextRepository,
+  ) {
     $this->contextManager = $contextManager;
     $this->contextRepository = $contextRepository;
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public static function create(ContainerInterface $container) {
-    return new static(
-      $container->get('context.manager'),
-      $container->get('context.repository')
-    );
   }
 
   /**
@@ -254,21 +251,6 @@ abstract class ContextFormBase extends EntityForm {
 
       $reaction_values = (new FormState())->setValues($configuration);
       $reaction->validateConfigurationForm($form, $reaction_values);
-
-      // Menu root should not be selected as the plugin does not exist.
-      if ($reaction_id === 'menu') {
-        $menu_items = $reaction_values->getValue('menu_items');
-        foreach ($menu_items as $menu_item) {
-          $menu = strtok($menu_item, ':');
-          $plugin_id = substr($menu_item, strlen($menu) + 1);
-
-          if (!$plugin_id) {
-            $plugin_title = $form['reactions']['reaction-menu']['options']['menu_items']['#options'][$menu_item];
-            $error = $this->t('Menu root @plugin_title cannot be selected.', ['@plugin_title' => $plugin_title]);
-            $form_state->setErrorByName("reactions][$reaction_id][$menu_item", $error);
-          }
-        }
-      }
 
       if ($reaction_values->hasAnyErrors()) {
         // In case of errors, copy them back from the dummy FormState to the

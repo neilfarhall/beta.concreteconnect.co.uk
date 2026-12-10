@@ -53,6 +53,9 @@ drupal.message:
   js:
     src/js/overrides/message.js: {}
 
+  dependencies:
+    - core/drupal
+
 
 drupal.progress:
   js:

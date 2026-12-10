@@ -7,12 +7,14 @@ namespace Drupal\Tests\layout_builder_restrictions_by_region\FunctionalJavascrip
 use Drupal\FunctionalJavascriptTests\WebDriverTestBase;
 use Drupal\Tests\layout_builder_restrictions\Traits\MoveBlockHelperTrait;
 use Drupal\Tests\node\Traits\ContentTypeCreationTrait;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests moving blocks via the form.
- *
- * @group layout_builder_restrictions_by_region
  */
+#[Group('layout_builder_restrictions_by_region')]
+#[RunTestsInSeparateProcesses]
 class MoveBlockDenylistTest extends WebDriverTestBase {
 
   use ContentTypeCreationTrait;
@@ -81,7 +83,7 @@ class MoveBlockDenylistTest extends WebDriverTestBase {
     $config = \Drupal::service('config.factory')->getEditable('layout_builder_restrictions.plugins');
     $config->set('plugin_config', $layout_builder_restrictions_plugins)->save();
 
-    $this->getSession()->resizeWindow(900, 2000);
+    $this->getSession()->resizeWindow(1600, 2000);
   }
 
   /**
@@ -235,6 +237,7 @@ class MoveBlockDenylistTest extends WebDriverTestBase {
       ['Links', 'Body (current)']
     );
     $page->selectFieldOption('Region', '0:first');
+    $this->assertNotEmpty($assert_session->waitForElementVisible('css', '#layout-builder-components-table[aria-label="Blocks in Section: 1, Region: first"]'));
     $this->assertBlockTable(['Powered by Drupal', 'Body (current)']);
     $this->moveBlockWithKeyboard(
       'up',
@@ -259,6 +262,7 @@ class MoveBlockDenylistTest extends WebDriverTestBase {
       ['Body (current)', 'Powered by Drupal']
     );
     $page->selectFieldOption('Region', '0:second');
+    $this->assertNotEmpty($assert_session->waitForElementVisible('css', '#layout-builder-components-table[aria-label="Blocks in Section: 1, Region: second"]'));
     $this->assertBlockTable(['Body (current)']);
     $page->pressButton('Move');
     $this->assertNotEmpty($assert_session->waitForElementRemoved('css', '.ui-dialog-off-canvas'));
@@ -271,6 +275,7 @@ class MoveBlockDenylistTest extends WebDriverTestBase {
     // Move the body block to the Content region of a one-column layout.
     $this->openMoveForm(0, 'second', 'block-field-blocknodebundle-with-section-fieldbody', ['Body (current)']);
     $page->selectFieldOption('Region', '1:content');
+    $this->assertNotEmpty($assert_session->waitForElementVisible('css', '#layout-builder-components-table[aria-label="Blocks in Section: 2, Region: content"]'));
     $this->assertBlockTable(['Links', 'Body (current)']);
     $page->pressButton('Move');
     $this->assertNotEmpty($assert_session->waitForText('Content cannot be placed'));

@@ -4,9 +4,11 @@ namespace Drupal\we_megamenu;
 
 use Drupal\block\Entity\Block;
 use Drupal\views\Views;
-use Drupal;
 use Drupal\Core\Menu\MenuTreeParameters;
 
+/**
+ * The mengamenu builder.
+ */
 class WeMegaMenuBuilder {
 
   /**
@@ -21,7 +23,7 @@ class WeMegaMenuBuilder {
    *
    * @return array
    *   Public static function getMenuTree array.
-  */
+   */
   public static function getMenuTree($menu_name, $backend = TRUE, $items = [], $level = 0) {
     $result = [];
     if ($level == 0) {
@@ -44,7 +46,7 @@ class WeMegaMenuBuilder {
         }
         $route_name = $item->link->getPluginDefinition()['route_name'];
         $result[] = [
-          'derivativeId' => $item->link->getDerivativeId(),
+          'derivativeId' => $item->link->getDerivativeId() ?: $item->link->getPluginId(),
           'title' => $item->link->getTitle(),
           'level' => $level,
           'description' => $item->link->getDescription(),
@@ -65,7 +67,7 @@ class WeMegaMenuBuilder {
           }
           $route_name = $item->link->getPluginDefinition()['route_name'];
           $result[] = [
-            'derivativeId' => $item->link->getDerivativeId(),
+            'derivativeId' => $item->link->getDerivativeId() ?: $item->link->getPluginId(),
             'title' => $item->link->getTitle(),
             'level' => $level,
             'description' => $item->link->getDescription(),
@@ -97,7 +99,7 @@ class WeMegaMenuBuilder {
    *
    * @return array
    *   Public static function getMenuTreeOrder array.
-  */
+   */
   public static function getMenuTreeOrder($menu_name, $backend, $items = [], $level = 0) {
     $menu = self::getMenuTree($menu_name, $backend, $items = [], $level = 0);
     return self::sortMenuDeep($menu);
@@ -111,7 +113,7 @@ class WeMegaMenuBuilder {
    *
    * @return array
    *   Public static function sortMenuDeep array.
-  */
+   */
   public static function sortMenuDeep($menu) {
     if (is_array($menu)) {
       $menu = self::sortMenu($menu);
@@ -155,9 +157,9 @@ class WeMegaMenuBuilder {
    */
   public static function getMenuItems($menu_name, $items = [], $level = 0, &$result = []) {
     if ($level == 0) {
-      $menu_active_trail = Drupal::service('menu.active_trail')->getActiveTrailIds($menu_name);
+      $menu_active_trail = \Drupal::service('menu.active_trail')->getActiveTrailIds($menu_name);
       $menu_tree_parameters = (new MenuTreeParameters)->setActiveTrail($menu_active_trail)->onlyEnabledLinks();
-      $tree = Drupal::menuTree()->load($menu_name, $menu_tree_parameters);
+      $tree = \Drupal::menuTree()->load($menu_name, $menu_tree_parameters);
       foreach ($tree as $item) {
         $route_name = $item->link->getPluginDefinition()['id'];
         $uuid = ($route_name == 'standard.front_page') ? $item->link->getPluginDefinition()['id'] : $item->link->getDerivativeId();
@@ -189,7 +191,6 @@ class WeMegaMenuBuilder {
     return $result;
   }
 
-
   /**
    * Get all block of drupal.
    *
@@ -201,8 +202,8 @@ class WeMegaMenuBuilder {
   public static function getAllBlocks() {
     static $_list_blocks_array = [];
     if (empty($_list_blocks_array)) {
-      $theme_default = Drupal::config('system.theme')->get('default');
-      $block_storage = Drupal::entityTypeManager()->getStorage('block');
+      $theme_default = \Drupal::config('system.theme')->get('default');
+      $block_storage = \Drupal::entityTypeManager()->getStorage('block');
       $entity_ids = $block_storage->getQuery()->condition('theme', $theme_default)->execute();
       $entities = $block_storage->loadMultiple($entity_ids);
       $_list_blocks_array = [];
@@ -219,13 +220,15 @@ class WeMegaMenuBuilder {
   /**
    * Check router exists.
    *
-   * @param string $name as router name
+   * @param string $name
+   *   as router name
    *   Public static function routeExists string name.
+   *
    * @return int
    *   Public static function routeExists int.
    */
   public static function routeExists($name) {
-    $route_provider = Drupal::service('router.route_provider');
+    $route_provider = \Drupal::service('router.route_provider');
     $route_provider = $route_provider->getRoutesByNames([$name]);
     return count($route_provider);
   }
@@ -249,7 +252,7 @@ class WeMegaMenuBuilder {
       $block = Block::load($bid);
       if (isset($block) && !empty($block)) {
         $title = $block->label();
-        $block_content = Drupal::entityTypeManager()
+        $block_content = \Drupal::entityTypeManager()
           ->getViewBuilder('block')
           ->view($block);
 
@@ -277,7 +280,7 @@ class WeMegaMenuBuilder {
    * @param string $menu_name
    *   Public static function renderWeMegaMenuBlock menu_name.
    * @param string $theme
-   *   Public static function renderWeMegaMenuBlock theme
+   *   Public static function renderWeMegaMenuBlock theme.
    *
    * @return array
    *   Public static function renderWeMegaMenuBlock array.
@@ -305,7 +308,7 @@ class WeMegaMenuBuilder {
    */
   public static function loadConfig($menu_name = '', $theme = '') {
     if (!empty($menu_name)) {
-      $query = Drupal::database()->select('we_megamenu', 'km');
+      $query = \Drupal::database()->select('we_megamenu', 'km');
       $query->addField('km', 'data_config');
       $query->condition('km.menu_name', $menu_name);
       $query->condition('km.theme', $theme);
@@ -317,7 +320,7 @@ class WeMegaMenuBuilder {
   }
 
   /**
-   * Save config Drupal 8 Mega Menu.
+   * Save config.
    *
    * @param string $menu_name
    *   Public static function saveConfig menu_name.
@@ -329,10 +332,10 @@ class WeMegaMenuBuilder {
    * @return object
    *   Public static function saveConfig string.
    */
-  public static function saveConfig($menu_name, $theme, $data_config) {
+  public static function saveConfig(string $menu_name, string $theme, $data_config) {
     $result = \Drupal::service('database')
       ->merge('we_megamenu')
-      ->key([
+      ->keys([
         'menu_name' => $menu_name,
         'theme' => $theme,
       ])
@@ -420,14 +423,14 @@ class WeMegaMenuBuilder {
       $menus = $menu_config->menu_config;
       if (isset($menus) && is_array($menus)) {
         foreach ($menus as $key_menu => $menu) {
-          # Remove as root
+          // Remove as root.
           if ($key_menu == $menu_uuid) {
             if (isset($menu_config->menu_config[$menu_uuid])) {
               unset($menu_config->menu_config[$menu_uuid]);
             }
           }
 
-          # Remove as leaf
+          // Remove as leaf.
           if (isset($menu->rows_content)) {
             $rows_content = $menu->rows_content;
             foreach ($rows_content as $key_rows => $rows) {
@@ -448,7 +451,7 @@ class WeMegaMenuBuilder {
             }
           }
         }
-      } 
+      }
     }
   }
 
@@ -480,13 +483,13 @@ class WeMegaMenuBuilder {
                       $col_count = $key_row_col;
                       $positions[] = $row_count . '-' . $col_count . '-' . count($cols);
                       foreach ($cols as $key_col => $col) {
-                        $menu_item = Drupal::entityTypeManager()
+                        $menu_item = \Drupal::entityTypeManager()
                           ->getStorage('menu_link_content')
                           ->loadByProperties(['uuid' => $col->mlid]);
                         if (is_array($menu_item)) {
                           $menu_item = reset($menu_item);
                           if (method_exists($menu_item, 'get')) {
-                            $list_menu_items[] =  [
+                            $list_menu_items[] = [
                               'derivativeId' => $menu_item->get('uuid')->getString(),
                               'title' => $menu_item->get('title')->getString(),
                               'weight' => $menu_item->get('weight')->getString(),
@@ -552,7 +555,7 @@ class WeMegaMenuBuilder {
     $trail = [];
     foreach ($menu_items as $key_item => $item) {
       $plugin_id = $item['plugin_id'];
-      $check_is_front_page = Drupal::service('path.matcher')->isFrontPage();
+      $check_is_front_page = \Drupal::service('path.matcher')->isFrontPage();
       $route_name = $item['route_name'];
 
       if ($route_name == '<front>' && $check_is_front_page) {
@@ -573,7 +576,7 @@ class WeMegaMenuBuilder {
    * Render all drupal view.
    */
   public static function renderView() {
-    $entity_manager = Drupal::entityTypeManager();
+    $entity_manager = \Drupal::entityTypeManager();
     $views = $entity_manager->getStorage('view')->loadMultiple();
     foreach ($views as $key => $view) {
       $view = Views::getView($key);
@@ -585,34 +588,43 @@ class WeMegaMenuBuilder {
     }
   }
 
+  /**
+   *
+   */
   public static function countMegamenuSubItem($menu_config, $derivativeId) {
-    if(!isset($menu_config[$derivativeId])) {
+    if (!isset($menu_config[$derivativeId])) {
       return 0;
     }
     $megamenu_item = $menu_config[$derivativeId];
     $count = 0;
-    foreach($megamenu_item['rows_content'] as $i => $cols) {
-      foreach($cols as $j => $col) {
+    foreach ($megamenu_item['rows_content'] as $i => $cols) {
+      foreach ($cols as $j => $col) {
         $count += isset($col['col_content']) ? count($col['col_content']) : 0;
       }
     }
     return $count;
   }
 
+  /**
+   *
+   */
   public static function getMenuSubIds($item) {
     $subtree = $item['subtree'];
     $ids = [];
-    foreach($subtree as $sub_item) {
+    foreach ($subtree as $sub_item) {
       $ids[] = $sub_item['derivativeId'];
     }
     return $ids;
   }
 
+  /**
+   *
+   */
   public static function getMegamenuSubIds($item) {
     $ids = [];
     foreach ($item['rows_content'] as $i => $cols) {
       foreach ($cols as $j => $col) {
-        $col_content = isset($col['col_content']) ? $col['col_content'] : [];
+        $col_content = $col['col_content'] ?? [];
         foreach ($col_content as $k => $sub_item) {
           if ($sub_item && $sub_item['type'] == 'we-mega-menu-li') {
             $ids[] = $sub_item['mlid'];
@@ -623,18 +635,24 @@ class WeMegaMenuBuilder {
     return $ids;
   }
 
+  /**
+   *
+   */
   public static function equalArrays($array_1, $array_2) {
-    if(count($array_1) != count($array_2)) {
+    if (count($array_1) != count($array_2)) {
       return FALSE;
     }
-    for($i = 0; $i < count($array_1); $i ++) {
-      if($array_1[$i] != $array_2[$i]) {
+    for ($i = 0; $i < count($array_1); $i++) {
+      if ($array_1[$i] != $array_2[$i]) {
         return FALSE;
       }
     }
     return TRUE;
   }
 
+  /**
+   *
+   */
   public static function createNewMegamenuItem($level, $derivativeId, $item) {
     $rows_content = [];
     $submenu_config = new \stdClass();
@@ -658,18 +676,25 @@ class WeMegaMenuBuilder {
     $new_item->rows_content = $rows_content;
     $new_item->submenu_config = $submenu_config;
     $new_item->item_config = $item_config;
-    return $new_item;   
+    return $new_item;
   }
 
+  /**
+   *
+   */
   public static function createNewMegamenuCellItem($menu_item, $menu_id) {
     $new_megamenu_item = new \stdClass();
     $new_megamenu_item->mlid = $menu_id;
     $new_megamenu_item->type = 'we-mega-menu-li';
     $new_megamenu_item->title = $menu_item['title'];
-    $new_megamenu_item->item_config = new \stdClass();// $megamenu_config->{$derivativeId}['rows_content'][$i][$j]['col_content'][$k]['item_config'];
+    // $megamenu_config->{$derivativeId}['rows_content'][$i][$j]['col_content'][$k]['item_config'];
+    $new_megamenu_item->item_config = new \stdClass();
     return $new_megamenu_item;
   }
 
+  /**
+   *
+   */
   public static function createNewMegamenuColConfig() {
     $col_config = new \stdClass();
     $col_config->hidewhencollapse = "";
@@ -681,35 +706,38 @@ class WeMegaMenuBuilder {
     return $col_config;
   }
 
+  /**
+   *
+   */
   public static function compareItem($item, $level, &$menu_config, &$megamenu_config) {
     $menu_sub_count = count($item['subtree']);
     $derivativeId = $item['derivativeId'];
     $megamenu_sub_count = self::countMegamenuSubItem($menu_config, $derivativeId);
 
-    if(!isset($menu_config[$derivativeId])) {
+    if (!isset($menu_config[$derivativeId])) {
       $new_item = self::createNewMegamenuItem($level, $derivativeId, $item);
       $megamenu_config->menu_config->{$derivativeId} = $new_item;
       $menu_config[$derivativeId] = json_decode(json_encode($new_item), TRUE);
     }
 
-    if($menu_sub_count == $megamenu_sub_count) {
+    if ($menu_sub_count == $megamenu_sub_count) {
       $menu_ids = self::getMenuSubIds($item);
       $megamenu_ids = self::getMegamenuSubIds($menu_config[$derivativeId]);
-      if(!self::equalArrays($menu_ids, $megamenu_ids)) {
+      if (!self::equalArrays($menu_ids, $megamenu_ids)) {
         $megamenu_item = $menu_config[$derivativeId];
         $pos_item = 0;
-        foreach($megamenu_item['rows_content'] as $i => $cols) {
-          foreach($cols as $j => $col) {
-            $col_content = isset($col['col_content']) ? $col['col_content'] : [];
-            foreach($col_content as $k => $sub_item) {
-              if($sub_item['type'] == 'we-mega-menu-li') {
+        foreach ($megamenu_item['rows_content'] as $i => $cols) {
+          foreach ($cols as $j => $col) {
+            $col_content = $col['col_content'] ?? [];
+            foreach ($col_content as $k => $sub_item) {
+              if ($sub_item['type'] == 'we-mega-menu-li') {
                 $menu_item = $item['subtree'][$pos_item];
                 $megamenu_mlid = $sub_item['mlid'];
                 $menu_id = $menu_item['derivativeId'];
-                if($megamenu_mlid != $menu_id) {
+                if ($megamenu_mlid != $menu_id) {
                   $new_megamenu_item = self::createNewMegamenuCellItem($menu_item, $menu_id);
-                  
-                  if(!isset($menu_config[$derivativeId]['rows_content'][$i][$j]['col_config'])) {
+
+                  if (!isset($menu_config[$derivativeId]['rows_content'][$i][$j]['col_config'])) {
                     $new_col_config = self::createNewMegamenuColConfig();
                     $megamenu_config->menu_config->{$derivativeId}->rows_content[$i][$j]->col_config = $new_col_config;
                     $menu_config[$derivativeId]['rows_content'][$i][$j]['col_config'] = json_decode(json_encode($new_col_config), TRUE);
@@ -718,11 +746,11 @@ class WeMegaMenuBuilder {
                   $megamenu_config->menu_config->{$derivativeId}->rows_content[$i][$j]->col_content[$k] = $new_megamenu_item;
                   $menu_config[$derivativeId]['rows_content'][$i][$j]['col_content'][$k] = json_decode(json_encode($new_megamenu_item), TRUE);
                 }
-                $pos_item ++;
+                $pos_item++;
               }
             }
           }
-        }        
+        }
       }
     }
     else {
@@ -735,7 +763,7 @@ class WeMegaMenuBuilder {
 
       foreach ($megamenu_item['rows_content'] as $i => $row) {
         foreach ($row as $j => $col) {
-          $col_content = isset($col['col_content']) ? $col['col_content'] : [];
+          $col_content = $col['col_content'] ?? [];
           foreach ($col_content as $k => $sub_item) {
             if (isset($sub_item['type']) && $sub_item['type'] == 'we-mega-menu-li') {
               $ii = $i;
@@ -745,8 +773,8 @@ class WeMegaMenuBuilder {
                 $menu_item = $item['subtree'][$pos_item];
                 $megamenu_mlid = $sub_item['mlid'];
                 $menu_id = $menu_item['derivativeId'];
-                if($megamenu_mlid != $menu_id) {
-                  if(!isset($menu_config[$derivativeId]['rows_content'][$i][$j]['col_config'])) {
+                if ($megamenu_mlid != $menu_id) {
+                  if (!isset($menu_config[$derivativeId]['rows_content'][$i][$j]['col_config'])) {
                     $new_col_config = self::createNewMegamenuColConfig();
                     $megamenu_config->menu_config->{$derivativeId}->rows_content[$i][$j]->col_config = $new_col_config;
                     $menu_config[$derivativeId]['rows_content'][$i][$j]['col_config'] = json_decode(json_encode($new_col_config), TRUE);
@@ -762,27 +790,27 @@ class WeMegaMenuBuilder {
                 $megamenu_config->menu_config->{$derivativeId}->rows_content[$i][$j]->col_content = $col_content;
                 $menu_config[$derivativeId]['rows_content'][$i][$j]['col_content'] = json_decode(json_encode($col_content), TRUE);
               }
-              $pos_item ++;
+              $pos_item++;
             }
           }
         }
       }
 
-      if($ii == -1) {
-        $i ++;
+      if ($ii == -1) {
+        $i++;
         $ii = $i;
         $jj = $j = 0;
-        if(!isset($menu_config[$derivativeId]['rows_content'][$ii][$jj])) {
+        if (!isset($menu_config[$derivativeId]['rows_content'][$ii][$jj])) {
           $megamenu_config->menu_config->{$derivativeId}->rows_content[$ii][$jj] = new \stdClass();
           $menu_config[$derivativeId]['rows_content'][$ii][$jj] = [];
         }
       }
 
-      for($l = $pos_item; $l < $menu_sub_count; $l ++) {
+      for ($l = $pos_item; $l < $menu_sub_count; $l++) {
         $menu_item = $item['subtree'][$l];
         $menu_id = $menu_item['derivativeId'];
         $new_megamenu_item = self::createNewMegamenuCellItem($menu_item, $menu_id);
-        if(!isset($menu_config[$derivativeId]['rows_content'][$ii][$jj]['col_config'])) {
+        if (!isset($menu_config[$derivativeId]['rows_content'][$ii][$jj]['col_config'])) {
           $new_col_config = self::createNewMegamenuColConfig();
           $megamenu_config->menu_config->{$derivativeId}->rows_content[$ii][$jj]->col_config = $new_col_config;
           $menu_config[$derivativeId]['rows_content'][$ii][$jj]['col_config'] = json_decode(json_encode($new_col_config), TRUE);
@@ -793,16 +821,22 @@ class WeMegaMenuBuilder {
     }
   }
 
+  /**
+   *
+   */
   public static function updateMegamenuFromDrupalMenu(&$megamenu_config, $menu_items, $level) {
     $menu_config = json_decode(json_encode($megamenu_config->menu_config), TRUE);
-    foreach($menu_items as $item) {
+    foreach ($menu_items as $item) {
       self::compareItem($item, $level, $menu_config, $megamenu_config);
-      if(count($item['subtree'])) {
+      if (count($item['subtree'])) {
         self::updateMegamenuFromDrupalMenu($megamenu_config, $item['subtree'], $level + 1);
       }
     }
   }
 
+  /**
+   *
+   */
   public static function initMegamenu($menu_name, $theme_name) {
     $megamenu_config = new \stdClass();
     $megamenu_config->menu_update_flag = 0;
@@ -822,4 +856,5 @@ class WeMegaMenuBuilder {
     self::saveConfig($menu_name, $theme_name, json_encode($megamenu_config));
     return $megamenu_config;
   }
+
 }

@@ -4,6 +4,7 @@ namespace Drupal\schema_metatag;
 
 use Drupal\Component\Utility\Random;
 use Drupal\Core\Entity\ContentEntityInterface;
+use Drupal\metatag\MetatagManager;
 
 /**
  * The SchemaMetatag Manager.
@@ -11,6 +12,49 @@ use Drupal\Core\Entity\ContentEntityInterface;
  * @package Drupal\schema_metatag
  */
 class SchemaMetatagManager implements SchemaMetatagManagerInterface {
+
+  /**
+   * The SchemaMetatagManager service.
+   *
+   * @var \Drupal\metatag\MetatagManager
+   */
+  protected $metatagManager;
+
+  /**
+   * SchemaMetatag Manager constructor.
+   *
+   * @param \Drupal\metatag\MetatagManager $metatag_manager
+   *   The metatag manager.
+   */
+  public function __construct(MetatagManager $metatag_manager) {
+    $this->metatagManager = $metatag_manager;
+  }
+
+  /**
+   * See if separator code is available on the parent class.
+   *
+   * @return bool
+   *   Whether or not the separator code is available.
+   *
+   * @see https://www.drupal.org/project/metatag/issues/3067803
+   */
+  public function hasSeparator() {
+    return is_callable([$this->metatagManager, 'getSeparator']);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getSeparator() {
+    // Check if the code from Metatag is available.
+    if ($this->hasSeparator()) {
+      return $this->metatagManager->getSeparator();
+    }
+    else {
+      // Backwards compatibility if that method is missing.
+      return ',';
+    }
+  }
 
   /**
    * {@inheritdoc}
@@ -77,7 +121,7 @@ class SchemaMetatagManager implements SchemaMetatagManagerInterface {
   }
 
   /**
-   * {@inheritdoc}
+   * {@inheritDoc}
    */
   public static function getRenderedJsonld($entity = NULL, $entity_type = NULL) {
     // If nothing was passed in, assume the current entity.
@@ -104,14 +148,23 @@ class SchemaMetatagManager implements SchemaMetatagManagerInterface {
     $elements = $elements['#attached']['html_head'] ?? $elements;
 
     // Parse the Schema.org metatags out of the array.
-    if ($items = self::parseJsonld($elements)) {
-      // Encode the Schema.org metatags as JSON LD.
-      if ($jsonld = self::encodeJsonld($items)) {
-        // Pass back the rendered result.
-        $jsonld_render_array = self::renderArrayJsonLd($jsonld);
-        return \Drupal::service('renderer')->render($jsonld_render_array);
-      }
+    $items = self::parseJsonld($elements);
+
+    if (empty($items)) {
+      return '';
     }
+
+    // Encode the Schema.org metatags as JSON LD.
+    $jsonld = self::encodeJsonld($items);
+
+    if ($jsonld === '') {
+      return '';
+    }
+
+    // Pass back the rendered result.
+    $jsonld_render_array = self::renderArrayJsonLd($jsonld);
+
+    return (string) \Drupal::service('renderer')->render($jsonld_render_array);
   }
 
   /**
@@ -191,9 +244,9 @@ class SchemaMetatagManager implements SchemaMetatagManagerInterface {
   /**
    * {@inheritdoc}
    */
-  public static function explode($value) {
+  public static function explode($value, $separator = ',') {
     if (is_string($value)) {
-      $value = explode(',', $value);
+      $value = explode($separator, $value);
     }
     if (is_array($value)) {
       $value = array_map('trim', $value);
@@ -261,14 +314,14 @@ class SchemaMetatagManager implements SchemaMetatagManagerInterface {
     if ('N' == $value) {
       return TRUE;
     }
-    if (!preg_match('/^([adObis]):/', $value, $badions)) {
+    if (!preg_match('/^([adObis]):/', $value, $matches)) {
       return FALSE;
     }
-    switch ($badions[1]) {
+    switch ($matches[1]) {
       case 'a':
       case 'O':
       case 's':
-        if (preg_match("/^{$badions[1]}:[0-9]+:.*[;}]\$/s", $value)) {
+        if (preg_match("/^{$matches[1]}:[0-9]+:.*[;}]\$/s", $value)) {
           return TRUE;
         }
         break;
@@ -276,7 +329,7 @@ class SchemaMetatagManager implements SchemaMetatagManagerInterface {
       case 'b':
       case 'i':
       case 'd':
-        if (preg_match("/^{$badions[1]}:[0-9.E-]+;\$/", $value)) {
+        if (preg_match("/^{$matches[1]}:[0-9.E-]+;\$/", $value)) {
           return TRUE;
         }
         break;
@@ -307,12 +360,17 @@ class SchemaMetatagManager implements SchemaMetatagManagerInterface {
       }
     }
 
+    // The pivot flag is not content, so it must not keep an otherwise empty
+    // object alive. Judge what is left without it.
+    $remainder = (array) $array;
+    unset($remainder['pivot']);
+
     // If all that's left is the pivot, return empty.
-    if ($array == ['pivot' => 1]) {
+    if (empty($remainder)) {
       return [];
     }
     // If all that's left is @type, return empty.
-    if (count($array) == 1 && key($array) == '@type') {
+    if (count($remainder) == 1 && key($remainder) == '@type') {
       return [];
     }
     // If this is an object but none of the values is @type or @id, return

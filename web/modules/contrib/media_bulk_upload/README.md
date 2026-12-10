@@ -1,39 +1,30 @@
-# About Media Bulk Upload
+# About
 
-This is the Drupal 8 module to bulk upload files and create the media
-entities automatically for them. It uses [DropzoneJS](http://www.drupal.org/project/dropzonejs)
-to quickly upload multiple files.
+[Media Bulk Upload @ Drupal.org](https://www.drupal.org/project/media_bulk_upload)
 
-## How to install:
-1. Download this module, and [DropzoneJS](http://www.drupal.org/project/dropzonejs).
-2. Make sure you follow the install instructions of DropzoneJS.
-3. Install media_bulk_upload the [usual way](https://www.drupal.org/documentation/install/modules-themes/modules-8).
+Media Bulk Upload enables content editors to upload multiple files at once and automatically creates media entities for each file.
+There's an option to use [DropzoneJS](http://www.drupal.org/project/dropzonejs) to quickly upload multiple files.
 
-You will now have the media bulk upload configuration at your disposal.
-Just go to the ``` /admin/config/media/media-bulk-config ``` page and
-configure a media bulk upload form. After creating the configuration you
-can go to `` /media/bulk-upload `` and use your configured
-form.
+## Installation
+It's recomended to use composer to manage installation and updates. [Read more about extending Drupal here](https://www.drupal.org/docs/extending-drupal/installing-modules)
 
-Maximum file size is currently determined based on the selected media
+## Configuration
+* Create new media bulk upload form via configuration page `/admin/config/media/media-bulk-config`
+* Apply permissions to user roles to allow access to each media bulk upload forms
+* Bulk upload forms for users are  page: `/media/bulk-upload`
+
+Note:
+
+* Upload location (temporary) setting may be 'public://', 'temporary://' or 'private://'
+**Please consider security implications of setting temporary upload location to 'public://'**
+
+* Maximum file size is currently determined based on the selected media
 type with the highest maximum upload size.
 
-To configure the fields that are shown on the bulk upload form for the
-media, just configure the form mode chosen in your configuration for
-each media type. It has a fallback to the default form if the selected
-mode is not found in one of the media types. The fields are then shown
-based on the fact that they are shared between all the selected media
-types in the configured bulk upoad form.
+* There's an option to select form mode to populate media fields
 
-## Future plans:
-- Test coverage.
-- Max file size validation handling per media type on upload.
-- Handling other types of upload validations
-(min/max resolution, min size,...).
-
-## Project page:
-[drupal.org project page](https://www.drupal.org/project/media_bulk_upload)
-
-## Maintainers:
+## Creators
 + Jeffrey Bertoen (@jbertoen) drupal.org/u/jbertoen
 + Marnix van Balgooi (@mirnaxvb) drupal.org/u/mirnaxvb
+
+

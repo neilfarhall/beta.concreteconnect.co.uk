@@ -4,11 +4,11 @@ namespace Drupal\poll\Plugin\Block;
 
 use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Block\BlockBase;
+use Drupal\Core\Entity\EntityRepositoryInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\Core\Session\AccountInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
-use Drupal\Core\Entity\EntityRepositoryInterface;
 
 /**
  * Provides a 'Most recent poll' block.
@@ -49,8 +49,10 @@ class PollRecentBlock extends BlockBase implements ContainerFactoryPluginInterfa
    *   The plugin implementation definition.
    * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entity_type_manager
    *   The entity type manager.
+   * @param \Drupal\Core\Entity\EntityRepositoryInterface $entity_repository
+   *   The entity repository.
    */
-  public function __construct($configuration, $plugin_id, $plugin_definition, EntityTypeManagerInterface $entity_type_manager, EntityRepositoryInterface $entity_repository) {
+  public function __construct(array $configuration, $plugin_id, $plugin_definition, EntityTypeManagerInterface $entity_type_manager, EntityRepositoryInterface $entity_repository) {
     parent::__construct($configuration, $plugin_id, $plugin_definition);
     $this->entityTypeManager = $entity_type_manager;
     $this->entityRepository = $entity_repository;
@@ -80,7 +82,7 @@ class PollRecentBlock extends BlockBase implements ContainerFactoryPluginInterfa
    * {@inheritdoc}
    */
   public function getCacheTags() {
-    return array('poll_list');
+    return ['poll_list'];
   }
 
   /**
@@ -91,15 +93,16 @@ class PollRecentBlock extends BlockBase implements ContainerFactoryPluginInterfa
     $polls = $this->entityTypeManager->getStorage('poll')->getMostRecentPoll();
     if ($polls) {
       $poll = reset($polls);
-      // If we're viewing this poll, don't show this block.
-//      $page = \Drupal::request()->attributes->get('poll');
-//      if ($page instanceof PollInterface && $page->id() == $poll->id()) {
-//        return;
-//      }
-      // @todo: new view mode using ajax
+      // @todo new view mode using ajax
       $build = $this->entityTypeManager->getViewBuilder('poll')->view($poll, 'block');
       $poll = $this->entityRepository->getTranslationFromContext($poll);
       $build['#title'] = $poll->label();
+      // Added contextual link parameters.
+      $build['#contextual_links'] = [
+        'poll' => [
+          'route_parameters' => ['poll' => $poll->id()],
+        ],
+      ];
     }
 
     return $build;

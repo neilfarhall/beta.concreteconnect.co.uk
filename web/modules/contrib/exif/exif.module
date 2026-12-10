@@ -7,56 +7,25 @@
 
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Hook\Attribute\LegacyHook;
 use Drupal\Core\Routing\RouteMatchInterface;
-use Drupal\Core\Url;
-use Drupal\exif\ExifContent;
-use Drupal\exif\ExifHelp;
-use Drupal\file\Entity\File;
-use Drupal\media\Entity\MediaType;
-use Drupal\media\MediaInterface;
-use Drupal\node\NodeInterface;
+use Drupal\exif\Hook\ExifHooks;
+use Drupal\media\MediaTypeInterface;
 
 /**
  * Implements hook_help().
  */
+#[LegacyHook]
 function exif_help($route_name, RouteMatchInterface $route_match) {
-  switch ($route_name) {
-    case 'help.page.exif':
-      return ExifHelp::content();
-
-    // Extra instructional information for the main settings page.
-    case 'exif.config':
-      $output = '<p>' . t('If a media type or content type has not been created for photographs, take a look at <a href=":url">the quick start page</a>.', [
-        ':url' => Url::fromRoute('exif.helper')->toString(),
-      ]) . '</p>';
-      $output .= '<p>' . t('To have a sample of metadata content, take a look at <a href=":url">the sample page</a>.', [
-        ':url' => Url::fromRoute('exif.sample')->toString(),
-      ]) . '</p>';
-      return $output;
-  }
+  return \Drupal::service(ExifHooks::class)->help($route_name, $route_match);
 }
 
 /**
  * Implements hook_theme().
  */
+#[LegacyHook]
 function exif_theme() {
-  return [
-    'exif_sample' => [
-      'variables' => [
-        'taxonomy' => 'http://drupal.org/handbook/modules/taxonomy/',
-        'image_path' => NULL,
-        'metadata' => NULL,
-      ],
-      'template' => 'exif_sample',
-    ],
-    'exif_helper_page' => [
-      'variables' => [
-        'message' => NULL,
-        'taxonomy' => 'http://drupal.org/handbook/modules/taxonomy/',
-      ],
-      'template' => 'exif_helper_page',
-    ],
-  ];
+  return \Drupal::service(ExifHooks::class)->theme();
 }
 
 /**
@@ -64,138 +33,33 @@ function exif_theme() {
  *
  * Calculate the value for each metadata field so they can be stored correctly.
  */
+#[LegacyHook]
 function exif_entity_presave(EntityInterface $entity) {
-  $entityType = '';
-  if ($entity instanceof NodeInterface) {
-    $entityType = 'node';
-  }
-  else {
-    if (Drupal::moduleHandler()
-      ->moduleExists("media") && $entity instanceof MediaInterface) {
-      $entityType = 'media';
-    }
-  }
-  if ($entityType != '') {
-    $config = \Drupal::config('exif.settings');
-    $shouldUpdateMetadata = $config->get('update_metadata');
-    if (!isset($shouldUpdateMetadata)) {
-      $shouldUpdateMetadata = TRUE;
-    }
-    $inserting = !isset($entity->original);
-    if ($inserting || $shouldUpdateMetadata) {
-      $exifContentHandler = new ExifContent();
-      $exifContentHandler->entityInsertUpdate($entityType, $entity);
-    }
-  }
+  \Drupal::service(ExifHooks::class)->entityPresave($entity);
 }
 
 /**
  * Implements hook_entity_create().
  */
+#[LegacyHook]
 function exif_entity_create(EntityInterface $entity) {
-  $entityType = '';
-  if ($entity instanceof NodeInterface) {
-    $entityType = 'node';
-  }
-  else {
-    if (Drupal::moduleHandler()
-      ->moduleExists("media") && $entity instanceof MediaInterface) {
-      $entityType = 'media';
-    }
-  }
-
-  if ($entityType != '') {
-    $config = \Drupal::config('exif.settings');
-    $shouldUpdateMetadata = $config->get('update_metadata');
-    if (!isset($shouldUpdateMetadata)) {
-      $shouldUpdateMetadata = TRUE;
-    }
-    $inserting = !isset($entity->original);
-    if ($inserting || $shouldUpdateMetadata) {
-      $exifContentHandler = new ExifContent();
-      $exifContentHandler->checkTitle($entityType, $entity);
-    }
-  }
+  \Drupal::service(ExifHooks::class)->entityCreate($entity);
 }
 
 /**
  * Implements hook_entity_extra_field_info().
  */
+#[LegacyHook]
 function exif_entity_extra_field_info() {
-  // For media types, add the EXIF data pseudo/extra field. This is added via
-  // hook_form_alter().
-  // For now this only works for media types.
-  if (class_exists(MediaType::class)) {
-    $label = t('EXIF data display');
-    $description = t('Show the EXIF details of a given image in a simple table.');
-    $extra_fields = [];
-    foreach (MediaType::loadMultiple() as $bundle) {
-      $extra_fields['media'][$bundle->id()]['form']['exif_inline_data_display'] = [
-        'label' => $label,
-        'description' => $description,
-        'visible' => FALSE,
-      ];
-    }
-    return $extra_fields;
-  }
+  return \Drupal::service(ExifHooks::class)->entityExtraFieldInfo();
 }
 
 /**
  * Implements hook_form_alter().
  */
+#[LegacyHook]
 function exif_form_alter(array &$form, FormStateInterface $form_state, $form_id) {
-  // Add the extra field to the form. This will be positioned on the form
-  // display settings.
-  $form_object = $form_state->getFormObject();
-  if (method_exists($form_object, 'getEntity')) {
-    $entity = $form_object->getEntity();
-
-    // When the media form is first loaded, or the image is first uploaded to
-    // the field, the entity won't be saved thus won't have an ID value. It
-    // also doesn't seem to be possible/easy to obtain the file that was just
-    // uploaded.
-    // @todo Is it possible to get the file that was just uploaded?
-    if ($entity instanceof MediaInterface && $entity->id()) {
-      $exif_content = new ExifContent();
-      $metadata = $exif_content->getMediaMetadata($entity);
-
-      if (!empty($metadata)) {
-        // Don't need to show this data.
-        unset($metadata['thumbnail']);
-
-        $form['exif_inline_data_display'] = [
-          '#type' => 'details',
-          '#title' => t('Available meta data from the file'),
-          '#open' => FALSE,
-        ];
-
-        foreach ($metadata as $group => $data) {
-          $form['exif_inline_data_display'][$group] = [
-            '#type' => 'table',
-            '#caption' => t('Meta data group: @group', ['@group' => $group]),
-            '#header' => [
-              t('Name'),
-              t('Value'),
-            ],
-            '#rows' => [],
-            '#multiple' => FALSE,
-            '#js_select' => FALSE,
-            '#input' => FALSE,
-            '#element_validate' => ['exif_table_validate'],
-            '#empty' => t('No data was found.'),
-          ];
-          foreach ($data as $item_name => $item_data) {
-            $form['exif_inline_data_display'][$group]['#rows'][] = [
-              'data' => [
-                $item_name,
-                is_array($item_data) ? implode(', ', $item_data) : $item_data,
-              ],
-            ];
-          }
-        }
-      }
-    }
-  }
+  \Drupal::service(ExifHooks::class)->formAlter($form, $form_state, $form_id);
 }
 
 /**
@@ -203,4 +67,35 @@ function exif_form_alter(array &$form, FormStateInterface $form_state, $form_id)
  */
 function exif_table_validate() {
   return TRUE;
+}
+
+/**
+ * Implements hook_form_FORM_ID_alter() for media_type_edit_form.
+ */
+#[LegacyHook]
+function exif_form_media_type_edit_form_alter(array &$form, FormStateInterface $form_state, $form_id) {
+  \Drupal::service(ExifHooks::class)->formMediaTypeEditFormAlter($form, $form_state, $form_id);
+}
+
+/**
+ * Entity builder for Media type.
+ *
+ * Adds third party settings to Media type config entity.
+ *
+ * @see exif_form_media_type_edit_form_alter()
+ */
+function exif_media_type_form_builder($entity_type, MediaTypeInterface $bundle, array &$form, FormStateInterface $form_state) {
+  $bundle->setThirdPartySetting('exif', 'image_field', $form_state->getValue('exif_image_field'));
+  $bundle->setThirdPartySetting('exif', 'alt', $form_state->getValue('exif_alt'));
+
+  // Save all of the field mappings.
+  $values = $form_state->getValues();
+  $map = [];
+  foreach ($values as $key => $value) {
+    if (strpos($key, 'exif_map_') === 0) {
+      $new_key = str_replace('exif_map_', '', $key);
+      $map[$new_key] = $value;
+    }
+  }
+  $bundle->setThirdPartySetting('exif', 'field_map', $map);
 }

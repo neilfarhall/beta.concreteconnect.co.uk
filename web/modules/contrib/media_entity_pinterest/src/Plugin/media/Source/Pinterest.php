@@ -2,8 +2,8 @@
 
 namespace Drupal\media_entity_pinterest\Plugin\media\Source;
 
-use Drupal\media\MediaSourceBase;
 use Drupal\media\MediaInterface;
+use Drupal\media\MediaSourceBase;
 use Drupal\media\MediaSourceFieldConstraintsInterface;
 
 /**
@@ -20,7 +20,6 @@ use Drupal\media\MediaSourceFieldConstraintsInterface;
  * )
  */
 class Pinterest extends MediaSourceBase implements MediaSourceFieldConstraintsInterface {
-
   /**
    * List of validation regular expressions.
    *
@@ -34,13 +33,13 @@ class Pinterest extends MediaSourceBase implements MediaSourceFieldConstraintsIn
    *   pinterest.co.uk
    */
   public static $validationRegexp = [
-    // Match PIN_URL_RE.
+      // Match PIN_URL_RE.
     '@^\s*(https?://)?(\w+\.)?pinterest\.([a-zA-Z]+\.)?([a-zA-Z]+)/pin/(?P<id>\d+)/?\s*$$@i' => 'id',
-    // Match BOARD_URL_RE.
+      // Match BOARD_URL_RE.
     '@^\s*(https?://)?(\w+\.)?pinterest\.([a-zA-Z]+\.)?([a-zA-Z]+)/(?P<username>\w+)/(?P<slug>[\w\-_\~%]+)/?\s*$@iu' => 'board',
-    // Match BOARD_SECTION_URL_RE.
+      // Match BOARD_SECTION_URL_RE.
     '@^\s*(https?://)?(\w+\.)?pinterest\.([a-zA-Z]+\.)?([a-zA-Z]+)/(?P<username>\w+)/(?P<slug>[\w\-_\~%]+)/(?P<section>[\w\-_\~%]+)/?\s*$@iu' => 'section',
-    // Match USER_URL_RE.
+      // Match USER_URL_RE.
     '@^\s*(https?://)?(\w+\.)?pinterest\.([a-zA-Z]+\.)?([a-zA-Z]+)/(?P<username>\w+)/?\s*$@iu' => 'user',
   ];
 
@@ -154,7 +153,7 @@ class Pinterest extends MediaSourceBase implements MediaSourceFieldConstraintsIn
     if ($media->hasField($source_field) && !$media->get($source_field)->isEmpty()) {
       $property_name = $media->{$source_field}->first()->mainPropertyName();
       foreach (static::$validationRegexp as $pattern => $key) {
-        // URLs will sometimes have urlencoding, so we decode for matching.
+        // URLs will sometimes have encoding, so we decode for matching.
         if (preg_match($pattern, urldecode($media->{$source_field}->{$property_name}), $matches)) {
           return $matches;
         }

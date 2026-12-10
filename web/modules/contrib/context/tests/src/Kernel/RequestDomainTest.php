@@ -5,8 +5,12 @@ namespace Drupal\Tests\context\Kernel;
 use Drupal\Core\Path\CurrentPathStack;
 use Drupal\Core\Routing\CurrentRouteMatch;
 use Drupal\KernelTests\KernelTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\HttpFoundation\Session\Session;
+use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
 /**
  * Tests the request domain condition plugin.
@@ -15,6 +19,8 @@ use Symfony\Component\HttpFoundation\RequestStack;
  *
  * @group context
  */
+#[Group('context')]
+#[RunTestsInSeparateProcesses]
 class RequestDomainTest extends KernelTestBase {
 
   /**
@@ -63,6 +69,7 @@ class RequestDomainTest extends KernelTestBase {
    */
   public function testRequestDomain() {
     $request = Request::create('/');
+    $request->setSession(new Session(new MockArraySessionStorage()));
     $this->requestStack->push($request);
     $domain = $request->getHost();
 
@@ -82,6 +89,7 @@ class RequestDomainTest extends KernelTestBase {
    */
   public function testRequestDomainNegate() {
     $request = Request::create('/');
+    $request->setSession(new Session(new MockArraySessionStorage()));
     $this->requestStack->push($request);
     $domain = $request->getHost();
 

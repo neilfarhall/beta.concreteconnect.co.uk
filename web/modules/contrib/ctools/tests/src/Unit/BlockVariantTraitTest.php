@@ -2,6 +2,8 @@
 
 namespace Drupal\Tests\ctools\Unit;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Prophecy\PhpUnit\ProphecyTrait;
 use Drupal\Component\Uuid\UuidInterface;
 use Drupal\ctools\Plugin\BlockPluginCollection;
@@ -15,9 +17,11 @@ use Drupal\Tests\UnitTestCase;
  *
  * @group CTools
  */
+#[Group('CTools')]
 class BlockVariantTraitTest extends UnitTestCase {
 
   use ProphecyTrait;
+
   /**
    * Tests the getRegionAssignments() method.
    *
@@ -25,6 +29,7 @@ class BlockVariantTraitTest extends UnitTestCase {
    *
    * @dataProvider providerTestGetRegionAssignments
    */
+  #[DataProvider('providerTestGetRegionAssignments')]
   public function testGetRegionAssignments($expected, $blocks = []) {
     $block_collection = $this->prophesize(BlockPluginCollection::class);
     $block_collection->getAllByRegion()
@@ -38,7 +43,7 @@ class BlockVariantTraitTest extends UnitTestCase {
   }
 
   /**
-   *
+   * Provides test data for getRegionAssignments test.
    */
   public static function providerTestGetRegionAssignments() {
     return [
@@ -81,23 +86,30 @@ class BlockVariantTraitTest extends UnitTestCase {
 
 }
 /**
- *
+ * Test class for BlockVariantTrait.
  */
 class TestBlockVariantTrait {
   use BlockVariantTrait;
 
   /**
+   * The block configuration.
+   *
    * @var array
    */
   protected $blockConfig = [];
 
   /**
+   * The UUID generator.
+   *
    * @var \Drupal\Component\Uuid\UuidInterface
    */
   protected $uuidGenerator;
 
   /**
+   * Sets the block plugin collection.
+   *
    * @param \Drupal\ctools\Plugin\BlockPluginCollection $block_plugin_collection
+   *   The block plugin collection.
    *
    * @return $this
    */
@@ -107,7 +119,10 @@ class TestBlockVariantTrait {
   }
 
   /**
+   * Sets the UUID generator.
+   *
    * @param \Drupal\Component\Uuid\UuidInterface $uuid_generator
+   *   The UUID generator.
    *
    * @return $this
    */

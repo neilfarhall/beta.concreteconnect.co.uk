@@ -37,7 +37,7 @@ class MailchimpListsTest extends MailchimpListsTestBase {
       'f4b7b26b2e',
     ];
 
-    $lists = mailchimp_get_lists($list_ids);
+    $lists = \Drupal::service('mailchimp.api')->getAudiences($list_ids);
 
     $this->assertSame(count($lists), 2, 'Tested correct audience count on retrieval.');
 
@@ -46,23 +46,6 @@ class MailchimpListsTest extends MailchimpListsTestBase {
 
     $this->assertSame($lists[$list_ids[1]]->id, $list_ids[1]);
     $this->assertSame($lists[$list_ids[1]]->name, 'Test List Two');
-  }
-
-  /**
-   * Tests retrieval of mergevars for a set of audiences.
-   */
-  public function testGetMergevars() {
-    $list_ids = [
-      '57afe96172',
-    ];
-
-    $mergevars = mailchimp_get_mergevars($list_ids);
-
-    $this->assertCount(3, $mergevars[$list_ids[0]], 'Tested correct mergevar count on retrieval.');
-
-    $this->assertSame($mergevars[$list_ids[0]][0]->tag, 'EMAIL');
-    $this->assertSame($mergevars[$list_ids[0]][1]->tag, 'FNAME');
-    $this->assertSame($mergevars[$list_ids[0]][2]->tag, 'LNAME');
   }
 
 }

@@ -3,12 +3,31 @@
 namespace Drupal\poll;
 
 use Drupal\Core\Entity\EntityInterface;
+use Drupal\Core\Entity\EntityTypeInterface;
 use Drupal\Core\Entity\EntityViewBuilder;
+use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
  * Render controller for polls.
  */
 class PollViewBuilder extends EntityViewBuilder {
+
+  /**
+   * The request stack.
+   *
+   * @var \Symfony\Component\HttpFoundation\RequestStack
+   */
+  protected RequestStack $requestStack;
+
+  /**
+   * {@inheritdoc}
+   */
+  public static function createInstance(ContainerInterface $container, EntityTypeInterface $entity_type) {
+    $instance = parent::createInstance($container, $entity_type);
+    $instance->requestStack = $container->get('request_stack');
+    return $instance;
+  }
 
   /**
    * {@inheritdoc}
@@ -18,17 +37,14 @@ class PollViewBuilder extends EntityViewBuilder {
 
     // Ajax request might send the view mode as a GET argument, use that
     // instead.
-    if (\Drupal::request()->query->has('view_mode')) {
-      $view_mode = \Drupal::request()->query->get('view_mode');
+    if ($this->requestStack->getCurrentRequest()->query->has('view_mode')) {
+      $view_mode = $this->requestStack->getCurrentRequest()->query->get('view_mode');
     }
 
     $output = parent::view($entity, $view_mode, $langcode);
-    $output['#theme_wrappers'] = array('container');
-    $output['#attributes']['class'][] = 'poll-view';
-    $output['#attributes']['class'][] = $view_mode;
 
     $output['#poll'] = $entity;
-    $output['poll'] = array(
+    $output['poll_votes'] = [
       '#lazy_builder' => [
         'poll.post_render_cache:renderViewForm',
         [
@@ -41,7 +57,7 @@ class PollViewBuilder extends EntityViewBuilder {
       '#cache' => [
         'tags' => $entity->getCacheTags(),
       ],
-    );
+    ];
 
     return $output;
 

@@ -2,23 +2,23 @@
 
 namespace Drupal\context\Plugin\ContextReaction;
 
-use Drupal\block\BlockRepositoryInterface;
+use Drupal\context\Attribute\ContextReaction;
 use Drupal\context\ContextReactionPluginBase;
-use Drupal\Core\Extension\ThemeHandlerInterface;
+use Drupal\context\SystemRegionListTrait;
 use Drupal\Core\Form\FormStateInterface;
-use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
-use Drupal\Core\Theme\ThemeManagerInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Provides a content reaction that will let you disable regions.
- *
- * @ContextReaction(
- *   id = "regions",
- *   label = @Translation("Regions")
- * )
  */
-class Regions extends ContextReactionPluginBase implements ContainerFactoryPluginInterface {
+#[ContextReaction(
+  id: 'regions',
+  label: new TranslatableMarkup('Regions'),
+)]
+class Regions extends ContextReactionPluginBase {
+
+  use SystemRegionListTrait;
 
   /**
    * An array of regions to be disabled with this reaction.
@@ -44,29 +44,11 @@ class Regions extends ContextReactionPluginBase implements ContainerFactoryPlugi
   /**
    * {@inheritdoc}
    */
-  public function __construct(
-    array $configuration,
-    $pluginId,
-    $pluginDefinition,
-    ThemeManagerInterface $themeManager,
-    ThemeHandlerInterface $themeHandler
-  ) {
-    parent::__construct($configuration, $pluginId, $pluginDefinition);
-    $this->themeManager = $themeManager;
-    $this->themeHandler = $themeHandler;
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public static function create(ContainerInterface $container, array $configuration, $pluginId, $pluginDefinition) {
-    return new static(
-      $configuration,
-      $pluginId,
-      $pluginDefinition,
-      $container->get('theme.manager'),
-      $container->get('theme_handler')
-    );
+  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition) {
+    $instance = parent::create($container, $configuration, $plugin_id, $plugin_definition);
+    $instance->themeManager = $container->get('theme.manager');
+    $instance->themeHandler = $container->get('theme_handler');
+    return $instance;
   }
 
   /**
@@ -80,7 +62,7 @@ class Regions extends ContextReactionPluginBase implements ContainerFactoryPlugi
    * Executes the plugin.
    */
   public function execute() {
-    // TODO: Implement execute() method.
+    // @todo Implement execute() method.
   }
 
   /**
@@ -146,23 +128,6 @@ class Regions extends ContextReactionPluginBase implements ContainerFactoryPlugi
         $this->setConfiguration($configuration);
       }
     }
-  }
-
-  /**
-   * Wraps system_region_list().
-   *
-   * @param string $theme
-   *   The theme to get a list of regions for.
-   * @param string $show
-   *   What type of regions that should be returned, defaults to all regions.
-   *
-   * @return array
-   *   The list of available regions from a specified theme.
-   *
-   * @todo This could be moved to a service since we use it in a couple of places.
-   */
-  protected function getSystemRegionList($theme, $show = BlockRepositoryInterface::REGIONS_ALL) {
-    return system_region_list($theme, $show);
   }
 
   /**

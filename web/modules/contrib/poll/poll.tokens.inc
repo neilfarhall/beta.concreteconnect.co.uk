@@ -11,37 +11,37 @@ use Drupal\Core\Render\BubbleableMetadata;
  * Implements hook_token_info().
  */
 function poll_token_info() {
-  $node['votes'] = array(
+  $node['votes'] = [
     'name' => t("Poll votes"),
     'description' => t("The number of votes that have been cast on a poll."),
-  );
-  $node['winner'] = array(
+  ];
+  $node['winner'] = [
     'name' => t("Poll winner"),
     'description' => t("The winning poll answer."),
-  );
-  $node['winner-votes'] = array(
+  ];
+  $node['winner-votes'] = [
     'name' => t("Poll winner votes"),
     'description' => t("The number of votes received by the winning poll answer."),
-  );
-  $node['winner-percent'] = array(
+  ];
+  $node['winner-percent'] = [
     'name' => t("Poll winner percent"),
     'description' => t("The percentage of votes received by the winning poll answer."),
-  );
-  $node['duration'] = array(
+  ];
+  $node['duration'] = [
     'name' => t("Poll duration"),
     'description' => t("The length of time the poll is set to run."),
-  );
+  ];
 
-  return array(
-    'tokens' => array('poll' => $node),
-  );
+  return [
+    'tokens' => ['poll' => $node],
+  ];
 }
 
 /**
  * Implements hook_tokens().
  */
 function poll_tokens($type, $tokens, array $data, array $options, BubbleableMetadata $bubbleable_metadata) {
-  $replacements = array();
+  $replacements = [];
 
   if ($type == 'poll' && !empty($data['poll'])) {
     /** @var \Drupal\poll\Entity\Poll $poll */

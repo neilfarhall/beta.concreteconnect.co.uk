@@ -4,10 +4,13 @@ namespace Drupal\twitter_block\Plugin\Block;
 
 use Drupal\Core\Block\BlockBase;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Language\LanguageManagerInterface;
+use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\Core\Url;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
- * Defines a twitter block block type.
+ * Defines a twitter block type.
  *
  * @Block(
  *   id = "twitter_block",
@@ -15,7 +18,40 @@ use Drupal\Core\Url;
  *   category = @Translation("Twitter"),
  * )
  */
-class TwitterBlock extends BlockBase {
+class TwitterBlock extends BlockBase implements ContainerFactoryPluginInterface {
+
+  /**
+   * Constructs a new SwitchUserBlock object.
+   *
+   * @param array $configuration
+   *   A configuration array containing information about the plugin instance.
+   * @param string $plugin_id
+   *   The plugin_id for the plugin instance.
+   * @param mixed $plugin_definition
+   *   The plugin implementation definition.
+   * @param \Drupal\Core\Language\LanguageManagerInterface $languageManager
+   *   The language manager.
+   */
+  public function __construct(
+    array $configuration,
+    $plugin_id,
+    $plugin_definition,
+    protected LanguageManagerInterface $languageManager,
+  ) {
+    parent::__construct($configuration, $plugin_id, $plugin_definition);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition): static {
+    return new static(
+      $configuration,
+      $plugin_id,
+      $plugin_definition,
+      $container->get('language_manager'),
+    );
+  }
 
   /**
    * {@inheritdoc}
@@ -180,7 +216,7 @@ class TwitterBlock extends BlockBase {
   /**
    * {@inheritdoc}
    */
-  public function blockSubmit($form, FormStateInterface $form_state) {
+  public function blockSubmit($form, FormStateInterface $form_state): void {
     $this->setConfigurationValue('username', $form_state->getValue('username'));
     foreach (['appearance', 'functionality', 'size', 'accessibility'] as $fieldset) {
       $fieldset_values = $form_state->getValue($fieldset);
@@ -193,7 +229,7 @@ class TwitterBlock extends BlockBase {
   /**
    * {@inheritdoc}
    */
-  public function build() {
+  public function build(): array {
 
     $config = $this->getConfiguration();
 
@@ -240,6 +276,9 @@ class TwitterBlock extends BlockBase {
     if (!empty($config['language'])) {
       $render['block']['#attributes']['lang'] = $config['language'];
     }
+    else {
+      $render['block']['#attributes']['lang'] = $this->languageManager->getCurrentLanguage()->getId();
+    }
 
     if (!empty($config['tweet_limit'])) {
       $render['block']['#attributes']['data-tweet-limit'] = $config['tweet_limit'];
@@ -263,7 +302,7 @@ class TwitterBlock extends BlockBase {
   /**
    * {@inheritdoc}
    */
-  public function defaultConfiguration() {
+  public function defaultConfiguration(): array {
     return [
       'username' => '',
       'theme' => '',

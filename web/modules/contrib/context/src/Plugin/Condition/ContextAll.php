@@ -3,7 +3,6 @@
 namespace Drupal\context\Plugin\Condition;
 
 use Drupal\context\ContextManager;
-use Drupal\Core\Cache\Cache;
 use Drupal\Core\Condition\ConditionPluginBase;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
@@ -19,12 +18,14 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  */
 class ContextAll extends ConditionPluginBase implements ContainerFactoryPluginInterface {
 
+  use ContextReferenceTrait;
+
   /**
    * Context Manager.
    *
    * @var \Drupal\context\ContextManager
    */
-  private $contextManager;
+  protected $contextManager;
 
   /**
    * Constructs a ContextAny condition plugin.
@@ -59,32 +60,6 @@ class ContextAll extends ConditionPluginBase implements ContainerFactoryPluginIn
    */
   public function defaultConfiguration() {
     return ['values' => ''] + parent::defaultConfiguration();
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public function getCacheContexts() {
-    $cache_contexts = parent::getCacheContexts();
-    $contexts = array_filter(array_map('trim', explode("\n", $this->configuration['values'])));
-
-    foreach ($contexts as $id) {
-      // Strip out `~` for negated contexts.
-      $id = ltrim($id, '~');
-
-      /** @var \Drupal\context\ContextInterface $context */
-      $context = $this->contextManager->getContext($id);
-      if (empty($context)) {
-        continue;
-      }
-      /** @var \Drupal\Core\Condition\ConditionInterface[] $context_conditions */
-      $context_conditions = $context->getConditions();
-      foreach ($context_conditions as $condition) {
-        $cache_contexts = Cache::mergeContexts($cache_contexts, $condition->getCacheContexts());
-      }
-    }
-
-    return $cache_contexts;
   }
 
   /**
@@ -144,9 +119,9 @@ class ContextAll extends ConditionPluginBase implements ContainerFactoryPluginIn
     }
 
     // Handle negated contexts first.
+    // A negated value may be a wildcard matching several contexts.
     foreach ($negated_contexts as $name) {
-      /** @var \Drupal\context\ContextInterface $negated_context */
-      if ($negated_context = $this->contextManager->getContext($name)) {
+      foreach ($this->getReferencedContexts($name) as $negated_context) {
         if ($this->contextManager->evaluateContextConditions($negated_context) && !$negated_context->disabled()) {
           return FALSE;
         }

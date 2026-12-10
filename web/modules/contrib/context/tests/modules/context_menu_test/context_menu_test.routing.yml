@@ -1,0 +1,8 @@
+context_menu_test.page:
+  path: '/context-menu-test'
+  defaults:
+    _controller: '\Drupal\system\Controller\Http4xxController::on404'
+    _title: 'Context menu test'
+  requirements:
+    # Test route that is never rendered; only its name is used.
+    _access: 'TRUE'

@@ -1,0 +1,16 @@
+{
+  "import": [
+    "./web/core/.cspell.json"
+  ],
+  "ignorePaths": [
+    "config"
+  ],
+  "words": [
+    "preconnects",
+    "preconnected",
+    "Preconnects",
+    "NOWARNING",
+    "NOERROR"
+  ]
+
+}

@@ -1,16 +1,14 @@
 name: Metatag
 type: module
 description: Manage meta tags for all entities.
-core_version_requirement: '^9.3 || ^10'
+core_version_requirement: ^10.3 || ^11 || ^12
 package: SEO
 configure: entity.metatag_defaults.collection
 dependencies:
   - drupal:field
   - token:token
-test_dependencies:
-  - devel:devel
 
-# Information added by Drupal.org packaging script on 2023-06-27
-version: '8.x-1.26'
+# Information added by Drupal.org packaging script on 2026-12-01
+version: '2.2.8'
 project: 'metatag'
-datestamp: 1687856126
+datestamp: 1796125839

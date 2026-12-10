@@ -2,24 +2,529 @@
 
 /**
  * @file
- * Cloudflare Purge.
- *
- * Filename:     cloudflare_purge.install
- * Website:      https://www.flashwebcenter.com
- * Description:  template.
- * Developer:    Alaa Haddad https://www.alaahaddad.com.
+ * Install, update and uninstall functions for the Cloudflare Purge module.
  */
 
-use Drupal\cloudflare_purge\Form\CloudflarePurgeForm;
+declare(strict_types=1);
+
+use Drupal\Component\Utility\DeprecationHelper;
+use Drupal\Core\Hook\Attribute\LegacyRequirementsHook;
+use Drupal\Core\Extension\Requirement\RequirementSeverity;
+use Drupal\Core\Site\Settings;
+use Drupal\Core\Link;
+use Drupal\Core\Url;
+
+/**
+ * Implements hook_schema().
+ */
+function cloudflare_purge_schema(): array {
+  $schema['cloudflare_purge_pending_tags'] = [
+    'description' => 'Deduplicated cache tags awaiting a Cloudflare purge, merged by hook_cron into batched queue items.',
+    'fields' => [
+      'id' => [
+        'type' => 'serial',
+        'not null' => TRUE,
+        'description' => 'Insertion-order surrogate key; oldest id is drained first (FIFO).',
+      ],
+      'tag_hash' => [
+        'type' => 'varchar_ascii',
+        'length' => 64,
+        'not null' => TRUE,
+        'description' => 'SHA-256 hex digest of tag, used as the dedup key (tag text itself is too long to index).',
+      ],
+      'tag' => [
+        'type' => 'varchar_ascii',
+        'length' => 1024,
+        'not null' => TRUE,
+        'description' => 'The raw cache tag text. Cloudflare cache tags are printable ASCII only, up to 1024 characters per tag.',
+      ],
+      'created' => [
+        'type' => 'int',
+        'not null' => TRUE,
+        'description' => 'Unix timestamp the tag was first queued for purging (FIFO / "how long waiting").',
+      ],
+      'last_invalidated' => [
+        'type' => 'int',
+        'not null' => TRUE,
+        'description' => 'Unix timestamp of the most recent invalidation of this tag. Refreshed every time the tag is re-invalidated, and used for the queue-item TTL so a freshly re-invalidated tag is never discarded as stale.',
+      ],
+    ],
+    'primary key' => ['id'],
+    'unique keys' => [
+      'tag_hash' => ['tag_hash'],
+    ],
+    'indexes' => [
+      'created' => ['created'],
+    ],
+  ];
+
+  return $schema;
+}
+
+/**
+ * Implements hook_requirements().
+ *
+ * THE ATTRIBUTE BELOW IS NOT COSMETIC AND THE BOT PATCH DID NOT ADD IT.
+ * Without `#[LegacyRequirementsHook]`, Drupal 12 resolves this function's NAME
+ * through the class resolver and the site breaks with.
+ *
+ *   Class "cloudflare_purge_requirements" does not exist.
+ *
+ * — and not while this module installs, but on the NEXT module install on that
+ * site, so the error names this module while somebody is installing something
+ * else. Measured 2026-09-06 on 12.0-dev, immediately after the same fault was
+ * cleared in the sibling module acquia_purge_varnish: the failure simply moved
+ * here.
+ *
+ * This module's rows are runtime-only (the function returns early unless
+ * $phase is 'runtime'), so unlike the sibling there is no install-phase guard
+ * to restore — but the runtime rows would vanish on 11.3+ once this hook stops
+ * being called, which is why CloudflarePurgeRequirementsHooks exists.
+ */
+#[LegacyRequirementsHook]
+function cloudflare_purge_requirements(string $phase): array {
+  $requirements = [];
+
+  if ($phase !== 'runtime') {
+    return $requirements;
+  }
+
+  try {
+    $config = \Drupal::config('cloudflare_purge.settings');
+    $moduleHandler = \Drupal::moduleHandler();
+
+    // Check if credentials are configured.
+    $hasZoneId = FALSE;
+    $hasAuth = FALSE;
+    $storageMethod = 'Unknown';
+
+    // Check settings.php first.
+    $settingsCredentials = Settings::get('cloudflare_purge_credentials');
+    if (is_array($settingsCredentials) && !empty($settingsCredentials['zone_id'])) {
+      $hasZoneId = TRUE;
+      $storageMethod = 'settings.php (most secure)';
+      if (!empty($settingsCredentials['bearer_token']) ||
+          (!empty($settingsCredentials['email']) && !empty($settingsCredentials['authorization']))) {
+        $hasAuth = TRUE;
+      }
+    }
+
+    // Check Key module if settings.php not configured.
+    if (!$hasZoneId && $moduleHandler->moduleExists('key')) {
+      $keyRepository = \Drupal::service('key.repository');
+      $zoneIdKey = $config->get('zone_id_key');
+      if (is_string($zoneIdKey) && $zoneIdKey !== '') {
+        $key = $keyRepository->getKey($zoneIdKey);
+        if ($key !== NULL && $key->getKeyValue()) {
+          $hasZoneId = TRUE;
+          $storageMethod = 'Key module (secure)';
+        }
+      }
+
+      $bearerKey = $config->get('bearer_token_key');
+      $emailKey = $config->get('email_key');
+      $authKey = $config->get('authorization_key');
+
+      if ($bearerKey || ($emailKey && $authKey)) {
+        $hasAuth = TRUE;
+      }
+    }
+
+    // Check plain text config.
+    if (!$hasZoneId) {
+      $plainZoneId = $config->get('zone_id');
+      if (is_string($plainZoneId) && $plainZoneId !== '') {
+        $hasZoneId = TRUE;
+        $storageMethod = 'Plain text (database)';
+      }
+
+      $plainBearer = $config->get('bearer_token');
+      $plainEmail = $config->get('email');
+      $plainAuth = $config->get('authorization');
+
+      if ($plainBearer || ($plainEmail && $plainAuth)) {
+        $hasAuth = TRUE;
+      }
+    }
+
+    // Build requirements.
+    $configUrl = Url::fromRoute('cloudflare_purge.form');
+    $configLink = Link::fromTextAndUrl(t('Configure'), $configUrl)->toString();
+
+    if ($hasZoneId && $hasAuth) {
+      $requirements['cloudflare_purge'] = [
+        'title' => t('Cloudflare Purge'),
+        'value' => t('Configured (@method)', ['@method' => $storageMethod]),
+        'severity' => DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::OK, fn() => REQUIREMENT_OK),
+      ];
+    }
+    elseif ($hasZoneId && !$hasAuth) {
+      $requirements['cloudflare_purge'] = [
+        'title' => t('Cloudflare Purge'),
+        'value' => t('Incomplete configuration'),
+        'description' => t('Zone ID is configured but authentication credentials are missing. @link', [
+          '@link' => $configLink,
+        ]),
+        'severity' => DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::Warning, fn() => REQUIREMENT_WARNING),
+      ];
+    }
+    else {
+      $requirements['cloudflare_purge'] = [
+        'title' => t('Cloudflare Purge'),
+        'value' => t('Not configured'),
+        'description' => t('Cloudflare credentials have not been configured. @link', [
+          '@link' => $configLink,
+        ]),
+        'severity' => DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::Warning, fn() => REQUIREMENT_WARNING),
+      ];
+    }
+
+    // Check Key module availability.
+    if ($moduleHandler->moduleExists('key')) {
+      $requirements['cloudflare_purge_key'] = [
+        'title' => t('Cloudflare Purge - Key Module'),
+        'value' => t('Available'),
+        'description' => t('The Key module is available for secure credential storage.'),
+        'severity' => DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::Info, fn() => REQUIREMENT_INFO),
+      ];
+    }
+
+    // Check auto-purge configuration.
+    if ($config->get('auto_purge_enabled') === TRUE) {
+      $requirements['cloudflare_purge_auto'] = [
+        'title' => t('Cloudflare Purge - Auto Purge'),
+        'value' => t('Enabled'),
+        'description' => t('Automatic cache tag purging is enabled. Free tier has rate limits (5 requests/minute). Consider queue processing for high-traffic sites.'),
+        'severity' => DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::Info, fn() => REQUIREMENT_INFO),
+      ];
+    }
+  }
+  catch (\Exception $e) {
+    $requirements['cloudflare_purge'] = [
+      'title' => t('Cloudflare Purge'),
+      'value' => t('Error'),
+      'description' => t('An error occurred checking Cloudflare Purge status: @message', [
+        '@message' => $e->getMessage(),
+      ]),
+      'severity' => DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::Error, fn() => REQUIREMENT_ERROR),
+    ];
+  }
+
+  return $requirements;
+}
+
+/**
+ * Implements hook_install().
+ */
+function cloudflare_purge_install(): void {
+  try {
+    // Default configuration ships in config/install and is imported
+    // automatically. The storage method default is dynamic (prefer the Key
+    // module when available), which static config cannot express, so adjust it
+    // here on fresh installs only.
+    if (\Drupal::moduleHandler()->moduleExists('key')) {
+      $config = \Drupal::configFactory()->getEditable('cloudflare_purge.settings');
+      if ($config->get('storage_method') === 'plain') {
+        $config->set('storage_method', 'key')->save();
+      }
+    }
+
+    \Drupal::messenger()->addStatus(t('Cloudflare Purge has been installed. Please <a href=":url">configure your credentials</a>.', [
+      ':url' => '/admin/config/cloudflare-purge/credentials',
+    ]));
+  }
+  catch (\Exception $e) {
+    \Drupal::logger('cloudflare_purge')->error('Error during installation: @message', [
+      '@message' => $e->getMessage(),
+    ]);
+  }
+}
 
 /**
  * Implements hook_uninstall().
  */
-function cloudflare_purge_uninstall($is_syncing) {
-  if ($is_syncing) {
-    return;
+function cloudflare_purge_uninstall(): void {
+  try {
+    // Delete configuration.
+    \Drupal::configFactory()->getEditable('cloudflare_purge.settings')->delete();
+
+    // Clear any queued items.
+    $queue = \Drupal::queue('cloudflare_purge_tags');
+    $queue->deleteQueue();
+
+    // Remove module state (not owned/cleaned up automatically like config).
+    \Drupal::state()->delete('cloudflare_purge.last_purge_everything');
+    \Drupal::state()->delete('cloudflare_purge.rate_limit');
+
+    // Drop the pending-tags table.
+    $schema = \Drupal::database()->schema();
+    if ($schema->tableExists('cloudflare_purge_pending_tags')) {
+      $schema->dropTable('cloudflare_purge_pending_tags');
+    }
+
+    \Drupal::logger('cloudflare_purge')->info('Cloudflare Purge module uninstalled and configuration cleared.');
   }
-  \Drupal::configFactory()
-    ->getEditable(CloudflarePurgeForm::SETTINGS)
-    ->delete();
+  catch (\Exception $e) {
+    \Drupal::logger('cloudflare_purge')->error('Error during uninstall: @message', [
+      '@message' => $e->getMessage(),
+    ]);
+  }
+}
+
+/**
+ * Add auto-purge configuration settings.
+ */
+function cloudflare_purge_update_9001(): string {
+  try {
+    $config = \Drupal::configFactory()->getEditable('cloudflare_purge.settings');
+
+    // Add new settings with defaults.
+    $newSettings = [
+      'auto_purge_enabled' => FALSE,
+      'auto_purge_entity_types' => ['node', 'taxonomy_term', 'media'],
+      'auto_purge_use_queue' => FALSE,
+      'tag_prefix' => '',
+      'rate_limit_enabled' => FALSE,
+      'rate_limit_per_minute' => 60,
+      'logging_enabled' => FALSE,
+    ];
+
+    foreach ($newSettings as $key => $default) {
+      if ($config->get($key) === NULL) {
+        $config->set($key, $default);
+      }
+    }
+
+    $config->save();
+
+    return (string) t('Added auto-purge configuration settings.');
+  }
+  catch (\Exception $e) {
+    return (string) t('Error adding auto-purge settings: @message', ['@message' => $e->getMessage()]);
+  }
+}
+
+/**
+ * Migrate deprecated use_bearer_token to auth_method.
+ */
+function cloudflare_purge_update_9002(): string {
+  try {
+    $config = \Drupal::configFactory()->getEditable('cloudflare_purge.settings');
+
+    // Check for deprecated use_bearer_token setting.
+    $useBearerToken = $config->get('use_bearer_token');
+
+    if ($useBearerToken !== NULL) {
+      // Migrate to new auth_method setting.
+      $authMethod = $useBearerToken ? 'bearer' : 'legacy';
+      $config->set('auth_method', $authMethod);
+
+      // Remove deprecated setting.
+      $config->clear('use_bearer_token');
+      $config->save();
+
+      return (string) t('Migrated use_bearer_token to auth_method: @method', ['@method' => $authMethod]);
+    }
+
+    // Ensure auth_method exists.
+    if ($config->get('auth_method') === NULL) {
+      $config->set('auth_method', 'bearer');
+      $config->save();
+    }
+
+    return (string) t('Authentication method configuration verified.');
+  }
+  catch (\Exception $e) {
+    return (string) t('Error migrating authentication settings: @message', ['@message' => $e->getMessage()]);
+  }
+}
+
+/**
+ * Add storage_method configuration.
+ */
+function cloudflare_purge_update_9003(): string {
+  try {
+    $config = \Drupal::configFactory()->getEditable('cloudflare_purge.settings');
+
+    if ($config->get('storage_method') === NULL) {
+      $moduleHandler = \Drupal::moduleHandler();
+
+      // Default to key if available, otherwise plain.
+      $storageMethod = $moduleHandler->moduleExists('key') ? 'key' : 'plain';
+      $config->set('storage_method', $storageMethod);
+      $config->save();
+
+      return (string) t('Added storage_method configuration: @method', ['@method' => $storageMethod]);
+    }
+
+    return (string) t('Storage method configuration already exists.');
+  }
+  catch (\Exception $e) {
+    return (string) t('Error adding storage method: @message', ['@message' => $e->getMessage()]);
+  }
+}
+
+/**
+ * Add queue TTL discard configuration.
+ */
+function cloudflare_purge_update_9004(): string {
+  try {
+    $config = \Drupal::configFactory()->getEditable('cloudflare_purge.settings');
+
+    $newSettings = [
+      'queue_max_age_enabled' => FALSE,
+      'queue_max_age' => 900,
+    ];
+
+    foreach ($newSettings as $key => $default) {
+      if ($config->get($key) === NULL) {
+        $config->set($key, $default);
+      }
+    }
+
+    $config->save();
+
+    return (string) t('Added queue TTL discard configuration (disabled by default).');
+  }
+  catch (\Exception $e) {
+    return (string) t('Error adding queue TTL configuration: @message', ['@message' => $e->getMessage()]);
+  }
+}
+
+/**
+ * Add Cache-Tag header sizing configuration (filtering, hashing, size cap).
+ */
+function cloudflare_purge_update_9005(): string {
+  try {
+    $config = \Drupal::configFactory()->getEditable('cloudflare_purge.settings');
+
+    $newSettings = [
+      'auto_purge_filter_header_tags' => TRUE,
+      'auto_purge_hash_tags' => FALSE,
+      'auto_purge_hash_length' => 16,
+      'auto_purge_header_max_bytes' => 7168,
+    ];
+
+    foreach ($newSettings as $key => $default) {
+      if ($config->get($key) === NULL) {
+        $config->set($key, $default);
+      }
+    }
+
+    $config->save();
+
+    return (string) t('Added Cache-Tag header sizing configuration (header capped at 7168 bytes, hashing disabled by default).');
+  }
+  catch (\Exception $e) {
+    return (string) t('Error adding Cache-Tag header sizing configuration: @message', ['@message' => $e->getMessage()]);
+  }
+}
+
+/**
+ * Add the configurable purge history display limit (default 100).
+ */
+function cloudflare_purge_update_9006(): string {
+  try {
+    $config = \Drupal::configFactory()->getEditable('cloudflare_purge.settings');
+
+    if ($config->get('history_limit') === NULL) {
+      $config->set('history_limit', 100);
+      $config->save();
+    }
+
+    return (string) t('Added purge history display limit configuration (default 100 entries).');
+  }
+  catch (\Exception $e) {
+    return (string) t('Error adding purge history limit configuration: @message', ['@message' => $e->getMessage()]);
+  }
+}
+
+/**
+ * Create the cloudflare_purge_pending_tags table.
+ */
+function cloudflare_purge_update_9007(): string {
+  $schema = \Drupal::database()->schema();
+
+  if ($schema->tableExists('cloudflare_purge_pending_tags')) {
+    return (string) t('The cloudflare_purge_pending_tags table already exists.');
+  }
+
+  // The table definition is inlined here rather than read from the live
+  // hook_schema(): update hooks must reproduce the schema as it was at this
+  // point in history, so a later hook that alters the table upgrades cleanly
+  // regardless of how hook_schema() has since changed.
+  $table = [
+    'description' => 'Deduplicated cache tags awaiting a Cloudflare purge, merged by hook_cron into batched queue items.',
+    'fields' => [
+      'id' => [
+        'type' => 'serial',
+        'not null' => TRUE,
+        'description' => 'Insertion-order surrogate key; oldest id is drained first (FIFO).',
+      ],
+      'tag_hash' => [
+        'type' => 'varchar_ascii',
+        'length' => 64,
+        'not null' => TRUE,
+        'description' => 'SHA-256 hex digest of tag, used as the dedup key (tag text itself is too long to index).',
+      ],
+      'tag' => [
+        'type' => 'varchar_ascii',
+        'length' => 1024,
+        'not null' => TRUE,
+        'description' => 'The raw cache tag text. Cloudflare cache tags are printable ASCII only, up to 1024 characters per tag.',
+      ],
+      'created' => [
+        'type' => 'int',
+        'not null' => TRUE,
+        'description' => 'Unix timestamp the tag was first queued for purging (FIFO / "how long waiting").',
+      ],
+      'last_invalidated' => [
+        'type' => 'int',
+        'not null' => TRUE,
+        'description' => 'Unix timestamp of the most recent invalidation of this tag. Refreshed every time the tag is re-invalidated, and used for the queue-item TTL so a freshly re-invalidated tag is never discarded as stale.',
+      ],
+    ],
+    'primary key' => ['id'],
+    'unique keys' => [
+      'tag_hash' => ['tag_hash'],
+    ],
+    'indexes' => [
+      'created' => ['created'],
+    ],
+  ];
+  $schema->createTable('cloudflare_purge_pending_tags', $table);
+
+  return (string) t('Created the cloudflare_purge_pending_tags table used to merge duplicate cache-tag invalidations before they reach the purge queue.');
+}
+
+/**
+ * Add the last_invalidated column to cloudflare_purge_pending_tags.
+ */
+function cloudflare_purge_update_9008(): string {
+  $schema = \Drupal::database()->schema();
+
+  // Nothing to do if 9007 has not created the table yet (normal update
+  // ordering runs it first): 9007 already includes the column.
+  if (!$schema->tableExists('cloudflare_purge_pending_tags')) {
+    return (string) t('The cloudflare_purge_pending_tags table does not exist yet; nothing to alter.');
+  }
+
+  // Defensive: fresh installs and sites that ran 9007 after this column was
+  // introduced already have it; only add it where it is missing (e.g. a site
+  // that ran an earlier build of 9007 that created the table without it).
+  if ($schema->fieldExists('cloudflare_purge_pending_tags', 'last_invalidated')) {
+    return (string) t('The last_invalidated column is already present; no change needed.');
+  }
+
+  // NOT NULL with no default, matching hook_schema(). Existing rows are seeded
+  // from their created time (the best available approximation of the last
+  // invalidation) via initial_from_field, so no default value is needed.
+  $schema->addField('cloudflare_purge_pending_tags', 'last_invalidated', [
+    'type' => 'int',
+    'not null' => TRUE,
+    'description' => 'Unix timestamp of the most recent invalidation of this tag. Refreshed every time the tag is re-invalidated, and used for the queue-item TTL so a freshly re-invalidated tag is never discarded as stale.',
+    'initial_from_field' => 'created',
+  ]);
+
+  return (string) t('Added the last_invalidated column to cloudflare_purge_pending_tags.');
 }

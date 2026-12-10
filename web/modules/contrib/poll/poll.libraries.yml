@@ -7,4 +7,12 @@ drupal.poll-links:
 
 admin:
   js:
-      js/poll.admin.js: {}
+    js/poll.admin.js: {}
+  dependencies:
+    - core/drupal
+    - core/jquery
+    - core/once
+
+auto-submit:
+  js:
+    js/poll.auto-submit.js: {}

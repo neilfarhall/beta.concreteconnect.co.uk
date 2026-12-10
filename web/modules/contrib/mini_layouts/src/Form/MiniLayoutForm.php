@@ -244,6 +244,10 @@ class MiniLayoutForm extends EntityForm {
     $return = parent::save($form, $form_state);
 
     \Drupal::service('plugin.manager.block')->clearCachedDefinitions();
+    $this->messenger()->addStatus($this->t('The mini layout %label has been saved.', [
+      '%label' => $this->entity->label(),
+    ]));
+    $form_state->setRedirect('entity.mini_layout.collection');
 
     return $return;
   }

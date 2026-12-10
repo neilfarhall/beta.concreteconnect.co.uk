@@ -3,12 +3,14 @@
 namespace Drupal\context;
 
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\Core\Plugin\PluginBase;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Provides a plugin base for Context Reactions.
  */
-abstract class ContextReactionPluginBase extends PluginBase implements ContextReactionInterface {
+abstract class ContextReactionPluginBase extends PluginBase implements ContextReactionInterface, ContainerFactoryPluginInterface {
 
   /**
    * {@inheritdoc}
@@ -16,6 +18,13 @@ abstract class ContextReactionPluginBase extends PluginBase implements ContextRe
   public function __construct(array $configuration, $plugin_id, $plugin_definition) {
     parent::__construct($configuration, $plugin_id, $plugin_definition);
     $this->setConfiguration($configuration);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition) {
+    return new static($configuration, $plugin_id, $plugin_definition);
   }
 
   /**

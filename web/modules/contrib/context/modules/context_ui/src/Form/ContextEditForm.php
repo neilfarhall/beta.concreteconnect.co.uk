@@ -70,6 +70,7 @@ class ContextEditForm extends ContextFormBase {
       $this->messenger()->addMessage($this->t('The context was not saved.'));
     }
 
+    return $status;
   }
 
   /**
@@ -239,15 +240,17 @@ class ContextEditForm extends ContextFormBase {
   protected function actions(array $form, FormStateInterface $form_state) {
     $element = parent::actions($form, $form_state);
 
+    // Plain buttons rather than a #dropbutton group: admin themes that clone
+    // form actions into a sticky bar (such as Gin) forward clicks per element,
+    // and a dropbutton wrapper is not a clickable submit.
     $element['submit'] = [
       '#type' => 'submit',
-      '#dropbutton' => 'save',
+      '#button_type' => 'primary',
       '#value' => $this->t('Save and continue'),
       '#submit' => ['::submitForm', '::save'],
     ];
     $element['submit_exit'] = [
       '#type' => 'submit',
-      '#dropbutton' => 'save',
       '#value' => $this->t('Save and exit'),
       '#submit' => ['::submitForm', '::save', '::collection'],
     ];

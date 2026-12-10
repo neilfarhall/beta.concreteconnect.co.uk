@@ -43,6 +43,8 @@ entity.poll.canonical:
 
 poll.poll_vote_delete:
   path: '/poll/{poll}/delete/vote/{user}'
+  options:
+    _admin_route: TRUE
   defaults:
     _entity_form: 'poll.delete_vote'
     _title: 'Delete vote'

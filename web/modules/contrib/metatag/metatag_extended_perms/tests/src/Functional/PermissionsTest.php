@@ -2,9 +2,10 @@
 
 namespace Drupal\Tests\metatag_extended_perms\Functional;
 
-use Drupal\Tests\BrowserTestBase;
-use Drupal\Tests\metatag\Functional\MetatagHelperTrait;
 use Drupal\node\Entity\NodeType;
+use Drupal\Tests\BrowserTestBase;
+use Drupal\Tests\field_ui\Traits\FieldUiTestTrait;
+use Drupal\Tests\metatag\Functional\MetatagHelperTrait;
 
 /**
  * Verify the new permissions are added.
@@ -14,6 +15,7 @@ use Drupal\node\Entity\NodeType;
 class PermissionsTest extends BrowserTestBase {
 
   // Contains helper methods.
+  use FieldUiTestTrait;
   use MetatagHelperTrait;
 
   /**
@@ -38,48 +40,13 @@ class PermissionsTest extends BrowserTestBase {
   /**
    * Permissions to check for.
    *
+   * Will be in the structure [$groupname][$tagname] => $label.
+   *
+   * Generated during setUp().
+   *
    * @var string
    */
-  protected $permissions = [
-    'basic' => [
-      'abstract' => 'Abstract',
-      'description' => 'Description',
-      'keywords' => 'Keywords',
-      'title' => 'Page title',
-    ],
-
-    // Tags in the "Advanced" group.
-    'advanced' => [
-      'cache_control' => 'Cache control',
-      'canonical_url' => 'Canonical URL',
-      'content_language' => 'Content Language',
-      'expires' => 'Expires',
-      'generator' => 'Generator',
-      'geo_placename' => 'Geographical place name',
-      'geo_position' => 'Geographical position',
-      'geo_region' => 'Geographical region',
-      'google' => 'Google',
-      'icbm' => 'ICBM',
-      'image_src' => 'Image',
-      'news_keywords' => 'News Keywords',
-      'next' => 'Next page URL',
-      'original_source' => 'Original source',
-      'pragma' => 'Pragma',
-      'prev' => 'Previous page URL',
-      'rating' => 'Rating',
-      'referrer' => 'Referrer policy',
-      'refresh' => 'Refresh',
-      'revisit_after' => 'Revisit After',
-      'rights' => 'Rights',
-      // This one is more complicated, so skip it.
-      // @code
-      // 'robots' => 'Robots',
-      // @endcode
-      'set_cookie' => 'Set cookie',
-      'shortlink' => 'Shortlink URL',
-      'standout' => 'Standout',
-    ],
-  ];
+  protected $permissions = [];
 
   /**
    * {@inheritdoc}
@@ -92,6 +59,22 @@ class PermissionsTest extends BrowserTestBase {
 
     // Create a content type with a Metatag field.
     $this->createContentType();
+
+    // Tags that won't be tested because they are more complicated.
+    $tags_to_skip = [
+      'robots',
+    ];
+
+    // Build a list of all available meta tags.
+    $tag_plugin_manager = $this->container->get('plugin.manager.metatag.tag');
+    foreach ($tag_plugin_manager->getDefinitions() as $tag_name => $tag_spec) {
+      // Skip a few tags that are complicated.
+      if (in_array($tag_name, $tags_to_skip)) {
+        continue;
+      }
+
+      $this->permissions[$tag_spec['group']][$tag_name] = $tag_spec['label'];
+    }
   }
 
   /**
@@ -194,22 +177,14 @@ class PermissionsTest extends BrowserTestBase {
   /**
    * {@inheritdoc}
    */
-  protected function createContentType(array $values = []): NodeType {
-    $type = parent::createContentType(['type' => 'page']);
+  protected function createContentType(array $values = [], bool $create_body = TRUE): NodeType {
+    $type = parent::createContentType(['type' => 'page'], $create_body);
 
     // Load a node form.
     $this->drupalGet('node/add/page');
 
     // Add a metatag field to the entity type test_entity.
-    $this->drupalGet('admin/structure/types/manage/page/fields/add-field');
-    $this->assertSession()->statusCodeEquals(200);
-    $edit = [
-      'label' => 'Metatag',
-      'field_name' => 'metatag',
-      'new_storage_type' => 'metatag',
-    ];
-    $this->submitForm($edit, 'Save and continue');
-    $this->submitForm([], 'Save field settings');
+    $this->fieldUIAddNewField('admin/structure/types/manage/page', 'metatag', 'Metatag', 'metatag');
 
     // Clear all settings.
     $this->container->get('entity_field.manager')->clearCachedFieldDefinitions();

@@ -2,6 +2,7 @@
 
 namespace Drupal\paragraph_blocks;
 
+use Drupal\Component\Utility\DeprecationHelper;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Logger\LoggerChannelFactoryInterface;
 use Drupal\Core\TempStore\PrivateTempStore;
@@ -123,7 +124,7 @@ class ParagraphBlocksEntityPresaveHelper {
         }
       }
     }
-    elseif (isset($this->entity->original)) {
+    elseif (DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => $this->entity->getOriginal() !== NULL, fn() => isset($this->entity->original))) {
       // Pre-compute cloned paragraph IDs (from temp store) as integers once.
       $cloned_paragraph_ids = array_map('intval', $this->getTempStoreValue() ?? []);
 
@@ -235,7 +236,7 @@ class ParagraphBlocksEntityPresaveHelper {
   private function getOriginalDeltaToIdMap(string $field): array {
     $map = [];
     $language = $this->entity->language()->getId();
-    $original = $this->entity->original;
+    $original = DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => $this->entity->getOriginal(), fn() => $this->entity->original);
     $entity = $original->hasTranslation($language) ? $original->getTranslation($language) : $original;
 
     foreach ($entity->get($field)->getIterator() as $delta => $item) {

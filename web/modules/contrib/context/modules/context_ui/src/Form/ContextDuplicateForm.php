@@ -2,42 +2,14 @@
 
 namespace Drupal\context_ui\Form;
 
-use Drupal\context\ContextManager;
 use Drupal\Core\Render\Element\MachineName;
 use Drupal\Core\Url;
 use Drupal\Core\Form\FormStateInterface;
-use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Form for duplicating Context.
  */
 class ContextDuplicateForm extends ContextFormBase {
-
-  /**
-   * Context manager.
-   *
-   * @var \Drupal\context\ContextManager
-   */
-  protected $contextManager;
-
-  /**
-   * Constructor.
-   *
-   * @param \Drupal\context\ContextManager $contextManager
-   *   Context manager.
-   */
-  public function __construct(ContextManager $contextManager) {
-    $this->contextManager = $contextManager;
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public static function create(ContainerInterface $container) {
-    return new static(
-        $container->get('context.manager')
-    );
-  }
 
   /**
    * {@inheritdoc}

@@ -2,27 +2,36 @@
 
 namespace Drupal\mini_layouts\Plugin\Block;
 
+use Drupal\Core\Block\Attribute\Block;
 use Drupal\Core\Block\BlockBase;
 use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
+use Drupal\Core\Plugin\Context\Context;
+use Drupal\Core\Plugin\Context\ContextDefinition;
 use Drupal\Core\Plugin\Context\EntityContext;
 use Drupal\Core\Plugin\ContextAwarePluginInterface;
 use Drupal\layout_builder\SectionStorage\SectionStorageManagerInterface;
+use Drupal\mini_layouts\Plugin\Deriver\MiniLayoutBlockDeriver;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Drupal\Core\Plugin\Context\ContextRepositoryInterface;
 
 /**
  * Class MiniLayout
  *
- * @Block(
- *   id = "mini_layout",
- *   deriver = "Drupal\mini_layouts\Plugin\Deriver\MiniLayoutBlockDeriver",
- * )
- *
  * @package Drupal\mini_layouts\Plugin\Block
  */
+#[Block(
+  id: 'mini_layout',
+  deriver: MiniLayoutBlockDeriver::class,
+)]
 class MiniLayout extends BlockBase implements ContextAwarePluginInterface, ContainerFactoryPluginInterface {
+
+  /**
+   * @var Drupal\Core\Entity\EntityTypeManagerInterface;
+   */
+  protected $entityTypeManager;  
 
   /**
    * @var \Drupal\layout_builder\SectionStorage\SectionStorageManagerInterface
@@ -39,7 +48,7 @@ class MiniLayout extends BlockBase implements ContextAwarePluginInterface, Conta
   /**
    * {@inheritdoc}
    */
-  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition) {
+  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition): static {
     return new static(
       $configuration,
       $plugin_id,
@@ -56,6 +65,24 @@ class MiniLayout extends BlockBase implements ContextAwarePluginInterface, Conta
     $this->entityTypeManager = $entity_type_manager;
     $this->sectionStorageManager = $section_storage_manager;
     $this->contextRepository = $context_repository;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function buildConfigurationForm(array $form, FormStateInterface $form_state): array {
+    $form = parent::buildConfigurationForm($form, $form_state);
+
+    // The parent display's view mode is always the right one, so don't offer
+    // a choice for it.
+    if (array_key_exists('view_mode', $form['context_mapping']['view_mode']['#options'] ?? [])) {
+      $form['context_mapping']['view_mode'] = [
+        '#type' => 'value',
+        '#value' => 'view_mode',
+      ];
+    }
+
+    return $form;
   }
 
   /**
@@ -78,6 +105,11 @@ class MiniLayout extends BlockBase implements ContextAwarePluginInterface, Conta
       ->load($this->getPluginDefinition()['mini_layout']);
 
     $contexts = $this->getContexts() + $this->contextRepository->getAvailableContexts();
+    // Field blocks require a view mode. Use the parent display's when there is
+    // one, for example in Layout Builder, otherwise "default".
+    if (!isset($contexts['view_mode']) || !$contexts['view_mode']->hasContextValue()) {
+      $contexts['view_mode'] = new Context(new ContextDefinition('string'), 'default');
+    }
     $contexts['display'] = EntityContext::fromEntity($mini_layout);
     $contexts['layout_builder.entity'] = EntityContext::fromEntity($mini_layout);
 

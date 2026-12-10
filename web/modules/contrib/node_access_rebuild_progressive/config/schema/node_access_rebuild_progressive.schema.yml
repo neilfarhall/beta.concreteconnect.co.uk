@@ -1,5 +1,5 @@
 node_access_rebuild_progressive.settings:
-  type: mapping
+  type: config_object
   label: Settings
   mapping:
     cron:

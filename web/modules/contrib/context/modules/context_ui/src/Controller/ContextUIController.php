@@ -5,19 +5,19 @@ namespace Drupal\context_ui\Controller;
 use Drupal\Core\Ajax\OpenModalDialogCommand;
 use Drupal\Core\Url;
 use Drupal\Component\Utility\Html;
-use Drupal\context\ContextManager;
 use Drupal\Core\Ajax\AjaxResponse;
 use Drupal\Core\Ajax\ReplaceCommand;
 use Drupal\context\ContextInterface;
-use Drupal\context\ContextReactionManager;
 use Drupal\Core\Controller\ControllerBase;
-use Drupal\Core\Condition\ConditionManager;
 use Drupal\Core\Ajax\CloseModalDialogCommand;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Drupal\Component\Plugin\Exception\PluginException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
-use Symfony\Component\DependencyInjection\ContainerInterface;
+use Drupal\Core\Condition\ConditionManager;
+use Drupal\context\ContextManager;
+use Drupal\context\ContextReactionManager;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Provides the Context UI Controller.
@@ -46,7 +46,7 @@ class ContextUIController extends ControllerBase {
   protected $conditionManager;
 
   /**
-   * Construct a new context controller.
+   * Constructs a new ContextUIController.
    *
    * @param \Drupal\context\ContextManager $contextManager
    *   The Context module context manager.
@@ -56,24 +56,16 @@ class ContextUIController extends ControllerBase {
    *   The Drupal core condition manager.
    */
   public function __construct(
+    #[Autowire(service: 'context.manager')]
     ContextManager $contextManager,
+    #[Autowire(service: 'plugin.manager.context_reaction')]
     ContextReactionManager $contextReactionManager,
-    ConditionManager $conditionManager
+    #[Autowire(service: 'plugin.manager.condition')]
+    ConditionManager $conditionManager,
   ) {
     $this->contextManager = $contextManager;
     $this->contextReactionManager = $contextReactionManager;
     $this->conditionManager = $conditionManager;
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public static function create(ContainerInterface $container) {
-    return new static(
-      $container->get('context.manager'),
-      $container->get('plugin.manager.context_reaction'),
-      $container->get('plugin.manager.condition')
-    );
   }
 
   /**
@@ -91,8 +83,10 @@ class ContextUIController extends ControllerBase {
     $matches = [];
 
     foreach ($this->contextManager->getContexts() as $context) {
-      if (stripos($context->getGroup(), $query) === 0) {
-        $matches[] = $context->getGroup();
+      $group = $context->getGroup();
+
+      if ($group !== NULL && stripos($group, $query) === 0) {
+        $matches[] = $group;
       }
     }
 

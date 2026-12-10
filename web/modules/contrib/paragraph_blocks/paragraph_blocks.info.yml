@@ -1,14 +1,14 @@
 name: Paragraph Blocks
 type: module
 description: Provides blocks for placing paragraphs into layout builder layouts.
-core_version_requirement: ^10 || ^11
+core_version_requirement: ^11.2 || ^12
 package: Paragraphs
 configure: paragraph_blocks.settings
 dependencies:
   - ctools:ctools
   - paragraphs:paragraphs
 
-# Information added by Drupal.org packaging script on 2026-03-27
-version: '4.2.2'
+# Information added by Drupal.org packaging script on 2026-12-08
+version: '4.3.0'
 project: 'paragraph_blocks'
-datestamp: 1774612935
+datestamp: 1796738780

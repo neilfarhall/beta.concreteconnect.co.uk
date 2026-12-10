@@ -5,8 +5,12 @@ namespace Drupal\Tests\context\Kernel;
 use Drupal\Core\Path\CurrentPathStack;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\system\Tests\Routing\MockAliasManager;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\HttpFoundation\Session\Session;
+use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
@@ -16,6 +20,8 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
  *
  * @group context
  */
+#[Group('context')]
+#[RunTestsInSeparateProcesses]
 class HttpStatusCodeTest extends KernelTestBase {
 
   /**
@@ -79,6 +85,7 @@ class HttpStatusCodeTest extends KernelTestBase {
     // different code statuses.
     $statusCodes = [200 => '200', 403 => '403'];
     $request = Request::create('/my/status/page');
+    $request->setSession(new Session(new MockArraySessionStorage()));
     $request->attributes->set('exception', new HttpException(403));
     $request->attributes->set('exception', new HttpException(200));
     $this->requestStack->push($request);
@@ -123,6 +130,7 @@ class HttpStatusCodeTest extends KernelTestBase {
     // different code statuses with the negate option enabled.
     $statusCodes = [200 => '200', 403 => '403'];
     $request = Request::create('/my/status/page');
+    $request->setSession(new Session(new MockArraySessionStorage()));
     $request->attributes->set('exception', new HttpException(403));
     $request->attributes->set('exception', new HttpException(200));
     $this->requestStack->push($request);

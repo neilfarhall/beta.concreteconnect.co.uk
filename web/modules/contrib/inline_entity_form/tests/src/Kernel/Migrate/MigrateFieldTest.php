@@ -1,24 +1,33 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Drupal\Tests\inline_entity_form\Kernel\Migrate;
 
 use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\field\FieldStorageConfigInterface;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests migration of inline_entity_form fields.
  *
  * @group inline_entity_form
  */
+#[Group('inline_entity_form')]
+#[RunTestsInSeparateProcesses]
 class MigrateFieldTest extends MigrateTestBase {
 
+  // phpcs:disable
   /**
    * {@inheritdoc}
    */
-  protected static $modules = [
+  // @phpstan-ignore-next-line
+  public static $modules = [
     'node',
     'text',
   ];
+  // phpcs:enable
 
   /**
    * {@inheritdoc}

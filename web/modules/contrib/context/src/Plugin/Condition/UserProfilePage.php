@@ -2,6 +2,7 @@
 
 namespace Drupal\context\Plugin\Condition;
 
+use Drupal\Core\Cache\Cache;
 use Drupal\Core\Routing\CurrentRouteMatch;
 use Drupal\Core\Condition\ConditionPluginBase;
 use Drupal\Core\Form\FormStateInterface;
@@ -29,21 +30,21 @@ class UserProfilePage extends ConditionPluginBase implements ContainerFactoryPlu
    *
    * @var \Drupal\Core\Routing\CurrentRouteMatch
    */
-  private $currentRouteMatch;
+  protected $currentRouteMatch;
 
   /**
    * Service entity_field.manager.
    *
    * @var \Drupal\Core\Entity\EntityFieldManager
    */
-  private $entityFieldManager;
+  protected $entityFieldManager;
 
   /**
    * Service current_user.
    *
    * @var \Drupal\Core\Session\AccountProxyInterface
    */
-  private $currentUser;
+  protected $currentUser;
 
   /**
    * UserProfilePage constructor.
@@ -97,7 +98,7 @@ class UserProfilePage extends ConditionPluginBase implements ContainerFactoryPlu
       '#type' => 'select',
       '#title' => $this->t('User field'),
       '#options' => $ufields,
-      '#default_value' => isset($configuration['user_fields']) ? $configuration['user_fields'] : FALSE,
+      '#default_value' => $configuration['user_fields'] ?? FALSE,
       '#states' => [
         // Show this field only if the 'field_value' is selected above.
         'visible' => [
@@ -174,13 +175,13 @@ class UserProfilePage extends ConditionPluginBase implements ContainerFactoryPlu
       if (in_array("viewing_profile", $user_conf)) {
         return TRUE;
       }
-      else if (in_array("logged_viewing_profile", $user_conf) && $this->currentUser->isAuthenticated()) {
+      elseif (in_array("logged_viewing_profile", $user_conf) && $this->currentUser->isAuthenticated()) {
         return TRUE;
       }
-      else if (in_array("own_page_true", $user_conf) && $this->currentUser->isAuthenticated() && $user_id == $this->currentUser->id()) {
+      elseif (in_array("own_page_true", $user_conf) && $this->currentUser->isAuthenticated() && $user_id == $this->currentUser->id()) {
         return TRUE;
       }
-      else if (in_array("field_value", $user_conf)) {
+      elseif (in_array("field_value", $user_conf)) {
         $user = User::load($user_id);
         // Check if field is entity_reference or normal field with values.
         $field_target = $user->get($configuration['user_fields'])->target_id;
@@ -197,6 +198,71 @@ class UserProfilePage extends ConditionPluginBase implements ContainerFactoryPlu
       }
     }
     return FALSE;
+  }
+
+  /**
+   * {@inheritdoc}
+   *
+   * Declares what evaluate() reads, per checked option:
+   * - any option: the route and its "user" parameter ("route").
+   * - logged_viewing_profile: whether the current user is logged in.
+   * - own_page_true: the current user, but only on a user profile route.
+   *   On other routes evaluate() returns FALSE without looking at the user,
+   *   so declaring "user" there would stop Dynamic Page Cache from caching
+   *   every page this condition is checked on.
+   *
+   * The parent isn't called on purpose: it would add the cache contexts of
+   * the mapped "user" context, which evaluate() never reads. That mapping is
+   * usually the current user, which carries the "user" cache context.
+   */
+  public function getCacheContexts() {
+    $options = array_filter($this->configuration['user_status'] ?? []);
+    if (!$options) {
+      // Always TRUE: depends on nothing.
+      return [];
+    }
+    $contexts = ['route'];
+    if (isset($options['viewing_profile'])) {
+      // TRUE on every user profile route before any other option is checked.
+      return $contexts;
+    }
+    if (isset($options['logged_viewing_profile'])) {
+      $contexts[] = 'user.roles:authenticated';
+    }
+    if (isset($options['own_page_true']) && $this->profileUserId() !== NULL) {
+      $contexts[] = 'user';
+    }
+    return $contexts;
+  }
+
+  /**
+   * {@inheritdoc}
+   *
+   * With field_value checked, the result depends on a field of the viewed
+   * profile's user, so saving that user must invalidate it.
+   */
+  public function getCacheTags() {
+    $tags = parent::getCacheTags();
+    $options = array_filter($this->configuration['user_status'] ?? []);
+    $user_id = $this->profileUserId();
+    if (isset($options['field_value']) && $user_id !== NULL) {
+      $tags = Cache::mergeTags($tags, ['user:' . $user_id]);
+    }
+    return $tags;
+  }
+
+  /**
+   * Returns the viewed user's ID on a user profile route, or NULL.
+   *
+   * Matches evaluate(): any entity.user.* route with a "user" parameter.
+   */
+  protected function profileUserId(): ?string {
+    $route_name = (string) $this->currentRouteMatch->getRouteName();
+    if (!str_starts_with($route_name, 'entity.user.')) {
+      return NULL;
+    }
+    $user_id = $this->currentRouteMatch->getRawParameter('user');
+    return $user_id === NULL ? NULL : (string) $user_id;
   }
 
 }

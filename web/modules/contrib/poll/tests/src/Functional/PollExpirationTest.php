@@ -14,27 +14,28 @@ class PollExpirationTest extends PollTestBase {
   /**
    * Tests the expiration of a poll.
    */
-  function testAutoExpire() {
+  public function testAutoExpire() {
 
     // Set up a poll.
     $poll = $this->poll;
 
     // Visit the poll edit page and verify that by default, expiration
     // is set to unlimited.
-    $this->drupalLogin($this->admin_user);
-    $this->drupalGet('poll/' . $poll->id(). '/edit');
+    $this->drupalLogin($this->adminUser);
+    $this->drupalGet('poll/' . $poll->id() . '/edit');
     $this->assertSession()->fieldExists('runtime');
     $elements = $this->xpath('//select[@id="edit-runtime"]/option[@selected="selected"]');
     $this->assertEquals(0, $elements[0]->getAttribute('value'), 'Poll expiration set to unlimited.');
 
     // Set the expiration to one week.
-    $runtime = 604800; // One week.
+    // One week.
+    $runtime = 604800;
     $poll->setRuntime($runtime);
     $poll->save();
 
     // Make sure that the changed expiration settings is kept.
-    // here
-    $this->drupalGet('poll/' . $poll->id(). '/edit');
+    // here.
+    $this->drupalGet('poll/' . $poll->id() . '/edit');
     $elements = $this->xpath('//select[@id="edit-runtime"]/option[@selected="selected"]');
     $this->assertEquals($runtime, $elements[0]->getAttribute('value'), 'Poll expiration set to one week.');
 
@@ -53,4 +54,5 @@ class PollExpirationTest extends PollTestBase {
     $loaded_poll = Poll::load($poll->id());
     $this->assertTrue($loaded_poll->isClosed(), 'Poll has expired.');
   }
+
 }

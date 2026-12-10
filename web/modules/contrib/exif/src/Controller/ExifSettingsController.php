@@ -14,6 +14,7 @@ use Drupal\Core\Entity\EntityTypeRepositoryInterface;
 use Drupal\Core\Extension\ModuleExtensionList;
 use Drupal\Core\Field\FieldException;
 use Drupal\Core\Field\FieldStorageDefinitionInterface;
+use Drupal\Core\Url;
 use Drupal\exif\ExifFactory;
 use Drupal\media\Entity\MediaType;
 use Drupal\taxonomy\Entity\Vocabulary;
@@ -110,7 +111,7 @@ class ExifSettingsController extends ControllerBase {
    */
   public function showGuide() {
     return [
-      '#message' => "",
+      '#message' => '',
       '#taxonomy' => 'http://drupal.org/handbook/modules/taxonomy/',
       '#theme' => 'exif_helper_page',
       '#attached' => [
@@ -128,23 +129,23 @@ class ExifSettingsController extends ControllerBase {
    */
   public function createPhotographyVocabulary() {
     $values = [
-      "name" => "photographs metadata",
-      "vid" => "photographs_metadata",
-      "description" => "information related to photographs",
+      'name' => 'Photographs metadata',
+      'vid' => 'photographs_metadata',
+      'description' => 'Information related to photographs.',
     ];
 
     $entity_type = $this->repository->getEntityTypeFromClass(Vocabulary::class);
     $vocabulary_storage = $this->entityTypeManager->getStorage($entity_type);
-    $voc = $vocabulary_storage->load("photographs_metadata");
+    $voc = $vocabulary_storage->load('photographs_metadata');
     if (!$voc) {
       Vocabulary::create($values)->save();
-      $message = $this->t('The  vocabulary photography has been created');
+      $message = $this->t('The vocabulary "photography metadata" has been created');
     }
     else {
-      $message = $this->t('The  vocabulary photography is already created. nothing to do');
+      $message = $this->t('The vocabulary "photography metadata" is already created. nothing to do');
     }
     $this->messenger()->addMessage($message);
-    $response = new RedirectResponse('/admin/config/media/exif/helper');
+    $response = new RedirectResponse(Url::fromRoute('exif.helper')->toString());
     $response->send();
     exit();
   }
@@ -170,12 +171,11 @@ class ExifSettingsController extends ControllerBase {
       $storage = $this->entityTypeManager()->getStorage('node_type');
       $type_definition = $storage->load($machineName);
       if (!$type_definition) {
-        $type_definition = $storage->create(
-          [
-            'name' => $typeName,
-            'type' => $machineName,
-            'description' => 'Use Photography for content where the photo is the main content. You still can have some other information related to the photo itself.',
-          ]);
+        $type_definition = $storage->create([
+          'name' => $typeName,
+          'type' => $machineName,
+          'description' => 'Use Photography for content where the photo is the main content. You still can have some other information related to the photo itself.',
+        ]);
         $type_definition->save();
       }
 
@@ -203,17 +203,19 @@ class ExifSettingsController extends ControllerBase {
 
       // Then add fields.
       $this->addFields($entity_type, $type_definition);
-      $message = $this->t('The %entitytype type %type has been fully created', [
+      $message = $this->t('The %entitytype type "%type" has been fully created', [
         '%entitytype' => $entity_type,
         '%type' => $typeName,
       ]);
 
     }
     catch (FieldException $fe) {
-      $message = $this->t('An unexpected error was thrown during creation :') . $fe->getMessage();
+      $message = $this->t('An unexpected error was thrown during creation: @error', [
+        '@error' => $fe->getMessage(),
+      ]);
     }
     $this->messenger()->addMessage($message);
-    $response = new RedirectResponse('/admin/config/media/exif/helper');
+    $response = new RedirectResponse(Url::fromRoute('exif.helper')->toString());
     $response->send();
     exit();
   }
@@ -238,9 +240,8 @@ class ExifSettingsController extends ControllerBase {
     try {
       // Check the module is installed.
       if (interface_exists('\Drupal\media\MediaInterface')) {
-        $entity_type = $this->repository->getEntityTypeFromClass(MediaType::class);
-        $vocabulary_storage = $this->entityTypeManager->getStorage($entity_type);
-        if (!($type_definition = $vocabulary_storage->load($machineName))) {
+        $type_definition = MediaType::load($machineName);
+        if (!$type_definition) {
           $type_definition = MediaType::create([
             'id' => $machineName,
             'label' => $typeName,
@@ -253,36 +254,42 @@ class ExifSettingsController extends ControllerBase {
             'new_revision' => FALSE,
           ]);
           $type_definition->save();
+
+          // Add default display.
+          $values = [
+            'targetEntityType' => $entity_type,
+            'bundle' => $machineName,
+            'mode' => 'default',
+            'status' => TRUE,
+          ];
+          $this->entityTypeManager()
+            ->getStorage('entity_view_display')
+            ->create($values);
+
+          // Add default form display.
+          $values = [
+            'targetEntityType' => $entity_type,
+            'bundle' => $machineName,
+            'mode' => 'default',
+            'status' => TRUE,
+          ];
+          $this->entityTypeManager()
+            ->getStorage('entity_form_display')
+            ->create($values);
+
+          // Then add fields.
+          $this->addFields($entity_type, $type_definition);
+          $message = $this->t('The %entitytype type "%type" has been fully created', [
+            '%entitytype' => $entity_type,
+            '%type' => $typeName,
+          ]);
         }
-
-        // Add default display.
-        $values = [
-          'targetEntityType' => $entity_type,
-          'bundle' => $machineName,
-          'mode' => 'default',
-          'status' => TRUE,
-        ];
-        $this->entityTypeManager()
-          ->getStorage('entity_view_display')
-          ->create($values);
-
-        // Add default form display.
-        $values = [
-          'targetEntityType' => $entity_type,
-          'bundle' => $machineName,
-          'mode' => 'default',
-          'status' => TRUE,
-        ];
-        $this->entityTypeManager()
-          ->getStorage('entity_form_display')
-          ->create($values);
-
-        // Then add fields.
-        $this->addFields($entity_type, $type_definition);
-        $message = $this->t('The %entitytype type %type has been fully created', [
-          '%entitytype' => $entity_type,
-          '%type' => $typeName,
-        ]);
+        else {
+          $message = $this->t('The %entitytype type "%type" already exists', [
+            '%entitytype' => $entity_type,
+            '%type' => $typeName,
+          ]);
+        }
       }
       else {
         $message = 'Nothing done. Media module is not present.';
@@ -292,7 +299,7 @@ class ExifSettingsController extends ControllerBase {
       $message = $this->t('An unexpected error was thrown during creation :') . $fe->getMessage();
     }
     $this->messenger()->addMessage($message);
-    $response = new RedirectResponse('/admin/config/media/exif/helper');
+    $response = new RedirectResponse(Url::fromRoute('exif.helper')->toString());
     $response->send();
     exit();
   }
@@ -647,8 +654,8 @@ class ExifSettingsController extends ControllerBase {
    */
   public function entityGetFormDisplay($entity_type, $bundle, $form_mode) {
     // Try loading the entity from configuration.
-    $entity_type = $this->repository->getEntityTypeFromClass(EntityFormDisplay::class);
-    $storage = $this->entityTypeManager->getStorage($entity_type);
+    $form_display_entity_type = $this->repository->getEntityTypeFromClass(EntityFormDisplay::class);
+    $storage = $this->entityTypeManager->getStorage($form_display_entity_type);
     $entity_form_display = $storage->load($entity_type . '.' . $bundle . '.' . $form_mode);
 
     // If not found, create a fresh entity object. We do not preemptively create
@@ -673,8 +680,8 @@ class ExifSettingsController extends ControllerBase {
    */
   public function entityGetDisplay($entity_type, $bundle, $view_mode) {
     // Try loading the display from configuration.
-    $entity_type = $this->repository->getEntityTypeFromClass(EntityViewDisplay::class);
-    $storage = $this->entityTypeManager->getStorage($entity_type);
+    $view_display_entity_type = $this->repository->getEntityTypeFromClass(EntityViewDisplay::class);
+    $storage = $this->entityTypeManager->getStorage($view_display_entity_type);
     $display = $storage->load($entity_type . '.' . $bundle . '.' . $view_mode);
 
     // If not found, create a fresh display object. We do not preemptively

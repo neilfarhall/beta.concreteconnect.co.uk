@@ -1,78 +1,131 @@
 <?php
 
-use Drupal\Component\Serialization\Json;
+/**
+ * @file
+ * Provides prelinker hooks.
+ */
 
+use Drupal\Component\Plugin\Exception\ContextException;
+use Drupal\Component\Serialization\Json;
+use Drupal\Core\Cache\CacheableMetadata;
+use Drupal\Core\Plugin\ContextAwarePluginInterface;
 
 /**
  * Implements hook_page_attachments().
  */
-function prelinker_page_attachments(array &$page)
-{
-    // don't add to admin pages
-    if (\Drupal::service('router.admin_context')->isAdminRoute()) {
-        return;
+function prelinker_page_attachments(array &$page) {
+  // Don't add to admin pages.
+  if (\Drupal::service('router.admin_context')->isAdminRoute()) {
+    return;
+  }
+
+  $config = \Drupal::configFactory()->getEditable('prelinker.settings');
+  $cache = new CacheableMetadata();
+  $cache->addCacheableDependency($config);
+
+  // Preconnects.
+  if ($config->get('preconnect_head')) {
+    $storage = \Drupal::entityTypeManager()->getStorage('preconnect');
+    $query = $storage->getQuery()->sort('weight', 'ASC')->accessCheck(FALSE)->execute();
+
+    $preconnects = $storage->loadMultiple($query);
+
+    foreach ($preconnects as $preconnect) {
+      if (_prelinker_check_visibility($preconnect, $cache)) {
+        $link = [
+          '#tag' => 'link',
+          '#attributes' => [
+            'rel' => 'preconnect',
+            'href' => '//' . $preconnect->get('domain'),
+          ],
+        ];
+        $page['#attached']['html_head'][] = [$link, $preconnect->get('id')];
+      }
     }
+  }
 
-    $config = \Drupal::configFactory()->getEditable('prelinker.settings');
+  // Preload.
+  if ($config->get('preload_head')) {
+    $storage = \Drupal::entityTypeManager()->getStorage('preload');
+    $query = $storage->getQuery()->sort('weight', 'ASC')->accessCheck(FALSE)->execute();
 
-    // preconnects
-    if ($config->get('preconnect_head')) {
-        $storage = \Drupal::entityTypeManager()->getStorage('preconnect');
-        $query = $storage->getQuery()->sort('weight', 'ASC')->accessCheck(FALSE)->execute();
+    $preloads = $storage->loadMultiple($query);
 
-        $preconnects = $storage->loadMultiple($query);
-
-        foreach ($preconnects as $preconnect) {
-            if (\Drupal::service('prelinker.prelinker')->check_page($preconnect->get('pages'))) {
-                $link = [
-                    '#tag' => 'link',
-                    '#attributes' => [
-                        'rel' => 'preconnect',
-                        'href' => '//'.$preconnect->get('domain')
-                    ],
-                ];
-                $page['#attached']['html_head'][] = [$link, $preconnect->get('id')];
-            }
+    foreach ($preloads as $preload) {
+      if (_prelinker_check_visibility($preload, $cache)) {
+        $link = [
+          '#tag' => 'link',
+          '#attributes' => [
+            'rel' => 'preload',
+            'href' => $preload->get('file'),
+            'as' => $preload->get('as'),
+          ],
+        ];
+        if ($preload->get('as') == 'font') {
+          $link['#attributes']['crossorigin'] = 'crossorigin';
         }
-    }
-
-    // preload
-    if ($config->get('preload_head')) {
-        $storage = \Drupal::entityTypeManager()->getStorage('preload');
-        $query = $storage->getQuery()->sort('weight', 'ASC')->accessCheck(FALSE)->execute();
-
-        $preloads = $storage->loadMultiple($query);
-
-        foreach ($preloads as $preload) {
-            if (\Drupal::service('prelinker.prelinker')->check_page($preload->get('pages'))) {
-                $link = [
-                    '#tag' => 'link',
-                    '#attributes' => [
-                        'rel' => 'preload',
-                        'href' => $preload->get('file'),
-                        'as' => $preload->get('as'),
-                    ],
-                ];
-                if ($preload->get('as') == 'font') {
-                    $link['#attributes']['crossorigin'] = 'crossorigin';
-                }
-                $page['#attached']['html_head'][] = [$link, $preload->get('id')];
-            }
+        if ($preload->get('fetchpriority')) {
+          $link['#attributes']['fetchpriority'] = $preload->get('fetchpriority');
         }
+        $page['#attached']['html_head'][] = [$link, $preload->get('id')];
+      }
     }
+  }
+
+  $cache->applyTo($page);
 }
 
 /**
  * Implements hook_link_alter().
  */
-function prelinker_link_alter(&$variables)
-{
-    if (array_key_exists('data-drupal-link-system-path', $variables['options']['attributes']) &&
-        (strpos($variables['options']['attributes']['data-drupal-link-system-path'], 'admin/config/system/prelinker/preconnect/add') !== false || strpos($variables['options']['attributes']['data-drupal-link-system-path'], 'admin/config/system/prelinker/preload/add') !== false)
-    ) {
-        $variables['options']['attributes']['class'][] = 'use-ajax';
-        // off_canvas could be used as an alternative.
-        $variables['options']['attributes']['data-dialog-type'][] = 'dialog';
-        $variables['options']['attributes']['data-dialog-options'][] = Json::encode(['width' => 700]);
+function prelinker_link_alter(&$variables) {
+  if (array_key_exists('data-drupal-link-system-path', $variables['options']['attributes']) &&
+    (strpos($variables['options']['attributes']['data-drupal-link-system-path'], 'admin/config/system/prelinker/preconnect/add') !== FALSE || strpos($variables['options']['attributes']['data-drupal-link-system-path'], 'admin/config/system/prelinker/preload/add') !== FALSE)
+  ) {
+    $variables['options']['attributes']['class'][] = 'use-ajax';
+    // Off_canvas could be used as an alternative.
+    $variables['options']['attributes']['data-dialog-type'][] = 'dialog';
+    $variables['options']['attributes']['data-dialog-options'][] = Json::encode(['width' => 700]);
+  }
+}
+
+/**
+ * Evaluates visibility conditions for a preload/preconnect entity.
+ */
+function _prelinker_check_visibility($entity, CacheableMetadata $cache_metadata): bool {
+  $cache_metadata->addCacheableDependency($entity);
+  $conditions = $entity->getVisibilityConditions();
+  if (!$conditions->count()) {
+    return TRUE;
+  }
+  $context_repository = \Drupal::service('context.repository');
+  $context_handler = \Drupal::service('context.handler');
+  foreach ($conditions as $condition) {
+    $cache_metadata->addCacheableDependency($condition);
+    if ($condition instanceof ContextAwarePluginInterface) {
+      $context_mapping = $condition->getContextMapping();
+      if (empty($context_mapping)) {
+        $available = $context_repository->getAvailableContexts();
+        foreach ($condition->getContextDefinitions() as $ctx_id => $ctx_definition) {
+          $matching = $context_handler->getMatchingContexts($available, $ctx_definition);
+          if ($matching) {
+            $context_mapping[$ctx_id] = array_key_first($matching);
+          }
+        }
+      }
+      if (!empty($context_mapping)) {
+        try {
+          $contexts = $context_repository->getRuntimeContexts(array_values($context_mapping));
+          $context_handler->applyContextMapping($condition, $contexts, $context_mapping);
+        }
+        catch (ContextException $e) {
+          return FALSE;
+        }
+      }
     }
+    if (!$condition->execute()) {
+      return FALSE;
+    }
+  }
+  return TRUE;
 }

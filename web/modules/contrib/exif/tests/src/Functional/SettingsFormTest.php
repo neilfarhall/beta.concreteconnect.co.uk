@@ -3,12 +3,14 @@
 namespace Drupal\Tests\exif\Functional;
 
 use Drupal\Tests\BrowserTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the default admin settings functionality.
- *
- * @group scanner
  */
+#[Group('exif')]
+#[RunTestsInSeparateProcesses]
 class SettingsFormTest extends BrowserTestBase {
 
   /**
@@ -57,6 +59,7 @@ class SettingsFormTest extends BrowserTestBase {
     $session_assert->fieldNotExists('nodetypes');
     $session_assert->fieldNotExists('filetypes');
     $session_assert->fieldNotExists('mediatypes');
+    $session_assert->fieldNotExists('save_alt');
 
     // Verify the form can submit as-is and nothing breaks.
     $this->submitForm([], 'Save configuration');

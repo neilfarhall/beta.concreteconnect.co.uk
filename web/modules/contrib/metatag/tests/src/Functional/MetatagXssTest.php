@@ -2,8 +2,9 @@
 
 namespace Drupal\Tests\metatag\Functional;
 
-use Drupal\Tests\BrowserTestBase;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
+use Drupal\Tests\BrowserTestBase;
+use Drupal\Tests\field_ui\Traits\FieldUiTestTrait;
 
 /**
  * Ensures that meta tags do not allow xss vulnerabilities.
@@ -12,6 +13,8 @@ use Drupal\Core\StringTranslation\StringTranslationTrait;
  */
 class MetatagXssTest extends BrowserTestBase {
 
+  use FieldUiTestTrait;
+  use MetatagHelperTrait;
   use StringTranslationTrait;
 
   /**
@@ -41,16 +44,21 @@ class MetatagXssTest extends BrowserTestBase {
    * "Image" meta tags are processed differently to others, so this checks for a
    * different string.
    *
+   * Hardcoding a specific URL for this to avoid needing to match the different
+   * hostname possibilities from different test environments.
+   *
    * @var string
    */
-  private $xssImageString = '"><script>alert("image xss");</script><meta "';
+  private $xssImageString = 'https://example.com/"><script>alert("image xss");</script><meta "';
 
   /**
    * Rendered xss tag that has escaped attribute to avoid xss injection.
    *
+   * The absolute URL will be retained.
+   *
    * @var string
    */
-  private $escapedXssImageTag = '<link rel="image_src" href="&quot;&gt;alert(&quot;image xss&quot;);" />';
+  private $escapedXssImageTag = '<link rel="image_src" href="https://example.com/&quot;&gt;alert(&quot;image xss&quot;);" />';
 
   /**
    * Administrator user for tests.
@@ -107,15 +115,7 @@ class MetatagXssTest extends BrowserTestBase {
     ]);
 
     // Add a metatag field to the content type.
-    $this->drupalGet('admin/structure/types/manage/metatag_node/fields/add-field');
-    $this->assertSession()->statusCodeEquals(200);
-    $edit = [
-      'label' => 'Metatag',
-      'field_name' => 'metatag_field',
-      'new_storage_type' => 'metatag',
-    ];
-    $this->submitForm($edit, $this->t('Save and continue'));
-    $this->submitForm([], $this->t('Save field settings'));
+    $this->fieldUIAddNewField('admin/structure/types/manage/metatag_node', 'metatag_field', 'Metatag', 'metatag');
   }
 
   /**
@@ -157,12 +157,11 @@ class MetatagXssTest extends BrowserTestBase {
    * Verify XSS injected in the entity metatag override field is not rendered.
    */
   public function testXssEntityOverride() {
-
     $this->drupalGet('node/add/metatag_node');
     $session = $this->assertSession();
     $session->statusCodeEquals(200);
     $edit = [
-      'title[0][value]' => $this->randomString(32),
+      'title[0][value]' => $this->randomTitle(),
       'field_metatag_field[0][basic][title]' => $this->xssTitleString,
       'field_metatag_field[0][basic][abstract]' => $this->xssString,
       'field_metatag_field[0][advanced][image_src]' => $this->xssImageString,
@@ -187,7 +186,6 @@ class MetatagXssTest extends BrowserTestBase {
    * Verify XSS injected in the entity titles are not rendered.
    */
   public function testXssEntityTitle() {
-
     $this->drupalGet('node/add/metatag_node');
     $session = $this->assertSession();
     $session->statusCodeEquals(200);
@@ -207,12 +205,11 @@ class MetatagXssTest extends BrowserTestBase {
    * Verify XSS injected in the entity fields are not rendered.
    */
   public function testXssEntityBody() {
-
     $this->drupalGet('node/add/metatag_node');
     $session = $this->assertSession();
     $session->statusCodeEquals(200);
     $edit = [
-      'title[0][value]' => $this->randomString(),
+      'title[0][value]' => $this->randomTitle(),
       'body[0][value]' => $this->xssTitleString,
     ];
     $this->submitForm($edit, 'Save');

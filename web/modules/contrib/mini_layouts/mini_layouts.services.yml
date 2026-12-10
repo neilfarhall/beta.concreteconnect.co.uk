@@ -1,0 +1,5 @@
+
+services:
+  Drupal\mini_layouts\Hook\MiniLayoutsHooks:
+    class: Drupal\mini_layouts\Hook\MiniLayoutsHooks
+    autowire: true

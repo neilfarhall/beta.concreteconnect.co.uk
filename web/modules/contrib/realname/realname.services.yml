@@ -9,3 +9,11 @@ services:
     class: Drupal\realname\Routing\RealnameRouteSubscriber
     tags:
       - { name: event_subscriber }
+
+  realname.pattern_renderer:
+    class: Drupal\realname\PatternRenderer
+    arguments: ['@token', '@twig', '@logger.channel.realname']
+
+  logger.channel.realname:
+    parent: logger.channel_base
+    arguments: ['realname']

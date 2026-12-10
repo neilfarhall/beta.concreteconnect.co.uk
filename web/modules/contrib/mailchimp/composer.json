@@ -5,6 +5,12 @@
   "homepage": "http://drupal.org/project/mailchimp",
   "license": "GPL-2.0-or-later",
   "require": {
-    "thinkshout/mailchimp-api-php": "^3"
+    "thinkshout/mailchimp-api-php": "^3.1.7"
+  },
+  "require-dev": {
+    "drupal/eca": "^2 || ^3"
+  },
+  "suggest": {
+    "drupal/webform": "Provide mailchimp events for webform submissions"
   }
 }

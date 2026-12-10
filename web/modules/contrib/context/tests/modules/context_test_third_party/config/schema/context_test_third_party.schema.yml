@@ -1,0 +1,7 @@
+block.block.*.third_party.context_test_third_party:
+  type: mapping
+  label: 'context_test_third_party third party block settings'
+  mapping:
+    example:
+      type: string
+      label: 'Example setting'

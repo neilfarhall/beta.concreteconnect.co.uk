@@ -7,27 +7,29 @@ use Drupal\Core\Entity\Display\EntityViewDisplayInterface;
 use Drupal\Core\Entity\EntityFieldManagerInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Field\FieldTypePluginManagerInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\media\Attribute\MediaSource;
 use Drupal\media\MediaInterface;
 use Drupal\media\MediaSourceBase;
 use Drupal\media\MediaSourceFieldConstraintsInterface;
 use Drupal\media\MediaTypeInterface;
 use Drupal\media_entity_facebook\FacebookFetcher;
+use Drupal\media_entity_facebook\Form\FacebookMediaLibraryAddForm;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Facebook entity media source.
- *
- * @MediaSource(
- *   id = "facebook",
- *   label = @Translation("Facebook"),
- *   description = @Translation("Embed facebook photos and video posts using Facebook's graph API."),
- *   allowed_field_types = {"string_long"},
- *   default_thumbnail_filename = "facebook.png",
- *   forms = {
- *     "media_library_add" = "\Drupal\media_entity_facebook\Form\FacebookMediaLibraryAddForm",
- *   }
- * )
  */
+#[MediaSource(
+  id: 'facebook',
+  label: new TranslatableMarkup('Facebook'),
+  description: new TranslatableMarkup("Embed facebook photos and video posts using Facebook's graph API."),
+  allowed_field_types: ['string_long'],
+  forms: [
+    'media_library_add' => FacebookMediaLibraryAddForm::class,
+  ],
+  default_thumbnail_filename: 'facebook.png',
+)]
 class Facebook extends MediaSourceBase implements MediaSourceFieldConstraintsInterface {
 
   /**
@@ -65,7 +67,7 @@ class Facebook extends MediaSourceBase implements MediaSourceFieldConstraintsInt
   /**
    * {@inheritdoc}
    */
-  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition) {
+  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition): static {
     return new static(
       $configuration,
       $plugin_id,
@@ -81,7 +83,7 @@ class Facebook extends MediaSourceBase implements MediaSourceFieldConstraintsInt
   /**
    * {@inheritdoc}
    */
-  public function getMetadataAttributes() {
+  public function getMetadataAttributes(): array {
     return [
       'author_name' => $this->t('Author Name'),
       'width' => $this->t('Width'),
@@ -94,7 +96,7 @@ class Facebook extends MediaSourceBase implements MediaSourceFieldConstraintsInt
   /**
    * {@inheritdoc}
    */
-  public function getMetadata(MediaInterface $media, $attribute_name) {
+  public function getMetadata(MediaInterface $media, $attribute_name): mixed {
     $content_url = $this->getFacebookUrl($media);
     if ($content_url === FALSE) {
       return FALSE;
@@ -217,7 +219,7 @@ class Facebook extends MediaSourceBase implements MediaSourceFieldConstraintsInt
   /**
    * {@inheritdoc}
    */
-  public function getSourceFieldConstraints() {
+  public function getSourceFieldConstraints(): array {
     return ['FacebookEmbedCode' => []];
   }
 

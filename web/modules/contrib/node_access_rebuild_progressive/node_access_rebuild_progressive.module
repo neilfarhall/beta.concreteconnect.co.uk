@@ -5,6 +5,11 @@
  * Provides ability to rebuild node access silently.
  */
 
+use Drupal\Core\Cache\Cache;
+use Drupal\Core\Hook\Attribute\LegacyHook;
+use Drupal\node_access_rebuild_progressive\Hook\NodeAccessRebuildProgressiveHooks;
+use Drupal\Component\Utility\DeprecationHelper;
+use Drupal\node\NodeAccessRebuild;
 use Consolidation\AnnotatedCommand\CommandResult;
 use Consolidation\SiteAlias\SiteAliasManager;
 use Consolidation\SiteAlias\SiteAliasManagerInterface;
@@ -13,34 +18,32 @@ use Drush\Drush;
 /**
  * Implements hook_cron().
  */
+#[LegacyHook]
 function node_access_rebuild_progressive_cron(): void {
-  $config = \Drupal::config('node_access_rebuild_progressive.settings');
-  // Not enabled on cron, nothing to do.
-  if (!$config->get('cron')) {
-    return;
-  }
-  // Trigger the processing.
-  if (node_access_needs_rebuild()) {
-    node_access_rebuild_progressive_trigger();
-  }
-  // Process a batch of nodes if needed.
-  if (\Drupal::state()->get('node_access_rebuild_progressive.current') > 0) {
-    node_access_rebuild_progressive_process_cron();
-  }
+  \Drupal::service(NodeAccessRebuildProgressiveHooks::class)->cron();
 }
 
 /**
  * Initiate the full rebuild.
+ *
+ * @param bool $resume
+ *   Whether to resume from the last position.
+ * @param array $bundles
+ *   Optional array of content type machine names to rebuild.
+ *
+ * @return int
+ *   Number of nodes to be processed.
  */
-function node_access_rebuild_progressive_trigger(): void {
+function node_access_rebuild_progressive_trigger(bool $resume = FALSE, array $bundles = []): int {
   $database = \Drupal::database();
   // Prevents default message/behavior.
-  node_access_needs_rebuild(FALSE);
+  DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.4.0', fn() => \Drupal::service(NodeAccessRebuild::class)->setNeedsRebuild(FALSE), fn() => node_access_needs_rebuild(FALSE));
   // Add default grants in the unlikely case
   // no modules implement node_grants anymore.
   if (!\Drupal::moduleHandler()->hasImplementations('node_grants')) {
     node_access_rebuild_progressive_set_default();
     node_access_rebuild_progressive_finished();
+    return 0;
   }
 
   // Clean up possible mismatches using a subquery.
@@ -50,24 +53,62 @@ function node_access_rebuild_progressive_trigger(): void {
     ->condition('nid', $subquery, 'NOT IN')
     ->execute();
 
-  // We only need the current one, nodes created afterward would get processed
-  // at save time.
-  $highest = $database->select('node', 'n')
-    ->fields('n', ['nid'])
-    ->orderBy('nid', 'DESC')
-    ->range(0, 1)
-    ->execute()
-    ->fetchField();
+  $current = \Drupal::state()->get('node_access_rebuild_progressive.current', 0);
+  // Check if we need to initialize or resume the process.
+  if (!$resume || $current == 0) {
+    // Store bundles in state for processing.
+    \Drupal::state()->set('node_access_rebuild_progressive.bundles', $bundles);
 
-  $count = $database->select('node', 'n')
-    ->fields('n', ['nid'])
-    ->countQuery()
-    ->execute()
-    ->fetchField();
+    // We only need the current one, nodes created afterward would get processed
+    // at save time.
+    $highest_query = $database->select('node', 'n')
+      ->fields('n', ['nid'])
+      ->orderBy('nid', 'DESC')
+      ->range(0, 1);
+    if (!empty($bundles)) {
+      $highest_query->condition('type', $bundles, 'IN');
+    }
+    $highest = $highest_query->execute()->fetchField();
 
-  \Drupal::state()->set('node_access_rebuild_progressive.current', $highest + 1);
+    $count_query = $database->select('node', 'n')
+      ->fields('n', ['nid'])
+      ->countQuery();
+    if (!empty($bundles)) {
+      $count_query->condition('type', $bundles, 'IN');
+    }
+    $count = $count_query->execute()->fetchField();
+
+    \Drupal::state()->set('node_access_rebuild_progressive.current', $highest + 1);
+
+    $bundle_info = !empty($bundles) ? ' for content types: ' . implode(', ', $bundles) : '';
+    \Drupal::logger('node_access_rebuild_progressive')->info('%count nodes queued for node access rebuild@bundle_info.', [
+      '%count' => $count,
+      '@bundle_info' => $bundle_info,
+    ]);
+  }
+  else {
+    // Resume using the stored bundles.
+    $stored_bundles = \Drupal::state()->get('node_access_rebuild_progressive.bundles', []);
+
+    $count_query = $database->select('node', 'n')
+      ->fields('n', ['nid'])
+      ->condition('nid', $current, '<')
+      ->countQuery();
+    if (!empty($stored_bundles)) {
+      $count_query->condition('type', $stored_bundles, 'IN');
+    }
+    $count = $count_query->execute()->fetchField();
+
+    $bundle_info = !empty($stored_bundles) ? ' for content types: ' . implode(', ', $stored_bundles) : '';
+    \Drupal::logger('node_access_rebuild_progressive')->info('Resuming node access rebuild with %count nodes remaining@bundle_info.', [
+      '%count' => $count,
+      '@bundle_info' => $bundle_info,
+    ]);
+  }
+
   \Drupal::state()->set('node_access_rebuild_progressive.processed', 0);
-  \Drupal::logger('node_access_rebuild_progressive')->info('%count nodes queued for node access rebuild.', ['%count' => $count]);
+
+  return (int) $count;
 }
 
 /**
@@ -83,9 +124,36 @@ function node_access_rebuild_progressive_set_default(): void {
  * Processes a chunk of nodes at cron run.
  */
 function node_access_rebuild_progressive_process_cron(): void {
-  $pass = node_access_rebuild_progressive_process_chunk();
-  if (empty($pass['total'])) {
-    node_access_rebuild_progressive_finished();
+  // Acquire lock to prevent concurrent execution with drush command.
+  $lock = \Drupal::lock();
+  if (!$lock->acquire('node_access_rebuild_progressive_process', 900.0)) {
+    // Another process is already rebuilding, skip this cron run.
+    \Drupal::logger('node_access_rebuild_progressive')->info('Skipping cron run - rebuild already in progress.');
+    return;
+  }
+
+  try {
+    $processed = \Drupal::state()->get('node_access_rebuild_progressive.processed', 0);
+    $pass = node_access_rebuild_progressive_process_chunk();
+    if (empty($pass['total'])) {
+      node_access_rebuild_progressive_finished();
+    }
+    else {
+      // Add the log about progress.
+      $processed += $pass['processed'];
+      \Drupal::state()->set('node_access_rebuild_progressive.processed', $processed);
+      $total = \Drupal::database()->select('node', 'n')
+        ->countQuery()
+        ->execute()
+        ->fetchField();
+      \Drupal::logger('node_access_rebuild_progressive')->notice(
+        'Processed @pass of @nodes nodes.',
+        ['%pass' => $processed, '%nodes' => $total]
+      );
+    }
+  }
+  finally {
+    $lock->release('node_access_rebuild_progressive_process');
   }
 }
 
@@ -99,31 +167,41 @@ function node_access_rebuild_progressive_process_cron(): void {
  */
 function node_access_rebuild_progressive_process_chunk(): array {
   $current = \Drupal::state()->get('node_access_rebuild_progressive.current');
+  $bundles = \Drupal::state()->get('node_access_rebuild_progressive.bundles', []);
   $chunk_size = \Drupal::config('node_access_rebuild_progressive.settings')->get('chunk');
-  $nids = \Drupal::database()->select('node', 'n')
+
+  $query = \Drupal::database()->select('node', 'n')
     ->fields('n', ['nid'])
     ->condition('nid', $current, '<')
     ->orderBy('nid', 'DESC')
-    ->range(0, $chunk_size)
-    ->execute()
-    ->fetchCol();
+    ->range(0, $chunk_size);
+
+  if (!empty($bundles)) {
+    $query->condition('type', $bundles, 'IN');
+  }
+
+  $nids = $query->execute()->fetchCol();
 
   $total = count($nids);
   $processed = 0;
   if ($total) {
     $access_control_handler = \Drupal::service("entity_type.manager")->getAccessControlHandler('node');
+    /** @var \Drupal\node\NodeStorageInterface $node_storage */
     $node_storage = \Drupal::service("entity_type.manager")->getStorage('node');
     $node_storage->resetCache($nids);
-    $nodes = $node_storage->loadMultiple($nids);
-    foreach ($nodes as $node) {
+    $tags = [];
+    foreach ($nids as $nid) {
+      $node = $node_storage->load($nid);
       // Make sure the node can be loaded properly.
       if (!empty($node->id())) {
         $grants = $access_control_handler->acquireGrants($node);
         \Drupal::service('node.grant_storage')->write($node, $grants);
+        $tags = Cache::mergeTags($tags, $node->getCacheTagsToInvalidate(), $node->getEntityType()->getListCacheTags());
         $current = $node->id();
         $processed++;
       }
     }
+    \Drupal::service('cache_tags.invalidator')->invalidateTags($tags);
     \Drupal::state()->set('node_access_rebuild_progressive.current', $current);
   }
   return [
@@ -137,6 +215,7 @@ function node_access_rebuild_progressive_process_chunk(): array {
  */
 function node_access_rebuild_progressive_finished(): void {
   \Drupal::state()->set('node_access_rebuild_progressive.current', 0);
+  \Drupal::state()->delete('node_access_rebuild_progressive.bundles');
   \Drupal::logger('node_access_rebuild_progressive')->notice('Node access rebuild finished.', []);
 }
 
@@ -145,35 +224,47 @@ function node_access_rebuild_progressive_finished(): void {
  *
  * @param \Consolidation\SiteAlias\SiteAliasManagerInterface|null $aliasManager
  *   The site alias manager.
+ * @param bool $resume
+ *   Whether to resume from the last position.
+ * @param array $bundles
+ *   Optional array of content type machine names to rebuild.
  */
-function _drush_node_access_rebuild_progressive_rebuild(SiteAliasManagerInterface $aliasManager = NULL): CommandResult {
-  node_access_rebuild_progressive_trigger();
-
-  if (!isset($aliasManager)) {
-    // Fallback for drush_node_access_rebuild_progressive_rebuild().
-    $aliasManager = new SiteAliasManager();
+function _drush_node_access_rebuild_progressive_rebuild(?SiteAliasManagerInterface $aliasManager = NULL, bool $resume = FALSE, array $bundles = []): CommandResult {
+  // Acquire lock to prevent concurrent execution with cron.
+  $lock = \Drupal::lock();
+  if (!$lock->acquire('node_access_rebuild_progressive_process', 3600.0)) {
+    \Drupal::logger('node_access_rebuild_progressive')->error('Cannot acquire lock - rebuild already in progress.');
+    return CommandResult::exitCode(1);
   }
 
-  $exitCode = 0;
-  $finished = FALSE;
-  $total = \Drupal::database()->select('node', 'n')
-    ->countQuery()
-    ->execute()
-    ->fetchField();
-  while (!$finished) {
-    $cmd = '_drush_node_access_rebuild_progressive_process(' . $total . ');';
-    $process = Drush::drush($aliasManager->getSelf(), 'php-eval', [$cmd], ['format' => 'json']);
-    // We capture the output to print it here and check if it finished.
-    $process->run($process->showRealtime()->hideStdout());
-    if (!$process->isSuccessful() || empty($process->getOutput())) {
-      $finished = TRUE;
-      $exitCode = $process->getExitCode();
+  try {
+    $total_nodes = node_access_rebuild_progressive_trigger($resume, $bundles);
+
+    if (!isset($aliasManager)) {
+      // Fallback for drush_node_access_rebuild_progressive_rebuild().
+      $aliasManager = new SiteAliasManager();
     }
-    else {
-      \Drupal::logger('node_access_rebuild_progressive')->notice($process->getOutput(), []);
+
+    $exitCode = 0;
+    $finished = FALSE;
+    while (!$finished) {
+      $cmd = '_drush_node_access_rebuild_progressive_process(' . $total_nodes . ');';
+      $process = Drush::drush($aliasManager->getSelf(), 'php-eval', [$cmd], ['format' => 'json']);
+      // We capture the output to print it here and check if it finished.
+      $process->run($process->showRealtime()->hideStdout());
+      if (!$process->isSuccessful() || empty($process->getOutput())) {
+        $finished = TRUE;
+        $exitCode = $process->getExitCode();
+      }
+      else {
+        \Drupal::logger('node_access_rebuild_progressive')->notice($process->getOutput(), []);
+      }
     }
+    return CommandResult::exitCode($exitCode);
   }
-  return CommandResult::exitCode($exitCode);
+  finally {
+    $lock->release('node_access_rebuild_progressive_process');
+  }
 }
 
 /**
@@ -206,12 +297,7 @@ function _drush_node_access_rebuild_progressive_process(int $total): void {
  *
  * {@inheritdoc}
  */
+#[LegacyHook]
 function node_access_rebuild_progressive_form_node_configure_rebuild_confirm_alter(&$form): void {
-  $config = \Drupal::config('node_access_rebuild_progressive.settings');
-  $form['description']['#markup'] = '<p>This form has been disabled by the node_access_rebuild_progressive module.</p>';
-  $form['description']['#markup'] .= '<p>You can manually rebuild the permissions using Drush: <strong>drush node-access-rebuild-progressive</strong>.</p>';
-  if ($config->get('cron')) {
-    $form['description']['#markup'] .= '<p>Else they will be rebuilt incrementally during Drupal cron run.</p>';
-  }
-  $form['#disabled'] = TRUE;
+  \Drupal::service(NodeAccessRebuildProgressiveHooks::class)->formNodeConfigureRebuildConfirmAlter($form);
 }

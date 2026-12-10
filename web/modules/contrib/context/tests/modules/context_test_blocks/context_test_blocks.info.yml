@@ -1,0 +1,13 @@
+name: 'Context test blocks'
+type: module
+description: 'Block plugins with known cacheability, used to compare how Context and core place blocks.'
+package: Testing
+core_version_requirement: ^10.3 || ^11 || ^12
+dependencies:
+  - drupal:block
+  - context:context
+
+# Information added by Drupal.org packaging script on 2026-11-27
+version: '5.0.0-rc4'
+project: 'context'
+datestamp: 1795795948

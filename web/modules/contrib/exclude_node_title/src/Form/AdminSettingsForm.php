@@ -3,6 +3,7 @@
 namespace Drupal\exclude_node_title\Form;
 
 use Drupal\Core\Config\ConfigFactoryInterface;
+use Drupal\Core\Config\TypedConfigManagerInterface;
 use Drupal\Core\Entity\EntityDisplayRepositoryInterface;
 use Drupal\Core\Entity\EntityTypeBundleInfoInterface;
 use Drupal\Core\Form\ConfigFormBase;
@@ -18,65 +19,41 @@ use Drupal\Core\Extension\ModuleHandlerInterface;
  * Form object class for Exclude Node Title settings.
  */
 class AdminSettingsForm extends ConfigFormBase {
-  /**
-   * The module handler service.
-   *
-   * @var \Drupal\Core\Extension\ModuleHandlerInterface
-   */
-  protected $moduleHandler;
-
-
-  /**
-   * The Exclude Node Title module settings manager.
-   *
-   * @var \Drupal\exclude_node_title\ExcludeNodeTitleManagerInterface
-   */
-  protected $excludeNodeTitleManager;
-
-  /**
-   * Discovery and retrieval of entity type bundles manager.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeBundleInfoInterface
-   */
-  protected $bundleInfo;
-
-  /**
-   * The entity display repository.
-   *
-   * @var \Drupal\Core\Entity\EntityDisplayRepositoryInterface
-   */
-  protected $entityDisplayRepository;
 
   /**
    * {@inheritdoc}
    *
    * @param \Drupal\Core\Config\ConfigFactoryInterface $config_factory
    *   Defines the interface for a configuration object factory.
-   * @param \Drupal\exclude_node_title\ExcludeNodeTitleManagerInterface $exclude_node_title_manager
+   * @param \Drupal\Core\Config\TypedConfigManagerInterface $typed_config_manager
+   *   The typed config manager.
+   * @param \Drupal\exclude_node_title\ExcludeNodeTitleManagerInterface $excludeNodeTitleManager
    *   The Exclude Node Title module settings manager.
-   * @param \Drupal\Core\Entity\EntityTypeBundleInfoInterface $entity_bundle_info
+   * @param \Drupal\Core\Entity\EntityTypeBundleInfoInterface $bundleInfo
    *   Discovery and retrieval of entity type bundles manager.
-   * @param \Drupal\Core\Entity\EntityDisplayRepositoryInterface $entity_display_repository
+   * @param \Drupal\Core\Entity\EntityDisplayRepositoryInterface $entityDisplayRepository
    *   The entity display repository.
-   * @param \Drupal\Core\Extension\ModuleHandlerInterface $module_handler
+   * @param \Drupal\Core\Extension\ModuleHandlerInterface $moduleHandler
    *   The module handler service.
    */
-  public function __construct(ConfigFactoryInterface $config_factory, ExcludeNodeTitleManagerInterface $exclude_node_title_manager, EntityTypeBundleInfoInterface $entity_bundle_info, EntityDisplayRepositoryInterface $entity_display_repository, ModuleHandlerInterface $module_handler) {
-    parent::__construct($config_factory);
-
-    $this->excludeNodeTitleManager = $exclude_node_title_manager;
-    $this->bundleInfo = $entity_bundle_info;
-    $this->entityDisplayRepository = $entity_display_repository;
-    $this->configFactory = $config_factory;
-    $this->moduleHandler = $module_handler;
+  public function __construct(
+    ConfigFactoryInterface $config_factory,
+    TypedConfigManagerInterface $typed_config_manager,
+    protected ExcludeNodeTitleManagerInterface $excludeNodeTitleManager,
+    protected EntityTypeBundleInfoInterface $bundleInfo,
+    protected EntityDisplayRepositoryInterface $entityDisplayRepository,
+    protected ModuleHandlerInterface $moduleHandler,
+  ) {
+    parent::__construct($config_factory, $typed_config_manager);
   }
 
   /**
    * {@inheritdoc}
    */
-  public static function create(ContainerInterface $container) {
+  public static function create(ContainerInterface $container): static {
     return new static(
       $container->get('config.factory'),
+      $container->get('config.typed'),
       $container->get('exclude_node_title.manager'),
       $container->get('entity_type.bundle.info'),
       $container->get('entity_display.repository'),
@@ -87,14 +64,14 @@ class AdminSettingsForm extends ConfigFormBase {
   /**
    * {@inheritdoc}
    */
-  public function getFormId() {
+  public function getFormId(): string {
     return 'exclude_node_title_admin_settings';
   }
 
   /**
    * {@inheritdoc}
    */
-  protected function getEditableConfigNames() {
+  protected function getEditableConfigNames(): array {
     return [
       'exclude_node_title.settings',
     ];
@@ -103,7 +80,7 @@ class AdminSettingsForm extends ConfigFormBase {
   /**
    * {@inheritdoc}
    */
-  public function buildForm(array $form, FormStateInterface $form_state) {
+  public function buildForm(array $form, FormStateInterface $form_state): array {
     $enabled_link = Link::fromTextAndUrl($this->t('Search module'), Url::fromRoute('system.modules_list', [], ['fragment' => 'module-search']))->toString();
     $form['#attached']['library'][] = 'system/drupal.system';
 
@@ -131,7 +108,7 @@ class AdminSettingsForm extends ConfigFormBase {
     $form['content_type'] = [
       '#type' => 'fieldset',
       '#title' => $this->t('Exclude title by content types'),
-      '#description' => $this->t('<strong>All nodes..</strong> excludes the Node title from all of the node displays using the View Mode(s) you select.<br /><strong>User defined nodes..</strong> does not, by default, hide any Node title. However, it provides users with the permission to exclude node title a checkbox on the node edit form that allows them to exclude node titles, from the View Modes selected in this form, on a node-by-node basis.'),
+      '#description' => $this->t('<strong>All nodes.</strong> excludes the Node title from all the node displays using the View Mode(s) you select.<br /><strong>User defined nodes.</strong> does not, by default, hide any Node title. However, it provides users with the permission to exclude node title a checkbox on the node edit form that allows them to exclude node titles, from the View Modes selected in this form, on a node-by-node basis.'),
       '#collapsible' => TRUE,
       '#collapsed' => FALSE,
       '#tree' => TRUE,
@@ -157,18 +134,11 @@ class AdminSettingsForm extends ConfigFormBase {
       }
       $modes += ['nodeform' => $this->t('Node form')];
 
-      switch ($form['content_type'][$node_type]['content_type_value']['#default_value']) {
-        case 'all':
-          $title = $this->t('Exclude title from all nodes in the following view modes:');
-          break;
-
-        case 'user defined':
-          $title = $this->t('Exclude title from user defined nodes in the following view modes:');
-          break;
-
-        default:
-          $title = $this->t('Exclude from:');
-      }
+      $title = match ($form['content_type'][$node_type]['content_type_value']['#default_value']) {
+        'all' => $this->t('Exclude title from all nodes in the following view modes:'),
+        'user defined' => $this->t('Exclude title from user defined nodes in the following view modes:'),
+        default => $this->t('Exclude from:'),
+      };
 
       $form['content_type'][$node_type]['content_type_modes'] = [
         '#type' => 'checkboxes',
@@ -194,7 +164,7 @@ class AdminSettingsForm extends ConfigFormBase {
   /**
    * {@inheritdoc}
    */
-  public function submitForm(array &$form, FormStateInterface $form_state) {
+  public function submitForm(array &$form, FormStateInterface $form_state): void {
     $config = $this->configFactory->getEditable('exclude_node_title.settings');
     $values = $form_state->getValues();
     foreach ($values['content_type'] as $node_type => $value) {
@@ -213,7 +183,7 @@ class AdminSettingsForm extends ConfigFormBase {
 
     parent::submitForm($form, $form_state);
 
-    foreach (array_values(Cache::getBins()) as $cache_backend) {
+    foreach (Cache::getBins() as $cache_backend) {
       $cache_backend->deleteAll();
     }
   }

@@ -2,18 +2,28 @@
 
 namespace Drupal\responsive_favicons\Form;
 
+use Drupal\Core\Archiver\ArchiverManager;
+use Drupal\Core\Cache\CacheBackendInterface;
+use Drupal\Core\Config\Config;
+use Drupal\Core\Config\ConfigFactoryInterface;
+use Drupal\Core\Config\TypedConfigManagerInterface;
+use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\File\Exception\FileException;
 use Drupal\Core\File\Exception\FileWriteException;
+use Drupal\Core\File\FileExists;
+use Drupal\Core\File\FileSystemInterface;
+use Drupal\Core\File\FileUrlGeneratorInterface;
 use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Messenger\MessengerTrait;
 use Drupal\Core\Site\Settings;
-use Drupal\Core\File\FileSystemInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
+use Drupal\Core\Url;
+use Drupal\responsive_favicons\ResponsiveFavicons;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
- * Class ResponsiveFaviconsAdmin.
+ * Responsive Favicons settings form.
  *
  * @package Drupal\responsive_favicons\Form
  */
@@ -23,19 +33,53 @@ class ResponsiveFaviconsAdmin extends ConfigFormBase {
   use StringTranslationTrait;
 
   /**
-   * The file system service.
+   * Constructs a ResponsiveFaviconsAdmin object.
    *
-   * @var \Drupal\Core\File\FileSystemInterface
+   * @param \Drupal\Core\Config\ConfigFactoryInterface $config_factory
+   *   The factory for configuration objects.
+   * @param \Drupal\Core\Config\TypedConfigManagerInterface $typedConfigManager
+   *   The typed config manager.
+   * @param \Drupal\Core\File\FileSystemInterface $fileSystem
+   *   The file system service.
+   * @param \Drupal\Core\File\FileUrlGeneratorInterface $fileUrlGenerator
+   *   The file URL generator service.
+   * @param \Drupal\Core\Archiver\ArchiverManager $archiverManager
+   *   The archiver manager.
+   * @param \Drupal\Core\Cache\CacheBackendInterface $cache
+   *   The cache service.
+   * @param \Drupal\Core\Extension\ModuleHandlerInterface $moduleHandler
+   *   The module handler service.
+   * @param \Drupal\responsive_favicons\ResponsiveFavicons $responsiveFavicons
+   *   The module handler service.
    */
-  protected $fileSystem;
+  public function __construct(
+    ConfigFactoryInterface $config_factory,
+    TypedConfigManagerInterface $typedConfigManager,
+    protected FileSystemInterface $fileSystem,
+    protected FileUrlGeneratorInterface $fileUrlGenerator,
+    protected ArchiverManager $archiverManager,
+    protected CacheBackendInterface $cache,
+    protected ModuleHandlerInterface $moduleHandler,
+    protected ResponsiveFavicons $responsiveFavicons,
+  ) {
+    parent::__construct($config_factory, $typedConfigManager);
+  }
 
   /**
    * {@inheritdoc}
    */
   public static function create(ContainerInterface $container) {
-    $instance = parent::create($container);
-    $instance->fileSystem = $container->get('file_system');
-    return $instance;
+    // @phpstan-ignore-next-line
+    return new static(
+      $container->get('config.factory'),
+      $container->get('config.typed'),
+      $container->get('file_system'),
+      $container->get('file_url_generator'),
+      $container->get('plugin.manager.archiver'),
+      $container->get('cache.default'),
+      $container->get('module_handler'),
+      $container->get('responsive_favicons.manager'),
+    );
   }
 
   /**
@@ -73,10 +117,13 @@ class ResponsiveFaviconsAdmin extends ConfigFormBase {
       '#type' => 'textfield',
       '#title' => $this->t('Path to responsive favicon files'),
       '#description' => $this->t('A local file system path where favicon files will be stored. This directory must exist and be writable by Drupal. An attempt will be made to create this directory if it does not already exist.'),
-      '#field_prefix' => \Drupal::service('file_url_generator')->generateAbsoluteString('public://'),
+      '#field_prefix' => $this->fileUrlGenerator->generateAbsoluteString('public://'),
       '#default_value' => $config->get('path'),
       '#states' => [
         'visible' => [
+          ':input[name="path_type"]' => ['value' => 'upload'],
+        ],
+        'required' => [
           ':input[name="path_type"]' => ['value' => 'upload'],
         ],
       ],
@@ -109,6 +156,29 @@ class ResponsiveFaviconsAdmin extends ConfigFormBase {
           ':input[name="path_type"]' => ['value' => 'upload'],
         ],
       ],
+    ];
+    $form['remove_existing_files'] = [
+      '#type' => 'checkbox',
+      '#title' => $this->t('Remove previously uploaded files'),
+      '#description' => $this->t('If checked, all existing files will be recursively deleted from the upload folder.  Use with care.'),
+      '#default_value' => FALSE,
+      '#states' => [
+        'visible' => [
+          ':input[name="files[upload]"]' => ['filled' => TRUE],
+        ],
+      ],
+    ];
+    $form['cache_refresh_suffix'] = [
+      '#type' => 'checkbox',
+      '#title' => $this->t('Add a cache refresh suffix to icons URLs'),
+      '#description' => $this->t("Allow updating icons without requiring a manual browser cache reset."),
+      '#default_value' => $config->get('cache_refresh_suffix') ?? 0,
+    ];
+    $form['show_missing'] = [
+      '#type' => 'checkbox',
+      '#title' => $this->t('Show tags even if files are missing'),
+      '#description' => $this->t('Allow displaying tags even if the referenced icon files are not available.'),
+      '#default_value' => $config->get('show_missing') ?? 0,
     ];
     $form['remove_default'] = [
       '#type' => 'checkbox',
@@ -145,7 +215,7 @@ class ResponsiveFaviconsAdmin extends ConfigFormBase {
     $tags = array_filter($tags);
     $config->set('tags', $tags);
 
-    // Get the favicons location type.
+    // Get the favicon location type.
     $path_type = $form_state->getValue('path_type');
     $config->set('path_type', $path_type);
 
@@ -155,10 +225,12 @@ class ResponsiveFaviconsAdmin extends ConfigFormBase {
       $config->set('path', $path);
     }
 
-    // Checkbox.
+    // Checkboxes.
+    $config->set('cache_refresh_suffix', $form_state->getValue('cache_refresh_suffix'));
+    $config->set('show_missing', $form_state->getValue('show_missing'));
     $config->set('remove_default', $form_state->getValue('remove_default'));
 
-    // If path type is upload handle uploaded zip file.
+    // If the path type is upload, handle the uploaded zip file.
     if ($path_type === 'upload') {
       $path = rtrim($form_state->getValue('upload_path'));
       $config->set('path', $path);
@@ -169,8 +241,8 @@ class ResponsiveFaviconsAdmin extends ConfigFormBase {
       // @see UpdateManagerInstall->submitForm().
       $local_cache = NULL;
       if (!empty($_FILES['files']['name']['upload'])) {
-        $validators = ['file_validate_extensions' => ['zip']];
-        if (!($finfo = file_save_upload('upload', $validators, NULL, 0, FileSystemInterface::EXISTS_REPLACE))) {
+        $validators = ['FileExtension' => ['extensions' => 'zip']];
+        if (!($finfo = file_save_upload('upload', $validators, NULL, 0, FileExists::Replace))) {
           // Failed to upload the file. file_save_upload() calls
           // \Drupal\Core\Messenger\MessengerInterface::addError() on failure.
           return;
@@ -190,12 +262,19 @@ class ResponsiveFaviconsAdmin extends ConfigFormBase {
         }
 
         $files = $archive->listContents();
+
+        // Display a warning if the zip file is empty.
         if (!$files) {
-          $form_state->setError($field, $this->t('Provided archive contains no files.'));
+          $this->messenger()->addError($this->t('The uploaded archive is empty.'));
           return;
         }
 
         $destination = 'public://' . $path;
+        // Remove existing files if requested.
+        if ($form_state->getValue('remove_existing_files')) {
+          $this->fileSystem->deleteRecursive($destination);
+        }
+        // Recreated directory to extract the new files.
         $this->fileSystem->prepareDirectory($destination, FileSystemInterface::CREATE_DIRECTORY);
 
         // Copy the files to the correct location.
@@ -203,40 +282,37 @@ class ResponsiveFaviconsAdmin extends ConfigFormBase {
         foreach ($files as $file) {
           // Handle exceptions when copy does not happen correctly.
           try {
-            $success = $this->fileSystem->copy($directory . '/' . $file, $destination, FileSystemInterface::EXISTS_REPLACE);
+            $success = $this->fileSystem->copy($directory . '/' . $file, $destination, FileExists::Replace);
           }
           catch (FileException $e) {
             $success = FALSE;
           }
-          $uri = $destination . '/' . $file;
           if ($success) {
+            $uri = $destination . '/' . $file;
             $success_count++;
             // Handle exceptions when file contents are not saved correctly into
             // destination.
             try {
               // Rewrite the paths of the JSON files.
               if (preg_match('/\.json$/', $file)) {
-                $file_contents = file_get_contents($this->fileSystem->realpath($uri));
+                $file_contents = file_get_contents($uri);
                 $find = preg_quote('"\/android-chrome', '/');
-                $replace = '"' . str_replace('/', '\/', _responsive_favicons_normalise_path('/android-chrome'));
-                $file_contents = preg_replace('/' . $find . '/', $replace, $file_contents);
-                $this->fileSystem->saveData($file_contents, $uri, FileSystemInterface::EXISTS_REPLACE);
+                $replace = '"' . str_replace('/', '\/', $this->responsiveFavicons->normalisePath('/android-chrome${1}', $config));
+                $file_contents = preg_replace('/' . $find . '([^"]*)/', $replace, $file_contents);
+                $this->fileSystem->saveData($file_contents, $uri, FileExists::Replace);
               }
               // Rewrite the paths of the XML files.
               elseif (preg_match('/\.xml$/', $file)) {
-                $file_contents = file_get_contents($this->fileSystem->realpath($uri));
-                $find = preg_quote('"/mstile', '/');
-                $replace = '"' . _responsive_favicons_normalise_path('/mstile');
-                $file_contents = preg_replace('/' . $find . '/', $replace, $file_contents);
-                $this->fileSystem->saveData($file_contents, $uri, FileSystemInterface::EXISTS_REPLACE);
+                $file_contents = file_get_contents($uri);
+                $file_contents = $this->replacePath('/mstile', $file_contents, $config);
+                $this->fileSystem->saveData($file_contents, $uri, FileExists::Replace);
               }
               // Rewrite the paths of the WEBMANIFEST files.
               elseif (preg_match('/\.webmanifest$/', $file)) {
-                $file_contents = file_get_contents($this->fileSystem->realpath($uri));
-                $find = preg_quote('"/android-chrome', '/');
-                $replace = '"' . _responsive_favicons_normalise_path('/android-chrome');
-                $file_contents = preg_replace('/' . $find . '/', $replace, $file_contents);
-                $this->fileSystem->saveData($file_contents, $uri, FileSystemInterface::EXISTS_REPLACE);
+                $file_contents = file_get_contents($uri);
+                $file_contents = $this->replacePath('/android-chrome', $file_contents, $config);
+                $file_contents = $this->replacePath('/web-app-manifest', $file_contents, $config);
+                $this->fileSystem->saveData($file_contents, $uri, FileExists::Replace);
               }
             }
             catch (FileWriteException $e) {
@@ -257,6 +333,50 @@ class ResponsiveFaviconsAdmin extends ConfigFormBase {
     // Save the settings.
     $config->save();
     parent::submitForm($form, $form_state);
+
+    // Clear the icons' cache.
+    // Needed until the following domain module issue gets fixed:
+    // https://www.drupal.org/project/domain/issues/3397693
+    $this->cache->delete($this->responsiveFavicons->getCacheId($config));
+
+    // Check if all icons' files are available.
+    $html = implode(PHP_EOL, $tags);
+    $icons = $this->responsiveFavicons->validateTags($html, $config);
+    if (!empty($icons['missing'])) {
+      $this->messenger()->addWarning($this->t('The favicon files are missing for the following tags.<br/><code>@tags</code>', [
+        ':url' => Url::fromRoute('responsive_favicons.admin')->toString(),
+        '@tags' => implode(', ', $icons['missing']),
+      ]));
+    }
+
+    // Display a warning if a manifest link is defined and the pwa module is
+    // active.
+    if ($this->moduleHandler->moduleExists('pwa') && $this->responsiveFavicons->hasLink($icons, 'rel', 'manifest')) {
+      $this->messenger()->addWarning($this->t('The PWA module is active and a conflicting web manifest has been declared in the Favicon tags field. Please remove it.'));
+    }
+  }
+
+  /**
+   * Replace URLs starting with a specific prefix.
+   *
+   * @param string $prefix
+   *   The prefix of the URLs to replace.
+   * @param string $file_contents
+   *   The content to search for replacements.
+   * @param \Drupal\Core\Config\Config $config
+   *   The module configuration.
+   *
+   * @return string
+   *   The result content with the replaced URLs.
+   */
+  private function replacePath(string $prefix, string $file_contents, Config $config): string {
+    return preg_replace_callback(
+      '/"' . preg_quote($prefix, '/') . '([^"]*)/',
+      function ($matches) use ($prefix, $config) {
+        return '"' . $this->responsiveFavicons->normalisePath($prefix . $matches[1], $config);
+      },
+      $file_contents
+    );
   }
 
   /**
@@ -309,7 +429,7 @@ class ResponsiveFaviconsAdmin extends ConfigFormBase {
    * @throws \Exception
    */
   private function archiveExtract($file, $directory) {
-    $archiver = \Drupal::service('plugin.manager.archiver')->getInstance(['filepath' => $file]);
+    $archiver = $this->archiverManager->getInstance(['filepath' => $file]);
     if (!$archiver) {
       throw new \Exception($this->t('Cannot extract %file, not a valid archive.', ['%file' => $file]));
     }

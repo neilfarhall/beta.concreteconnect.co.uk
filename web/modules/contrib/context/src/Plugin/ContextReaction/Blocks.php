@@ -4,50 +4,46 @@ namespace Drupal\context\Plugin\ContextReaction;
 
 use Drupal\block\BlockRepositoryInterface;
 use Drupal\block\Entity\Block;
-use Drupal\Core\Access\AccessResult;
-use Drupal\Core\Plugin\PluginDependencyTrait;
-use Drupal\Core\Session\AccountInterface;
-use Drupal\Core\Url;
-use Drupal\Core\Cache\Cache;
-use Drupal\Core\Form\FormState;
-use Drupal\Core\Render\Element;
-use Drupal\Core\Block\BlockManager;
-use Drupal\context\ContextInterface;
-use Drupal\context\Form\AjaxFormTrait;
-use Drupal\Core\Form\FormStateInterface;
-use Drupal\Core\Cache\CacheableMetadata;
+use Drupal\Component\Plugin\DependentPluginInterface;
 use Drupal\Component\Plugin\Exception\ContextException;
 use Drupal\Component\Plugin\Exception\MissingValueContextException;
-use Drupal\Component\Uuid\UuidInterface;
-use Drupal\Core\Block\BlockPluginInterface;
-use Drupal\Core\Theme\ThemeManagerInterface;
-use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\context\Attribute\ContextReaction;
+use Drupal\context\ContextInterface;
 use Drupal\context\ContextReactionPluginBase;
-use Drupal\Core\Block\TitleBlockPluginInterface;
-use Drupal\Core\Extension\ThemeHandlerInterface;
+use Drupal\context\Form\AjaxFormTrait;
 use Drupal\context\Reaction\Blocks\BlockCollection;
-use Drupal\Core\Plugin\ContextAwarePluginInterface;
+use Drupal\context\SystemRegionListTrait;
+use Drupal\Core\Access\AccessResult;
+use Drupal\Core\Block\BlockManagerInterface;
+use Drupal\Core\Block\BlockPluginInterface;
 use Drupal\Core\Block\MainContentBlockPluginInterface;
-use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
-use Drupal\Core\Plugin\Context\ContextHandlerInterface;
-use Drupal\Core\Plugin\Context\ContextRepositoryInterface;
-use Symfony\Component\DependencyInjection\ContainerInterface;
+use Drupal\Core\Block\TitleBlockPluginInterface;
+use Drupal\Core\Cache\Cache;
+use Drupal\Core\Cache\CacheableMetadata;
+use Drupal\Core\Form\FormState;
+use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Plugin\ContextAwarePluginInterface;
+use Drupal\Core\Plugin\PluginDependencyTrait;
+use Drupal\Core\Render\Element;
 use Drupal\Core\Security\TrustedCallbackInterface;
-use Drupal\Component\Plugin\DependentPluginInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\Core\Url;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Provides a content reaction.
  *
  * It will let you place blocks in the current themes regions.
- *
- * @ContextReaction(
- *   id = "blocks",
- *   label = @Translation("Blocks")
- * )
  */
-class Blocks extends ContextReactionPluginBase implements ContainerFactoryPluginInterface, TrustedCallbackInterface, DependentPluginInterface {
+#[ContextReaction(
+  id: 'blocks',
+  label: new TranslatableMarkup('Blocks'),
+)]
+class Blocks extends ContextReactionPluginBase implements TrustedCallbackInterface, DependentPluginInterface {
 
   use AjaxFormTrait;
+
+  use SystemRegionListTrait;
 
   use PluginDependencyTrait {
     addDependency as addDependencyTrait;
@@ -119,55 +115,35 @@ class Blocks extends ContextReactionPluginBase implements ContainerFactoryPlugin
   /**
    * The block manager.
    *
-   * @var \Drupal\Core\Block\BlockManager
+   * Typed to the interface so decorated block managers, such as the one
+   * Canvas provides, can be injected.
+   *
+   * @var \Drupal\Core\Block\BlockManagerInterface
    */
-  protected $blockManager;
+  protected BlockManagerInterface $blockManager;
+
+  /**
+   * The module handler.
+   *
+   * @var \Drupal\Core\Extension\ModuleHandlerInterface
+   */
+  protected $moduleHandler;
 
   /**
    * {@inheritdoc}
    */
-  public function __construct(
-    array $configuration,
-    $pluginId,
-    $pluginDefinition,
-    UuidInterface $uuid,
-    ThemeManagerInterface $themeManager,
-    ThemeHandlerInterface $themeHandler,
-    ContextRepositoryInterface $contextRepository,
-    ContextHandlerInterface $contextHandler,
-    AccountInterface $account,
-    BlockManager $blockManager,
-    EntityTypeManagerInterface $entityTypeManager
-  ) {
-    parent::__construct($configuration, $pluginId, $pluginDefinition);
-
-    $this->uuid = $uuid;
-    $this->themeManager = $themeManager;
-    $this->themeHandler = $themeHandler;
-    $this->contextRepository = $contextRepository;
-    $this->contextHandler = $contextHandler;
-    $this->account = $account;
-    $this->blockManager = $blockManager;
-    $this->entityTypeManager = $entityTypeManager;
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public static function create(ContainerInterface $container, array $configuration, $pluginId, $pluginDefinition) {
-    return new static(
-      $configuration,
-      $pluginId,
-      $pluginDefinition,
-      $container->get('uuid'),
-      $container->get('theme.manager'),
-      $container->get('theme_handler'),
-      $container->get('context.repository'),
-      $container->get('context.handler'),
-      $container->get('current_user'),
-      $container->get('plugin.manager.block'),
-      $container->get('entity_type.manager')
-    );
+  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition) {
+    $instance = parent::create($container, $configuration, $plugin_id, $plugin_definition);
+    $instance->uuid = $container->get('uuid');
+    $instance->themeManager = $container->get('theme.manager');
+    $instance->themeHandler = $container->get('theme_handler');
+    $instance->contextRepository = $container->get('context.repository');
+    $instance->contextHandler = $container->get('context.handler');
+    $instance->account = $container->get('current_user');
+    $instance->blockManager = $container->get('plugin.manager.block');
+    $instance->entityTypeManager = $container->get('entity_type.manager');
+    $instance->moduleHandler = $container->get('module_handler');
+    return $instance;
   }
 
   /**
@@ -177,8 +153,8 @@ class Blocks extends ContextReactionPluginBase implements ContainerFactoryPlugin
    *   The current build of the page.
    * @param string|null $title
    *   The page title.
-   * @param string|null $main_content
-   *   The main page content.
+   * @param array|null $main_content
+   *   The main page content render array.
    *
    * @return array
    *   Blocks that will be built.
@@ -195,7 +171,7 @@ class Blocks extends ContextReactionPluginBase implements ContainerFactoryPlugin
     // Add each block to the page build.
     foreach ($regions as $region => $blocks) {
 
-      /** @var $blocks BlockPluginInterface[] */
+      /** @var \Drupal\Core\Block\BlockPluginInterface[] $blocks */
       foreach ($blocks as $block_id => $block) {
         $configuration = $block->getConfiguration();
 
@@ -207,7 +183,7 @@ class Blocks extends ContextReactionPluginBase implements ContainerFactoryPlugin
           if (isset($build['content']['system_main'])) {
             unset($build['content']['system_main']);
           }
-          $block->setMainContent($main_content);
+          $block->setMainContent($main_content ?? []);
         }
 
         // Same as Drupal\block\BlockAccessControlHandler::checkAccess().
@@ -254,20 +230,6 @@ class Blocks extends ContextReactionPluginBase implements ContainerFactoryPlugin
         // Create the render array for the block as a whole.
         // @see template_preprocess_block().
         $block_build = [
-          '#theme' => 'block',
-          // Must be defined to avoid array merge error in preRender().
-          '#attributes' => [],
-          '#configuration' => $configuration,
-          '#plugin_id' => $block->getPluginId(),
-          '#base_plugin_id' => $block->getBaseId(),
-          '#derivative_plugin_id' => $block->getDerivativeId(),
-          '#id' => $block->getConfiguration()['custom_id'],
-          '#block_plugin' => $block,
-          // Add a block entity with the configuration of the block plugin so
-          // modules depending on the block property in e.g.
-          // hook_block_view_alter will still work.
-          '#block' => Block::create($this->blocks[$block_id] + ['plugin' => $block->getPluginId()]),
-          '#pre_render' => [[$this, 'preRenderBlock']],
           '#cache' => [
             'keys' => [
               'context_blocks_reaction',
@@ -281,26 +243,34 @@ class Blocks extends ContextReactionPluginBase implements ContainerFactoryPlugin
           ],
         ];
 
-        // Add additional contextual link, for editing block configuration.
-        $block_build['#contextual_links']['context_block'] = [
-          'route_parameters' => [
-            'context' => $configuration['context_id'],
-            'reaction_id' => 'blocks',
-            'block_id' => $block->getConfiguration()['uuid'],
-          ],
-        ];
+        if ($block instanceof MainContentBlockPluginInterface || $block instanceof TitleBlockPluginInterface) {
+          // Immediately build a #pre_render-able block, since this block cannot
+          // be built lazily: it depends on the main content and title of this
+          // request, which have already been set on the plugin above, along
+          // with its runtime contexts.
+          $block_build += static::buildPreRenderableBlock($block);
+        }
+        else {
+          // Assign a #lazy_builder callback, which will generate a #pre_render-
+          // able block lazily (when necessary).
+          $block_build += [
+            '#lazy_builder' => [
+              static::class . '::lazyBuilder', [
+                $block_id,
+                $block->getPluginId(),
+                $block->getConfiguration()['context_id'],
+              ],
+            ],
+          ];
+        }
 
         if (array_key_exists('weight', $configuration)) {
           $block_build['#weight'] = $configuration['weight'];
         }
 
-        // Invoke block_view_alter().
-        // If an alter hook wants to modify the block contents, it can append
-        // another #pre_render hook.
-        \Drupal::moduleHandler()->alter(['block_view', 'block_view_' . $block->getBaseId()], $block_build, $block);
-
-        // Allow altering of cacheability metadata or setting #create_placeholder.
-        \Drupal::moduleHandler()->alter(['block_build', "block_build_" . $block->getBaseId()], $block_build, $block);
+        // Allow altering of cacheability metadata
+        // or setting #create_placeholder.
+        $this->moduleHandler->alter(['block_build', "block_build_" . $block->getBaseId()], $block_build, $block);
 
         $build[$region][$block_placement_key] = $block_build;
 
@@ -316,7 +286,15 @@ class Blocks extends ContextReactionPluginBase implements ContainerFactoryPlugin
           unset($build[$region][$block_placement_key]['#cache']['keys']);
         }
 
-        $cacheability->addCacheableDependency($block);
+        // The block's cacheability is deliberately not promoted to the page.
+        // It already sits on the block's own #cache above, which is where
+        // core's BlockViewBuilder leaves it: when a block renders inline that
+        // metadata bubbles on its own, and when it meets the renderer's
+        // auto_placeholder_conditions the placeholder boundary holds it
+        // instead. Promoting it here puts it back above that boundary, so
+        // every placed block's contexts and max-age reach the page whatever
+        // the renderer decided. See core issue 3081346, the same defect in
+        // Layout Builder.
       }
     }
 
@@ -326,15 +304,108 @@ class Blocks extends ContextReactionPluginBase implements ContainerFactoryPlugin
   }
 
   /**
-   * Renders the content using the provided block plugin.
+   * Lazy builder for a block placed by a blocks reaction.
    *
-   * @param array $build
-   *   The block to be rendered.
+   * The block is looked up through the context entity rather than raw config,
+   * so that it is the same block execute() checked access for, including any
+   * changes made to the loaded entity during this request.
+   *
+   * @param string $uuid
+   *   The UUID of the block within the reaction.
+   * @param string $plugin_id
+   *   The block plugin ID.
+   * @param string $context_id
+   *   The ID of the context whose blocks reaction placed the block.
    *
    * @return array
-   *   The block already rendered.
+   *   A #pre_render-able block render array, or an empty array if the block
+   *   no longer exists or its runtime contexts can no longer be satisfied.
    */
-  public function preRenderBlock(array $build) {
+  public static function lazyBuilder($uuid, $plugin_id, $context_id) {
+    /** @var \Drupal\context\ContextInterface|null $context */
+    $context = \Drupal::entityTypeManager()->getStorage('context')->load($context_id);
+    if (!$context || !$context->hasReaction('blocks')) {
+      return [];
+    }
+
+    $blocks = $context->getReaction('blocks')->getBlocks();
+    if (!$blocks->has($uuid)) {
+      return [];
+    }
+
+    $block = $blocks->get($uuid);
+    if ($block->getPluginId() !== $plugin_id) {
+      return [];
+    }
+
+    // Inject runtime contexts.
+    if ($block instanceof ContextAwarePluginInterface) {
+      try {
+        $contexts = \Drupal::service('context.repository')->getRuntimeContexts($block->getContextMapping());
+        \Drupal::service('context.handler')->applyContextMapping($block, $contexts);
+      }
+      catch (ContextException $e) {
+        // Access was already granted with these contexts in execute(), so this
+        // should not happen. If it does, render nothing rather than a block
+        // missing its contexts, and don't cache that outcome.
+        return ['#cache' => ['max-age' => 0]];
+      }
+    }
+
+    return static::buildPreRenderableBlock($block);
+  }
+
+  /**
+   * Builds a #pre_render-able block render array.
+   *
+   * @param \Drupal\Core\Block\BlockPluginInterface $block
+   *   The block plugin, with its runtime contexts (and, for main content and
+   *   title blocks, the main content and title) already set.
+   *
+   * @return array
+   *   The block render array.
+   */
+  public static function buildPreRenderableBlock(BlockPluginInterface $block) {
+    $plugin_id = $block->getPluginId();
+    $block_configuration = $block->getConfiguration();
+
+    // Create the render array for the block as a whole.
+    // @see template_preprocess_block().
+    $block_build = [
+      '#theme' => 'block',
+      // Must be defined to avoid array merge error in preRender().
+      '#attributes' => [],
+      '#configuration' => $block_configuration,
+      '#plugin_id' => $plugin_id,
+      '#base_plugin_id' => $block->getBaseId(),
+      '#derivative_plugin_id' => $block->getDerivativeId(),
+      '#id' => $block_configuration['custom_id'] ?? '',
+      '#block_plugin' => $block,
+      // Add a block entity with the configuration of the block plugin so
+      // modules depending on the block property in e.g.
+      // hook_block_view_alter will still work.
+      '#block' => Block::create($block_configuration + ['plugin' => $plugin_id]),
+      '#pre_render' => [[static::class, 'preRenderBlock']],
+    ];
+    // Add additional contextual link, for editing block configuration.
+    $block_build['#contextual_links']['context_block'] = [
+      'route_parameters' => [
+        'context' => $block_configuration['context_id'],
+        'reaction_id' => 'blocks',
+        'block_id' => $block_configuration['uuid'],
+      ],
+    ];
+    // Invoke block_view_alter().
+    // If an alter hook wants to modify the block contents, it can append
+    // another #pre_render hook.
+    \Drupal::moduleHandler()->alter(['block_view', 'block_view_' . $block->getBaseId()], $block_build, $block);
+    return $block_build;
+  }
+
+  /**
+   * Renders the content using the provided block plugin.
+   */
+  public static function preRenderBlock(array $build) {
 
     $content = $build['#block_plugin']->build();
 
@@ -551,7 +622,7 @@ class Blocks extends ContextReactionPluginBase implements ContainerFactoryPlugin
       '#title' => $this->t('Include blocks from Block layout'),
       '#description' => $this->t('if checked, all blocks from default Block layout will also be included in page build.'),
       '#weight' => -10,
-      '#default_value' => isset($this->getConfiguration()['include_default_blocks']) ? $this->getConfiguration()['include_default_blocks'] : FALSE,
+      '#default_value' => $this->getConfiguration()['include_default_blocks'] ?? FALSE,
     ];
 
     $form['blocks']['block_add'] = [
@@ -594,6 +665,9 @@ class Blocks extends ContextReactionPluginBase implements ContainerFactoryPlugin
     $blocks = $this->getBlocks()->getAllByRegion($theme);
 
     // Get regions of the selected theme.
+    // @todo Fix the usage of the deprecated class constant and remove
+    //   phpstan-ignore-next-line when support for <11.4 is dropped.
+    // @phpstan-ignore-next-line classConstant.deprecated
     $regions = $this->getSystemRegionList($theme, BlockRepositoryInterface::REGIONS_VISIBLE);
 
     // Add each region.
@@ -703,7 +777,7 @@ class Blocks extends ContextReactionPluginBase implements ContainerFactoryPlugin
             ],
             'weight' => [
               '#type' => 'weight',
-              '#default_value' => isset($configuration['weight']) ? $configuration['weight'] : 0,
+              '#default_value' => $configuration['weight'] ?? 0,
               '#title' => $this->t('Weight for @block block', ['@block' => $block->label()]),
               '#title_display' => 'invisible',
               '#attributes' => [
@@ -773,24 +847,7 @@ class Blocks extends ContextReactionPluginBase implements ContainerFactoryPlugin
    */
   public function includeDefaultBlocks() {
     $config = $this->getConfiguration();
-    return isset($config['include_default_blocks']) ? $config['include_default_blocks'] : FALSE;
-  }
-
-  /**
-   * Wraps system_region_list().
-   *
-   * @param string $theme
-   *   The theme to get a list of regions for.
-   * @param string $show
-   *   What type of regions that should be returned, defaults to all regions.
-   *
-   * @return array
-   *   An array of available regions from a specified theme.
-   *
-   * @todo This could be moved to a service since we use it in a couple of places.
-   */
-  protected function getSystemRegionList($theme, $show = BlockRepositoryInterface::REGIONS_ALL) {
-    return system_region_list($theme, $show);
+    return $config['include_default_blocks'] ?? FALSE;
   }
 
   /**
@@ -808,7 +865,7 @@ class Blocks extends ContextReactionPluginBase implements ContainerFactoryPlugin
    * {@inheritdoc}
    */
   public static function trustedCallbacks() {
-    return ['preRenderBlock'];
+    return ['preRenderBlock', 'lazyBuilder'];
   }
 
 }

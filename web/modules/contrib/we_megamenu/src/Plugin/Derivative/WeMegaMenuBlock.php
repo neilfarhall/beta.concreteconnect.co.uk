@@ -9,6 +9,7 @@ use Drupal\system\Entity\Menu;
  * Provides blocks which belong to Drupal 8 Mega Menu.
  */
 class WeMegaMenuBlock extends DeriverBase {
+
   /**
    * {@inheritdoc}
    */

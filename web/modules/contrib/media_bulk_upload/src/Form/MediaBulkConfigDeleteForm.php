@@ -10,14 +10,15 @@ use Drupal\Core\Url;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
- * Builds the form to delete Media Bulk Config entities.
+ * Builds the confirmation form to delete Media Bulk Config entities.
  */
 class MediaBulkConfigDeleteForm extends EntityConfirmFormBase implements ContainerInjectionInterface {
 
   /**
-   * MediaBulkConfigDeleteForm constructor.
+   * Constructs a new MediaBulkConfigDeleteForm.
    *
    * @param \Drupal\Core\Messenger\MessengerInterface $messenger
+   *   The messenger service.
    */
   public function __construct(MessengerInterface $messenger) {
     $this->messenger = $messenger;
@@ -60,9 +61,8 @@ class MediaBulkConfigDeleteForm extends EntityConfirmFormBase implements Contain
     $this->entity->delete();
 
     $this->messenger->addMessage(
-      $this->t('content @type: deleted @label.',
+      $this->t('Media bulk upload configuration <em>@label</em>has been deleted.',
         [
-          '@type' => $this->entity->bundle(),
           '@label' => $this->entity->label(),
         ]
       )

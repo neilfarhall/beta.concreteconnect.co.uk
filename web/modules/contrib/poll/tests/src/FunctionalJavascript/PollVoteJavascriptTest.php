@@ -3,6 +3,7 @@
 namespace Drupal\Tests\poll\FunctionalJavascript;
 
 use Drupal\Component\Render\FormattableMarkup;
+use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\FunctionalJavascriptTests\WebDriverTestBase;
 use Drupal\poll\PollInterface;
 use Symfony\Component\CssSelector\CssSelectorConverter;
@@ -14,24 +15,26 @@ use Symfony\Component\CssSelector\CssSelectorConverter;
  */
 class PollVoteJavascriptTest extends WebDriverTestBase {
 
+  use StringTranslationTrait;
+
   /**
    * Admin user.
    *
-   * @var \Drupal\user\UserInterface $entity
+   * @var \Drupal\user\UserInterface
    */
   protected $adminUser;
 
   /**
    * Web user.
    *
-   * @var \Drupal\user\UserInterface $entity
+   * @var \Drupal\user\UserInterface
    */
   protected $webUser;
 
   /**
    * The poll object.
    *
-   * @var \Drupal\poll\PollInterface $entity
+   * @var \Drupal\poll\PollInterface
    */
   protected $poll;
 
@@ -54,7 +57,7 @@ class PollVoteJavascriptTest extends WebDriverTestBase {
    *
    * @var array
    */
-  public static $modules = ['poll'];
+  protected static $modules = ['poll'];
 
   /**
    * {@inheritdoc}
@@ -96,20 +99,20 @@ class PollVoteJavascriptTest extends WebDriverTestBase {
 
     $question = $this->randomMachineName();
     $choices = $this->generateChoices($choice_count);
-    list($edit, $index) = $this->pollGenerateEdit($question, $choices);
+    [$edit, $index] = $this->pollGenerateEdit($question, $choices);
 
     $session = $this->getSession();
 
     // Re-submit the form until all choices are filled in.
     if (count($choices) > 0) {
       for ($delta = 0; $delta <= count($choices); $delta++) {
-        $this->submitForm($edit, t('Add another item'));
-        list($edit, $index) = $this->pollGenerateEdit($question, $choices, $index);
+        $this->submitForm($edit, 'Add another item');
+        [$edit, $index] = $this->pollGenerateEdit($question, $choices, $index);
         $session->wait(1000, 'jQuery("[id^=edit-choice-' . $delta . '-choice]").length > 0');
       }
     }
 
-    $this->submitForm($edit, t('Save'));
+    $this->submitForm($edit, 'Save');
 
     // Load the poll.
     $polls = \Drupal::entityTypeManager()
@@ -139,7 +142,7 @@ class PollVoteJavascriptTest extends WebDriverTestBase {
    * @return array
    *   An indexed array containing:
    *   - The generated POST values, suitable for
-   *     Drupal\simpletest\WebTestBase::drupalPostForm().
+   *     \Drupal\Tests\UiHelperTrait::submitForm().
    *   - The number of poll choices contained in 'edit', for potential re-usage
    *     in subsequent invocations of this function.
    */
@@ -165,7 +168,7 @@ class PollVoteJavascriptTest extends WebDriverTestBase {
    * @param int $count
    *   (optional) The number of choices to generate. Defaults to 7.
    *
-   * @return array $choices
+   * @return array
    *   An array of generated choices.
    */
   private function generateChoices($count = 7) {
@@ -189,7 +192,7 @@ class PollVoteJavascriptTest extends WebDriverTestBase {
     $session = $this->getSession();
     $session->wait(1000, 'jQuery(".messages--error").length > 0');
     $page = $session->getPage();
-    $this->assertTrue($page->hasContent('Your vote could not be recorded because you did not select any of the choices.'), 'Vote can not be empty.');
+    $this->assertTrue($page->hasContent('Make a selection before voting.'), 'Vote can not be empty.');
     $this->assertTrue($page->hasButton('Vote'), "'Vote' button appears.");
     $converter = new CssSelectorConverter();
     $xpath = $converter->toXPath('.poll-view-form-' . $this->poll->id());
@@ -214,6 +217,65 @@ class PollVoteJavascriptTest extends WebDriverTestBase {
     $session->wait(1000, 'jQuery(".messages--status").length > 0');
     $this->assertTrue($page->hasContent('Your vote was cancelled.'));
     $this->assertTrue($page->hasButton('Vote'), "Vote button appears.");
+  }
+
+  /**
+   * Tests a poll with auto submit functionality.
+   */
+  public function testPollAutoSubmit() {
+    $poll = $this->poll;
+    $poll->setAutoSubmit(TRUE);
+    $poll->save();
+
+    // Get a poll.
+    $this->drupalGet('poll/' . $poll->id());
+    $session = $this->getSession();
+    $session->wait(1000, 'jQuery(".messages--status").length > 0');
+
+    // Verify 'Vote' button not appears (visually hidden).
+    $this->assertSession()->elementExists('xpath', "//*[@id='edit-vote--" . $poll->id() . "' and contains(@class, 'visually-hidden')]");
+
+    // Click on the first option.
+    $radio = $this->getSession()->getPage()->findField('edit-choice-1');
+    $name = $radio->getAttribute('name');
+    $option = $radio->getAttribute('value');
+    $session->getPage()->selectFieldOption($name, $option, FALSE);
+
+    // Give javascript some time to manipulate the DOM.
+    $this->assertJsCondition('jQuery(".poll-results-title").is(":visible")');
+
+    // Check to see if the vote was recorded.
+    $this->assertTrue($session->getPage()->hasContent('Your vote has been recorded.'), 'Your vote was recorded.');
+  }
+
+  /**
+   * Tests a poll without auto submit functionality.
+   */
+  public function testPollWithoutAutoSubmit() {
+    $poll = $this->poll;
+    $poll->setAutoSubmit(FALSE);
+    $poll->save();
+
+    // Get a poll.
+    $this->drupalGet('poll/' . $poll->id());
+    $session = $this->getSession();
+    $session->wait(1000, 'jQuery(".messages--status").length > 0');
+
+    // Verify 'Vote' button appears.
+    $this->assertTrue($session->getPage()->hasButton('Vote'), "'Vote' button does not appear.");
+
+    // Click on the first option.
+    $radio = $session->getPage()->findField('edit-choice-1');
+    $name = $radio->getAttribute('name');
+    $option = $radio->getAttribute('value');
+    $session->getPage()->selectFieldOption($name, $option, FALSE);
+
+    // Give javascript some time to manipulate the DOM.
+    $session->wait(3000, 'jQuery(".messages--status").length > 0');
+
+    // A poll without autosubmit should not submit when clicking
+    // on a vote choice.
+    $this->assertFalse($session->getPage()->hasContent('Your vote has been recorded.'), 'Your vote was not recorded.');
   }
 
 }

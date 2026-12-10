@@ -118,7 +118,7 @@ context.reaction.blocks.library:
   requirements:
     _entity_access: 'context.update'
 
-# Display a form to deleta a block.
+# Display a form to delete a block.
 context.reaction.blocks.block_delete:
   path: '/admin/structure/context/{context}/reaction/blocks/delete/{block_id}'
   defaults:

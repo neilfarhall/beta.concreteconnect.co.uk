@@ -1,23 +1,50 @@
 <?php
 
-/*
- * Implement hook_install. Just flush caches.
+/**
+ * @file
+ * Install, update, and uninstall functions for the Prelinker module.
+ */
+
+/**
+ * Implements hook_install().
  */
 function prelinker_install() {
   drupal_flush_all_caches();
 }
 
 /**
- * @implements hook_uninstall()
+ * Implements hook_uninstall().
  */
-function prelinker_uninstall()
-{
-    $configs = [
-        'prelinker.settings',
-    ];
-    foreach ($configs as $config) {
-        \Drupal::configFactory()->getEditable(
-            $config
-        )->delete();
+function prelinker_uninstall() {
+  $configs = [
+    'prelinker.settings',
+  ];
+  foreach ($configs as $config) {
+    \Drupal::configFactory()->getEditable(
+      $config
+    )->delete();
+  }
+}
+
+/**
+ * Migrate pages field to request_path visibility condition.
+ */
+function prelinker_update_10001(&$sandbox): void {
+  $entity_type_manager = \Drupal::entityTypeManager();
+  foreach (['preload', 'preconnect'] as $entity_type) {
+    $entities = $entity_type_manager->getStorage($entity_type)->loadMultiple();
+    foreach ($entities as $entity) {
+      $pages = trim($entity->get('pages') ?? '');
+      $visibility = $entity->get('visibility') ?? [];
+      if ($pages !== '' && !isset($visibility['request_path'])) {
+        $visibility['request_path'] = [
+          'id' => 'request_path',
+          'negate' => FALSE,
+          'pages' => $pages,
+        ];
+        $entity->set('visibility', $visibility);
+        $entity->save();
+      }
     }
+  }
 }

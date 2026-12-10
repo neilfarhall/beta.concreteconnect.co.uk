@@ -52,6 +52,19 @@ Options are:
 * `--migrate-debug-pre` - Same as above before the process is run on the row.
   Can be used in `migrate-import`.
 
+Process Plugin:
+
+* Provides a `debug` process plugin that outputs debugging information useful
+  to developers writing custom migration plugins.
+```yaml
+  field_tricky:
+    -
+      plugin: debug
+      source: whatever
+      label: 'Step 1'
+      multiple: true
+      dump: destination
+```
 
 MAINTAINERS
 -----------

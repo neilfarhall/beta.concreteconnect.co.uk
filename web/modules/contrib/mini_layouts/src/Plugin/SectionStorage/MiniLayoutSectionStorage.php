@@ -9,30 +9,31 @@ use Drupal\Core\Entity\EntityTypeBundleInfoInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\Core\Plugin\Context\Context;
-use Drupal\Core\Plugin\Context\ContextDefinition;
 use Drupal\Core\Plugin\Context\EntityContext;
+use Drupal\Core\Plugin\Context\EntityContextDefinition;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Core\Url;
+use Drupal\layout_builder\Attribute\SectionStorage;
 use Drupal\layout_builder\Entity\SampleEntityGeneratorInterface;
 use Drupal\layout_builder\Plugin\SectionStorage\SectionStorageBase;
+use Drupal\mini_layouts\SectionStorage\SupportAwareSectionStorageCompatInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\Routing\RouteCollection;
 
 /**
  * Class MiniLayoutSectionStorage
  *
- * @SectionStorage(
- *   id = "mini_layout",
- *   weight = 20,
- *   context_definitions = {
- *     "display" = @ContextDefinition("entity:mini_layout"),
- *   },
- * )
- *
  * @package Drupal\mini_layouts\Plugin\SectionStorage
  */
-class MiniLayoutSectionStorage extends SectionStorageBase implements ContainerFactoryPluginInterface, ThirdPartySettingsInterface {
+#[SectionStorage(
+  id: 'mini_layout',
+  weight: 20,
+  context_definitions: [
+    'display' => new EntityContextDefinition('entity:mini_layout'),
+  ],
+)]
+class MiniLayoutSectionStorage extends SectionStorageBase implements ContainerFactoryPluginInterface, ThirdPartySettingsInterface, SupportAwareSectionStorageCompatInterface {
 
   /**
    * @var \Drupal\Core\Entity\EntityTypeManagerInterface
@@ -52,7 +53,7 @@ class MiniLayoutSectionStorage extends SectionStorageBase implements ContainerFa
   /**
    * {@inheritdoc}
    */
-  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition) {
+  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition): static {
     return new static(
       $configuration,
       $plugin_id,
@@ -217,12 +218,19 @@ class MiniLayoutSectionStorage extends SectionStorageBase implements ContainerFa
   /**
    * {@inheritdoc}
    */
-  public function getContextsDuringPreview() {
+  public function getContextsDuringPreview(): array {
     $contexts = parent::getContextsDuringPreview();
 
-    foreach ($this->getMiniLayout()->required_context as $machine_name => $info) {
-      if (strpos($info['type'], 'entity:') === 0) {
-        list(,$entity_type_id, $bundle) = explode(':', $info['type'], 3);
+    $mini_layout = $this->getMiniLayout();
+    foreach ($mini_layout->getRequiredContextDefinitions() as $machine_name => $definition) {
+      // Keep values already provided, such as the default view mode.
+      if (isset($contexts[$machine_name]) && $contexts[$machine_name]->hasContextValue()) {
+        continue;
+      }
+
+      $info = $mini_layout->required_context[$machine_name];
+      if ($definition instanceof EntityContextDefinition) {
+        [, $entity_type_id, $bundle] = explode(':', $info['type'], 3) + [2 => NULL];
 
         if (!$bundle) {
           $bundle = $entity_type_id;
@@ -235,16 +243,10 @@ class MiniLayoutSectionStorage extends SectionStorageBase implements ContainerFa
           }
         }
 
-        $sample = $this->sampleEntityGenerator->get($entity_type_id, $bundle);
-        $contexts[$machine_name] = new Context(
-          new ContextDefinition($info['type'], $info['label'], !empty($info['required']), FALSE, '', $sample),
-          $sample
-        );
+        $contexts[$machine_name] = new EntityContext($definition, $this->sampleEntityGenerator->get($entity_type_id, $bundle));
       }
       else {
-        $contexts[$machine_name] = new Context(
-          new ContextDefinition($info['type'], $info['label'], !empty($info['required']), FALSE)
-        );
+        $contexts[$machine_name] = new Context($definition);
       }
     }
 
@@ -331,14 +333,14 @@ class MiniLayoutSectionStorage extends SectionStorageBase implements ContainerFa
    *
    * @ingroup layout_builder_access
    */
-  public function access($operation, AccountInterface $account = NULL, $return_as_object = FALSE) {
+  public function access($operation, ?AccountInterface $account = NULL, $return_as_object = FALSE) {
     return $return_as_object ? AccessResult::allowed() : TRUE;
   }
 
   /**
    * {@inheritdoc}
    */
-  public function setThirdPartySetting($module, $key, $value) {
+  public function setThirdPartySetting($module, $key, $value): static {
     $this->getMiniLayout()->setThirdPartySetting($module, $key, $value);
     return $this;
   }
@@ -346,21 +348,21 @@ class MiniLayoutSectionStorage extends SectionStorageBase implements ContainerFa
   /**
    * {@inheritdoc}
    */
-  public function getThirdPartySetting($module, $key, $default = NULL) {
+  public function getThirdPartySetting($module, $key, $default = NULL): mixed {
     return $this->getMiniLayout()->getThirdPartySetting($module, $key, $default);
   }
 
   /**
    * {@inheritdoc}
    */
-  public function getThirdPartySettings($module) {
+  public function getThirdPartySettings($module): array {
     return $this->getMiniLayout()->getThirdPartySettings($module);
   }
 
   /**
    * {@inheritdoc}
    */
-  public function unsetThirdPartySetting($module, $key) {
+  public function unsetThirdPartySetting($module, $key): mixed {
     $this->getMiniLayout()->unsetThirdPartySetting($module, $key);
     return $this;
   }
@@ -368,7 +370,16 @@ class MiniLayoutSectionStorage extends SectionStorageBase implements ContainerFa
   /**
    * {@inheritdoc}
    */
-  public function getThirdPartyProviders() {
+  public function getThirdPartyProviders(): array {
     return $this->getMiniLayout()->getThirdPartyProviders();
   }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function isSupported(string $entity_type_id, string $bundle, string $view_mode): bool {
+    // Mini layouts are placed as blocks, never stored on an entity display.
+    return FALSE;
+  }
+
 }

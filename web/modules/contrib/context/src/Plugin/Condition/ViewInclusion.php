@@ -24,14 +24,14 @@ class ViewInclusion extends ConditionPluginBase implements ContainerFactoryPlugi
    *
    * @var \Drupal\Core\Entity\EntityTypeManagerInterface
    */
-  private $entityTypeManager;
+  protected $entityTypeManager;
 
   /**
    * The current route match.
    *
    * @var \Drupal\Core\Routing\CurrentRouteMatch
    */
-  private $currentRouteMatch;
+  protected $currentRouteMatch;
 
   /**
    * View constructor.
@@ -147,7 +147,13 @@ class ViewInclusion extends ConditionPluginBase implements ContainerFactoryPlugi
       return TRUE;
     }
 
-    $route = str_replace('.', '-', $this->currentRouteMatch->getRouteName());
+    $routeName = $this->currentRouteMatch->getRouteName();
+    if ($routeName === NULL) {
+      // There is no route to match, for example on a 404 in maintenance mode.
+      return FALSE;
+    }
+
+    $route = str_replace('.', '-', $routeName);
 
     return in_array($route, $this->configuration['view_inclusion'], TRUE);
   }

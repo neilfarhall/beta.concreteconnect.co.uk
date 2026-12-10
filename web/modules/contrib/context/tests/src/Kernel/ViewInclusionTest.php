@@ -5,8 +5,12 @@ namespace Drupal\Tests\context\Kernel;
 use Drupal\Core\Path\CurrentPathStack;
 use Drupal\Core\Routing\CurrentRouteMatch;
 use Drupal\KernelTests\KernelTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\HttpFoundation\Session\Session;
+use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 use Symfony\Component\Routing\Route;
 
 /**
@@ -16,6 +20,8 @@ use Symfony\Component\Routing\Route;
  *
  * @group context
  */
+#[Group('context')]
+#[RunTestsInSeparateProcesses]
 class ViewInclusionTest extends KernelTestBase {
 
   /**
@@ -64,6 +70,7 @@ class ViewInclusionTest extends KernelTestBase {
    */
   public function testViewInclusion() {
     $request = Request::create('');
+    $request->setSession(new Session(new MockArraySessionStorage()));
     $request->attributes->set('_route', 'view-frontpage-page_1');
     $request->attributes->set('_route_object', new Route('/node/'));
     $this->requestStack->push($request);
@@ -75,6 +82,26 @@ class ViewInclusionTest extends KernelTestBase {
 
     $condition->setConfig('view_inclusion', ['view-user_admin_people-page_1' => 'view-user_admin_people-page_1']);
     $this->assertFalse($condition->execute(), 'The path does match');
+  }
+
+  /**
+   * Tests the view inclusion condition when the request has no route.
+   *
+   * This happens, for example, for a 404 in maintenance mode.
+   */
+  public function testViewInclusionWithoutRoute() {
+    $request = Request::create('/does-not-exist');
+    $request->setSession(new Session(new MockArraySessionStorage()));
+    $this->requestStack->push($request);
+
+    /** @var \Drupal\context\Plugin\Condition\ViewInclusion $condition */
+    $condition = $this->pluginManager->createInstance('view_inclusion');
+    $condition->setConfig('view_inclusion', ['view-frontpage-page_1' => 'view-frontpage-page_1']);
+    $this->assertFalse($condition->execute());
+
+    // An unconfigured condition still passes.
+    $condition->setConfig('view_inclusion', []);
+    $this->assertTrue($condition->execute());
   }
 
 }

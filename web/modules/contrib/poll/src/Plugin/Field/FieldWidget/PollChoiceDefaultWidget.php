@@ -2,11 +2,12 @@
 
 namespace Drupal\poll\Plugin\Field\FieldWidget;
 
+use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Field\FieldDefinitionInterface;
 use Drupal\Core\Field\FieldItemListInterface;
 use Drupal\Core\Field\WidgetBase;
 use Drupal\Core\Form\FormStateInterface;
-
+use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Plugin implementation of the 'poll_choice_default' widget.
@@ -28,12 +29,28 @@ class PollChoiceDefaultWidget extends WidgetBase {
   const VOTE_DEFAULT_VALUE = 1;
 
   /**
+   * The entity type manager.
+   *
+   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
+   */
+  protected EntityTypeManagerInterface $entityTypeManager;
+
+  /**
+   * {@inheritdoc}
+   */
+  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition) {
+    $instance = parent::create($container, $configuration, $plugin_id, $plugin_definition);
+    $instance->entityTypeManager = $container->get('entity_type.manager');
+    return $instance;
+  }
+
+  /**
    * {@inheritdoc}
    */
   public function formElement(FieldItemListInterface $items, $delta, array $element, array &$form, FormStateInterface $form_state) {
     $langcode = $this->getCurrentLangcode($form_state, $items);
 
-    /* @var \Drupal\poll\PollChoiceInterface $choice */
+    /** @var \Drupal\poll\PollChoiceInterface $choice */
     $choice = $items[$delta]->entity;
     if ($choice) {
       // If target translation is not yet available, populate it with data from
@@ -46,23 +63,23 @@ class PollChoiceDefaultWidget extends WidgetBase {
       $choice = $choice->getTranslation($langcode);
     }
 
-    $element['target_id'] = array(
+    $element['target_id'] = [
       '#type' => 'value',
       '#value' => $choice ? $choice->id() : NULL,
-    );
-    $element['langcode'] = array(
+    ];
+    $element['langcode'] = [
       '#type' => 'value',
       '#value' => $langcode,
-    );
+    ];
 
-    $element['choice'] = array(
-      '#type' => 'textfield',
-      '#placeholder' => t('Choice'),
+    $element['choice'] = [
+      '#type' => 'textarea',
+      '#rows' => 1,
+      '#placeholder' => $this->t('Choice'),
       '#empty_value' => '',
-      '#maxlength' => 255,
       '#default_value' => $choice ? $choice->choice->value : NULL,
       '#prefix' => '<div class="container-inline">',
-    );
+    ];
     return $element;
   }
 
@@ -97,8 +114,8 @@ class PollChoiceDefaultWidget extends WidgetBase {
    */
   public function massageFormValues(array $values, array $form, FormStateInterface $form_state) {
     foreach ($values as $delta => &$item_values) {
-      $entity_type_manager = \Drupal::entityTypeManager();
-      $storage = $entity_type_manager->getStorage('poll_choice');
+
+      $storage = $this->entityTypeManager->getStorage('poll_choice');
       $langcode = $item_values['langcode'];
 
       // Remove empty values. Removed choices will be deleted automatically.
@@ -110,7 +127,8 @@ class PollChoiceDefaultWidget extends WidgetBase {
       /** @var \Drupal\poll\PollChoiceInterface $choice */
       $choice = !empty($item_values['target_id']) ? $storage->load($item_values['target_id']) : $storage->create(['langcode' => $langcode]);
 
-      // If target translation is not yet available, populate it with data from the original choice.
+      // If target translation is not yet available, populate it with data from
+      // the original choice.
       if ($choice->language()->getId() != $langcode && !$choice->hasTranslation($langcode)) {
         $choice->addTranslation($langcode, $choice->toArray());
       }
@@ -129,6 +147,19 @@ class PollChoiceDefaultWidget extends WidgetBase {
       $item_values['entity'] = $choice;
     }
     return $values;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function form(FieldItemListInterface $items, array &$form, FormStateInterface $form_state, $get_delta = NULL) {
+    $elements = parent::form($items, $form, $form_state, $get_delta);
+
+    // Signal to content_translation that this field should be treated as
+    // multilingual and not be hidden, see
+    // \Drupal\content_translation\ContentTranslationHandler::entityFormSharedElements().
+    $elements['#multilingual'] = TRUE;
+    return $elements;
   }
 
 }

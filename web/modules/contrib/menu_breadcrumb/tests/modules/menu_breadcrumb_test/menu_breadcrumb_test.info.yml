@@ -1,0 +1,10 @@
+name: 'Menu Breadcrumb test'
+type: module
+description: 'Support module for Menu Breadcrumb tests.'
+package: Testing
+core_version_requirement: ^10.5 || ^11 || ^12
+
+# Information added by Drupal.org packaging script on 2026-12-06
+version: '2.1.0'
+project: 'menu_breadcrumb'
+datestamp: 1796541117

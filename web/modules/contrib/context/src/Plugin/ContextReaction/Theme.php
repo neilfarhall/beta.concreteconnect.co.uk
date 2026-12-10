@@ -2,29 +2,27 @@
 
 namespace Drupal\context\Plugin\ContextReaction;
 
+use Drupal\context\Attribute\ContextReaction;
 use Drupal\context\ContextReactionPluginBase;
-use Drupal\Core\Extension\ThemeHandlerInterface;
 use Drupal\Core\Form\FormStateInterface;
-use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
-use Drupal\Core\Theme\ThemeManagerInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Provides a content reaction that will let you change theme.
- *
- * @ContextReaction(
- *   id = "theme",
- *   label = @Translation("Theme")
- * )
  */
-class Theme extends ContextReactionPluginBase implements ContainerFactoryPluginInterface {
+#[ContextReaction(
+  id: 'theme',
+  label: new TranslatableMarkup('Theme'),
+)]
+class Theme extends ContextReactionPluginBase {
 
   /**
-   * The theme manager.
+   * The name of the admin theme.
    *
-   * @var \Drupal\Core\Theme\ThemeManagerInterface
+   * @var \Drupal\Core\Config\ConfigFactoryInterface
    */
-  protected $themeManager;
+  protected $configFactory;
 
   /**
    * The handler of the available themes.
@@ -34,31 +32,21 @@ class Theme extends ContextReactionPluginBase implements ContainerFactoryPluginI
   protected $themeHandler;
 
   /**
-   * {@inheritdoc}
+   * The theme manager.
+   *
+   * @var \Drupal\Core\Theme\ThemeManagerInterface
    */
-  public function __construct(
-    array $configuration,
-    $pluginId,
-    $pluginDefinition,
-    ThemeManagerInterface $themeManager,
-    ThemeHandlerInterface $themeHandler
-  ) {
-    parent::__construct($configuration, $pluginId, $pluginDefinition);
-    $this->themeManager = $themeManager;
-    $this->themeHandler = $themeHandler;
-  }
+  protected $themeManager;
 
   /**
    * {@inheritdoc}
    */
-  public static function create(ContainerInterface $container, array $configuration, $pluginId, $pluginDefinition) {
-    return new static(
-      $configuration,
-      $pluginId,
-      $pluginDefinition,
-      $container->get('theme.manager'),
-      $container->get('theme_handler')
-    );
+  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition) {
+    $instance = parent::create($container, $configuration, $plugin_id, $plugin_definition);
+    $instance->configFactory = $container->get('config.factory');
+    $instance->themeHandler = $container->get('theme_handler');
+    $instance->themeManager = $container->get('theme.manager');
+    return $instance;
   }
 
   /**
@@ -72,7 +60,7 @@ class Theme extends ContextReactionPluginBase implements ContainerFactoryPluginI
    * Executes the plugin.
    */
   public function execute() {
-    // TODO: Implement execute() method.
+    // @todo Implement execute() method.
   }
 
   /**
@@ -82,7 +70,7 @@ class Theme extends ContextReactionPluginBase implements ContainerFactoryPluginI
 
     $themes = $this->themeHandler->listInfo();
     $default_theme = $this->themeHandler->getDefault();
-    $admin_theme = \Drupal::config('system.theme')->get('admin');
+    $admin_theme = $this->configFactory->get('system.theme')->get('admin');
 
     $theme_options = [
       '_default' => $this->t('Default theme (@name)', ['@name' => $this->themeHandler->getName($default_theme)]),
@@ -98,7 +86,7 @@ class Theme extends ContextReactionPluginBase implements ContainerFactoryPluginI
       '#type' => 'radios',
       '#options' => $theme_options,
       '#title' => $this->t('Select theme'),
-      '#default_value' => isset($configuration['theme']) ? $configuration['theme'] : $default_theme,
+      '#default_value' => $configuration['theme'] ?? $default_theme,
     ];
 
     return $form;

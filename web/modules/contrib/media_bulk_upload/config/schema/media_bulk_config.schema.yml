@@ -1,6 +1,6 @@
 media_bulk_upload.media_bulk_config.*:
   type: config_entity
-  label: 'Media Bulk Config config'
+  label: 'Media Bulk Upload configuration'
   mapping:
     id:
       type: string

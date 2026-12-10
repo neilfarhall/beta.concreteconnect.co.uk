@@ -2,6 +2,7 @@
 
 namespace Drupal\context\Plugin\Condition;
 
+use Drupal\Core\Cache\Cache;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\Core\Condition\ConditionPluginBase;
@@ -126,6 +127,16 @@ class RequestDomain extends ConditionPluginBase implements ContainerFactoryPlugi
     }
 
     return FALSE;
+  }
+
+  /**
+   * {@inheritdoc}
+   *
+   * The result depends on the request host. url.site also covers the scheme
+   * and base path, which is broader than needed but low-cardinality.
+   */
+  public function getCacheContexts() {
+    return Cache::mergeContexts(parent::getCacheContexts(), ['url.site']);
   }
 
 }

@@ -1,6 +1,6 @@
 langcode: en
 status: true
-dependencies: {  }
+dependencies: {}
 name: another_context
 label: another-context
 group: null
@@ -12,4 +12,4 @@ conditions:
     id: request_path_exclusion
     negate: true
     pages: '/user/*'
-    context_mapping: {  }
+    context_mapping: {}

@@ -18,8 +18,7 @@ class SimpleExifToolFacade implements ExifInterface {
    *
    * @var ExifPHPExtension|null
    */
-
-  static private $instance = NULL;
+  private static $instance = NULL;
 
   /**
    * We are implementing a singleton pattern.

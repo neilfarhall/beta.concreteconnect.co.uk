@@ -11,7 +11,7 @@ mkdir -p "$runtime_dir"
 run_once() {
   # Exit 75 is reserved for an overlapping worker; do not report it as success.
   local result=0
-  flock -n -E 75 "$runtime_dir/lock" php "$project_root/vendor/bin/drush" \
+  flock -n -E 75 "$runtime_dir/lock" php "$project_root/vendor/drush/drush/drush.php" \
     --root="$project_root/web" --uri="$site_uri" scheduler:cron --nomsg --nolog || result=$?
   if [[ $result -eq 0 ]]; then
     date -u --iso-8601=seconds > "$runtime_dir/last-success.txt" || result=$?
@@ -23,7 +23,7 @@ if [[ $mode == --once ]]; then
   exit $?
 fi
 # DDEV may start the worker before the database is ready.
-until php "$project_root/vendor/bin/drush" --root="$project_root/web" --uri="$site_uri" \
+until php "$project_root/vendor/drush/drush/drush.php" --root="$project_root/web" --uri="$site_uri" \
   php:script "$project_root/scripts/configure-scheduler.php"; do
   echo "Waiting to configure the CLI scheduler; retrying in five seconds." >&2
   sleep 5

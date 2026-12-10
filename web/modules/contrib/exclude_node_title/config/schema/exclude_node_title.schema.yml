@@ -2,12 +2,6 @@ exclude_node_title.settings:
   type: config_object
   label: 'Exclude Node Title settings'
   mapping:
-    nid_list:
-      type: sequence
-      label: 'Nodes with excluded titles'
-      sequence:
-        type: integer
-        label: 'Node ID'
     translation_sync:
       type: boolean
       label: 'Translation sync (deprecated)'
@@ -21,7 +15,7 @@ exclude_node_title.settings:
       type: sequence
       label: 'Exclude type'
       sequence:
-        type: string
+        type: machine_name
         label: 'Machine name of type to be excluded'
     content_type_modes:
       type: sequence
@@ -30,5 +24,11 @@ exclude_node_title.settings:
         type: sequence
         label: 'Node type'
         sequence:
-          type: string
+          type: machine_name
           label: 'View mode name'
+    nid_list:
+      type: sequence
+      label: 'Node IDs to exclude'
+      sequence:
+        type: integer
+        label: 'Node ID'

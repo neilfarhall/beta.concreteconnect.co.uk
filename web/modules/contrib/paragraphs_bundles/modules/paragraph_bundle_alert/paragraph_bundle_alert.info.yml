@@ -8,7 +8,7 @@ dependencies:
   - drupal:options
   - paragraphs_bundles:paragraphs_bundles
 
-# Information added by Drupal.org packaging script on 2026-03-30
-version: '1.0.17'
+# Information added by Drupal.org packaging script on 2026-06-06
+version: '1.0.18'
 project: 'paragraphs_bundles'
-datestamp: 1774882937
+datestamp: 1780721773

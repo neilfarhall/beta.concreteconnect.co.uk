@@ -14,5 +14,9 @@
     "issues": "https://www.drupal.org/project/issues/we_megamenu"
   },
   "license": "GPL-2.0-or-later",
-  "minimum-stability": "dev"
+  "minimum-stability": "dev",
+  "require-dev": {
+    "drupal/upgrade_status": "^4.3",
+    "drush/drush": "^13.7"
+  }
 }

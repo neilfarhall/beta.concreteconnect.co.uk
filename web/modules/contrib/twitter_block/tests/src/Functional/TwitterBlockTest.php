@@ -22,7 +22,7 @@ class TwitterBlockTest extends BrowserTestBase {
    *
    * @var array
    */
-  public static $modules = ['system_test', 'block', 'twitter_block'];
+  protected static $modules = ['system_test', 'block', 'twitter_block'];
 
   /**
    * {@inheritdoc}
@@ -41,7 +41,7 @@ class TwitterBlockTest extends BrowserTestBase {
   /**
    * Test that the twitter block can be placed and works.
    */
-  public function testTwitterBlock() {
+  public function testTwitterBlock(): void {
     // Test availability of the twitter block in the admin "Place blocks" list.
     \Drupal::service('theme_installer')->install(['olivero', 'claro', 'stark']);
     $theme_settings = $this->config('system.theme');

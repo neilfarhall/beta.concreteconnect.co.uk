@@ -72,6 +72,13 @@ class ContextManager {
   protected $activeContexts = [];
 
   /**
+   * Whether context conditions are being evaluated right now.
+   *
+   * @var bool
+   */
+  protected bool $evaluating = FALSE;
+
+  /**
    * The entity form builder.
    *
    * @var \Drupal\Core\Entity\EntityFormBuilderInterface
@@ -85,7 +92,8 @@ class ContextManager {
    */
   protected $themeManager;
 
-  /** The route match service.
+  /**
+   * The route match service.
    *
    * @var \Drupal\Core\Routing\RouteMatchInterface
    */
@@ -104,6 +112,8 @@ class ContextManager {
    *   The Drupal EntityFormBuilder service.
    * @param \Drupal\Core\Theme\ThemeManagerInterface $themeManager
    *   The Drupal theme manager service.
+   * @param \Drupal\Core\Routing\RouteMatchInterface $currentRouteMatch
+   *   The route match service.
    */
   public function __construct(
     EntityTypeManagerInterface $entityTypeManager,
@@ -111,7 +121,7 @@ class ContextManager {
     ContextHandlerInterface $contextHandler,
     EntityFormBuilderInterface $entityFormBuilder,
     ThemeManagerInterface $themeManager,
-    CurrentRouteMatch $currentRouteMatch
+    CurrentRouteMatch $currentRouteMatch,
   ) {
     $this->entityTypeManager = $entityTypeManager;
     $this->contextRepository = $contextRepository;
@@ -141,17 +151,22 @@ class ContextManager {
   }
 
   /**
-   * Get a single context by id.
+   * Get a single context by id, or every context matching a wildcard.
    *
    * @param string $id
-   *   The context id.
+   *   The context id. May contain "*" wildcards.
    *
-   * @return array|\Drupal\context\ContextInterface
-   *   The context object if found, NULL otherwise.
+   * @return \Drupal\context\ContextInterface|\Drupal\context\ContextInterface[]|null
+   *   For a wildcard id, an array of matching contexts keyed by name, which
+   *   may be empty. The context of the current route is left out. Otherwise,
+   *   the context object if found, NULL if not.
    */
   public function getContext($id) {
     $contexts = $this->getContexts();
-    $currentContext = $this->currentRouteMatch->getParameter('context') ? $this->currentRouteMatch->getParameter('context')->id() : '';
+    // Other modules may use a "context" route parameter that is not a context
+    // entity, such as Field Group's field group forms.
+    $routeContext = $this->currentRouteMatch->getParameter('context');
+    $currentContext = $routeContext instanceof ContextInterface ? $routeContext->id() : '';
     $ids = [];
     if ($id) {
       if (strpos($id, '*') !== FALSE) {
@@ -172,7 +187,7 @@ class ContextManager {
         }
       }
     }
-
+    return NULL;
   }
 
   /**
@@ -244,18 +259,145 @@ class ContextManager {
   }
 
   /**
-   * Evaluate all context conditions.
+   * Makes contexts active, whatever their conditions.
+   *
+   * Use this when custom code, rather than a condition, decides that a context
+   * applies to the current request. It changes the active contexts for the
+   * rest of the request only. Disabled contexts and names that don't match a
+   * context are ignored. The active contexts stay sorted by weight.
+   *
+   * Each reaction is applied once, at its own point in the request, so call
+   * this before the first one you want to affect. The Theme reaction is
+   * applied when the theme is negotiated, which can happen before a controller
+   * runs. The Menu reaction is applied when the active trail is first needed,
+   * and the other reactions while the page is rendered. To affect them all,
+   * call this from a \Symfony\Component\HttpKernel\KernelEvents::REQUEST
+   * subscriber that runs after routing (priority below 32).
+   *
+   * Context doesn't know why the contexts were set, so it adds no cacheability
+   * for that decision. Add the cache contexts it depends on to the render
+   * arrays your code returns, or, for anonymous pages served from the internal
+   * Page Cache, trigger the page_cache_kill_switch service.
+   *
+   * The "Context (any)" and "Context (all)" conditions evaluate the contexts
+   * they reference by their own conditions, so they don't see this change.
+   *
+   * @param string[] $context_names
+   *   The names of the contexts to make active.
+   *
+   * @throws \LogicException
+   *   When called while the context conditions are being evaluated.
    */
-  public function evaluateContexts() {
+  public function setActiveContexts(array $context_names): void {
+    $this->assertNotEvaluating(__FUNCTION__);
+    // Evaluate first, so the conditions are evaluated once, as usual, and
+    // don't run again after the contexts set here.
+    $this->getActiveContexts();
 
-    /** @var \Drupal\context\ContextInterface $context */
-    foreach ($this->getContexts() as $context) {
-      if ($this->evaluateContextConditions($context) && !$context->disabled()) {
-        $this->activeContexts[] = $context;
+    $contexts = $this->getContexts();
+    $changed = FALSE;
+    foreach ($context_names as $name) {
+      $name = (string) $name;
+      if (isset($contexts[$name]) && !isset($this->activeContexts[$name]) && !$contexts[$name]->disabled()) {
+        $this->activeContexts[$name] = $contexts[$name];
+        $changed = TRUE;
       }
     }
 
-    $this->contextConditionsEvaluated = TRUE;
+    if ($changed) {
+      uasort($this->activeContexts, [$this, 'sortContextsByWeight']);
+    }
+  }
+
+  /**
+   * Makes contexts inactive, whatever their conditions.
+   *
+   * It changes the active contexts for the rest of the request only. Names of
+   * contexts that aren't active are ignored. See setActiveContexts() for when
+   * to call this and how it affects caching.
+   *
+   * @param string[] $context_names
+   *   The names of the contexts to make inactive.
+   *
+   * @throws \LogicException
+   *   When called while the context conditions are being evaluated.
+   */
+  public function unsetActiveContexts(array $context_names): void {
+    $this->assertNotEvaluating(__FUNCTION__);
+    // Evaluate first, so a later evaluation can't make the contexts active
+    // again.
+    $this->getActiveContexts();
+
+    foreach ($context_names as $name) {
+      unset($this->activeContexts[(string) $name]);
+    }
+  }
+
+  /**
+   * Checks whether a context is active.
+   *
+   * @param string $name
+   *   The name of the context.
+   *
+   * @return bool
+   *   TRUE if the context is active, FALSE otherwise.
+   *
+   * @throws \LogicException
+   *   When called while the context conditions are being evaluated.
+   */
+  public function isActiveContext(string $name): bool {
+    $this->assertNotEvaluating(__FUNCTION__);
+    return isset($this->getActiveContexts()[$name]);
+  }
+
+  /**
+   * Throws an exception if the context conditions are being evaluated.
+   *
+   * The active contexts aren't known yet during evaluation. Asking for them
+   * would start the evaluation again, without end.
+   *
+   * @param string $method
+   *   The name of the method that was called.
+   *
+   * @throws \LogicException
+   */
+  private function assertNotEvaluating(string $method): void {
+    if ($this->evaluating) {
+      throw new \LogicException(sprintf('%s::%s() cannot be called while the context conditions are being evaluated.', static::class, $method));
+    }
+  }
+
+  /**
+   * Evaluate all context conditions.
+   */
+  public function evaluateContexts() {
+    $this->evaluating = TRUE;
+    try {
+      /** @var \Drupal\context\ContextInterface $context */
+      foreach ($this->getContexts() as $context) {
+        if (!$context->disabled() && empty($this->activeContexts[$context->id()]) && $this->evaluateContextConditions($context)) {
+          $this->activeContexts[$context->id()] = $context;
+        }
+      }
+      $this->contextConditionsEvaluated = TRUE;
+    }
+    finally {
+      $this->evaluating = FALSE;
+    }
+  }
+
+  /**
+   * Checks whether context conditions are being evaluated right now.
+   *
+   * Services that conditions can call, such as the menu active trail, use
+   * this to avoid asking for the active contexts while they are still being
+   * worked out, which would evaluate the conditions again without end.
+   *
+   * @return bool
+   *   TRUE while evaluateContexts() is running.
+   */
+  public function isEvaluating(): bool {
+    return $this->evaluating;
   }
 
   /**

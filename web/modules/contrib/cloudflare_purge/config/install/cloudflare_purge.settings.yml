@@ -1,0 +1,68 @@
+# Default configuration for Cloudflare Purge module.
+
+# Authentication method: 'bearer' (recommended) or 'legacy'.
+auth_method: bearer
+
+# Credential storage: 'key' (recommended) or 'plain'.
+storage_method: plain
+
+# Plain text credentials (empty by default).
+zone_id: ''
+email: ''
+authorization: ''
+bearer_token: ''
+
+# Key module references (empty by default).
+zone_id_key: ''
+email_key: ''
+authorization_key: ''
+bearer_token_key: ''
+
+# Auto-purge settings.
+auto_purge_enabled: false
+auto_purge_entity_types:
+  - node
+  - taxonomy_term
+  - media
+auto_purge_use_queue: false
+
+# Purge the entire Cloudflare zone whenever all Drupal caches are flushed
+# (drupal_flush_all_caches(), e.g. `drush cr` or the "Clear all caches" button).
+# Off by default: a full flush is frequent, and each one triggers a full-zone
+# purge, which is heavy and rate-limited.
+purge_everything_on_flush: false
+
+# Discard queued purge items older than queue_max_age seconds.
+# Useful when the queue is rate-limited and items would expire at the edge
+# (via your Cloudflare cache TTL) before the queue can drain.
+queue_max_age_enabled: false
+queue_max_age: 900
+
+# Cache tags are merged into a deduplicated pending set (see
+# cloudflare_purge_pending_tags) rather than queued immediately, so repeated
+# invalidations of the same tag collapse into one. hook_cron() drains all
+# pending tags every run, oldest first, into queue items batched at
+# CloudflarePurgeApi::MAX_BATCH_SIZE.
+
+tag_prefix: ''
+
+# Cache-Tag header sizing. The header is capped at auto_purge_header_max_bytes
+# so it cannot exceed the ~8 KB limit enforced by web servers/CDNs and trigger
+# a 5xx on tag-rich pages. By default only purgeable (entity-type) tags are
+# emitted; enable hashing to shrink very large headers further. Hashing is
+# applied identically to the header and the purge call so tag purges still
+# match at Cloudflare.
+auto_purge_filter_header_tags: true
+auto_purge_hash_tags: false
+auto_purge_hash_length: 16
+auto_purge_header_max_bytes: 7168
+
+# Rate limiting.
+rate_limit_enabled: false
+rate_limit_per_minute: 60
+
+# Logging.
+logging_enabled: false
+
+# Number of recent purge history entries to show on the history page.
+history_limit: 100

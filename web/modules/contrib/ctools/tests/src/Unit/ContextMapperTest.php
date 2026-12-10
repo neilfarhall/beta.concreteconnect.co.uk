@@ -2,6 +2,7 @@
 
 namespace Drupal\Tests\ctools\Unit;
 
+use PHPUnit\Framework\Attributes\Group;
 use Prophecy\PhpUnit\ProphecyTrait;
 use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\Core\Entity\EntityRepositoryInterface;
@@ -20,9 +21,11 @@ use Drupal\Tests\UnitTestCase;
  *
  * @group CTools
  */
+#[Group('CTools')]
 class ContextMapperTest extends UnitTestCase {
 
   use ProphecyTrait;
+
   /**
    * The typed data manager.
    *
@@ -31,11 +34,15 @@ class ContextMapperTest extends UnitTestCase {
   protected $typedDataManager;
 
   /**
+   * The entity repository.
+   *
    * @var \Drupal\Core\Entity\EntityRepositoryInterface|\Prophecy\Prophecy\ProphecyInterface
    */
   protected $entityRepository;
 
   /**
+   * The static context.
+   *
    * @var \Drupal\page_manager\ContextMapper
    */
   protected $staticContext;

@@ -1,0 +1,13 @@
+context_menu_test.parent:
+  title: 'Parent'
+  route_name: '<nolink>'
+  menu_name: main
+context_menu_test.child:
+  title: 'Child'
+  route_name: '<nolink>'
+  menu_name: main
+  parent: context_menu_test.parent
+context_menu_test.footer:
+  title: 'Footer item'
+  route_name: '<nolink>'
+  menu_name: footer

@@ -10,6 +10,9 @@ reaction.plugin:
       label: 'Negate'
     uuid:
       type: uuid
+    saved:
+      type: boolean
+      label: 'Saved'
     reaction_mapping:
       type: sequence
       label: 'Reaction assignments'
@@ -50,6 +53,11 @@ reaction.plugin:
             label: 'Block Context'
             sequence:
               type: string
+          third_party_settings:
+            type: sequence
+            label: 'Third party settings'
+            sequence:
+              type: block.block.*.third_party.[%key]
 
 condition.plugin:
   type: mapping

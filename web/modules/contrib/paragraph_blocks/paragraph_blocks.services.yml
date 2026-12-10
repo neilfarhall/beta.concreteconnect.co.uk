@@ -8,3 +8,11 @@ services:
   paragraph_blocks.entity_presave_helper:
     class: Drupal\paragraph_blocks\ParagraphBlocksEntityPresaveHelper
     arguments: [ '@tempstore.private', '@logger.factory' ]
+
+  Drupal\paragraph_blocks\Hook\ParagraphBlocksHooks:
+    class: Drupal\paragraph_blocks\Hook\ParagraphBlocksHooks
+    autowire: true
+
+  Drupal\paragraph_blocks\Hook\ParagraphBlocksTokensHooks:
+    class: Drupal\paragraph_blocks\Hook\ParagraphBlocksTokensHooks
+    autowire: true

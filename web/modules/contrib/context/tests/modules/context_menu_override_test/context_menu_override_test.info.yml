@@ -1,0 +1,12 @@
+name: 'Context menu override test'
+type: module
+description: 'Replaces menu.active_trail after Context does, as another module might.'
+package: Testing
+core_version_requirement: ^10.3 || ^11 || ^12
+dependencies:
+  - context:context
+
+# Information added by Drupal.org packaging script on 2026-11-27
+version: '5.0.0-rc4'
+project: 'context'
+datestamp: 1795795948

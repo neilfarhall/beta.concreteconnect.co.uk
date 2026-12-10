@@ -2,6 +2,7 @@
 
 namespace Drupal\mini_layouts\Entity;
 
+use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Entity\EntityListBuilder;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
@@ -19,7 +20,7 @@ class MiniLayoutListBuilder extends EntityListBuilder {
   /**
    * {@inheritdoc}
    */
-  public function getOperations(EntityInterface $entity) {
+  public function getOperations(EntityInterface $entity, ?CacheableMetadata $cacheability = NULL): array {
     $operations = [
       'layout' => [
         'title' => new TranslatableMarkup('Manage Layout'),
@@ -29,7 +30,7 @@ class MiniLayoutListBuilder extends EntityListBuilder {
           [ 'mini_layout' => $entity->id() ]
         ),
       ],
-    ] + parent::getOperations($entity);
+    ] + parent::getOperations($entity, $cacheability);
 
     return $operations;
   }
@@ -37,7 +38,7 @@ class MiniLayoutListBuilder extends EntityListBuilder {
   /**
    * {@inheritdoc}
    */
-  public function buildHeader() {
+  public function buildHeader(): array {
     $header = [
       $this->t('Admin Label'),
       $this->t('Category'),
@@ -47,9 +48,9 @@ class MiniLayoutListBuilder extends EntityListBuilder {
   }
 
   /**
-   * {@inheritdoc{
+   * {@inheritdoc}
    */
-  public function buildRow(EntityInterface $entity) {
+  public function buildRow(EntityInterface $entity): array {
     $row = [];
     $row['label'] = $entity->label();
     $row['category'] = $entity->category;

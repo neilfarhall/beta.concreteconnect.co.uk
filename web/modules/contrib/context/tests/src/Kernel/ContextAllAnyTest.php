@@ -6,9 +6,13 @@ use Drupal\Core\Path\CurrentPathStack;
 use Drupal\Core\Routing\CurrentRouteMatch;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\system\Tests\Routing\MockAliasManager;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Symfony\Component\HttpFoundation\ParameterBag;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\HttpFoundation\Session\Session;
+use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 use Symfony\Component\Routing\Route;
 
 /**
@@ -18,6 +22,8 @@ use Symfony\Component\Routing\Route;
  *
  * @group context
  */
+#[Group('context')]
+#[RunTestsInSeparateProcesses]
 class ContextAllAnyTest extends KernelTestBase {
 
   /**
@@ -83,9 +89,10 @@ class ContextAllAnyTest extends KernelTestBase {
   /**
    * Tests the context all condition against a path/route.
    */
-  public function testContextAll() {
+  public function testContextAll(): void {
 
     $request = Request::create('/node/22');
+    $request->setSession(new Session(new MockArraySessionStorage()));
     $this->requestStack->push($request);
     /** @var \Drupal\context\Plugin\Condition\RequestDomain $condition */
     $condition = $this->pluginManager->createInstance('context_all');
@@ -118,6 +125,7 @@ class ContextAllAnyTest extends KernelTestBase {
     // Test that condition is false on specific route for one context and true
     // for the other.
     $request = Request::create('/user/2');
+    $request->setSession(new Session(new MockArraySessionStorage()));
     $request->attributes->set('_route', 'entity.user.canonical');
     $request->request->set('user', 2);
     $request->attributes->set('_raw_variables', new ParameterBag(['user' => 2]));
@@ -158,8 +166,9 @@ class ContextAllAnyTest extends KernelTestBase {
   /**
    * Tests the context any condition against a path/route.
    */
-  public function testContextAny() {
+  public function testContextAny(): void {
     $request = Request::create('/node/2');
+    $request->setSession(new Session(new MockArraySessionStorage()));
     $this->requestStack->push($request);
     /** @var \Drupal\context\Plugin\Condition\RequestDomain $condition */
     $condition = $this->pluginManager->createInstance('context');
@@ -192,6 +201,7 @@ class ContextAllAnyTest extends KernelTestBase {
     // Test that condition is false on specific route for one context and true
     // for the other.
     $request = Request::create('/user/3');
+    $request->setSession(new Session(new MockArraySessionStorage()));
     $request->attributes->set('_route', 'entity.user.canonical');
     $request->request->set('user', 3);
     $request->attributes->set('_raw_variables', new ParameterBag(['user' => 3]));
@@ -220,6 +230,77 @@ class ContextAllAnyTest extends KernelTestBase {
     $condition->setConfig('values', "another_context\r\n~test");
     $this->assertFalse($condition->evaluate(), 'Any context is not active');
 
+  }
+
+  /**
+   * Tests negated wildcards for both the context all and any conditions.
+   */
+  public function testNegatedWildcard(): void {
+    foreach (['context_all', 'context'] as $plugin_id) {
+      $request = Request::create('/node/2');
+      $request->setSession(new Session(new MockArraySessionStorage()));
+      $this->requestStack->push($request);
+      $this->aliasManager->addAlias('/node/2', '/node/2');
+
+      /** @var \Drupal\Core\Condition\ConditionInterface $condition */
+      $condition = $this->pluginManager->createInstance($plugin_id);
+
+      // "another_context" is active here, so negating it must fail.
+      $condition->setConfig('values', "~ano*\r\ntest");
+      $this->assertFalse($condition->evaluate(), "$plugin_id: negated wildcard matching an active context fails.");
+
+      // A negated wildcard that matches nothing is ignored.
+      $condition->setConfig('values', "~does_not_exist*\r\ntest");
+      $this->assertTrue($condition->evaluate(), "$plugin_id: negated wildcard matching nothing is ignored.");
+
+      // On a user page "another_context" is inactive, so the negation passes.
+      $request = Request::create('/user/3');
+      $request->setSession(new Session(new MockArraySessionStorage()));
+      $request->attributes->set('_route', 'entity.user.canonical');
+      $request->attributes->set('_raw_variables', new ParameterBag(['user' => 3]));
+      $request->attributes->set('_route_object', new Route('/user/{user}'));
+      $this->requestStack->push($request);
+      $this->aliasManager->addAlias('/user/3', '/user/3');
+
+      $condition->setConfig('values', "~ano*\r\ntest");
+      $this->assertTrue($condition->evaluate(), "$plugin_id: negated wildcard matching an inactive context passes.");
+    }
+  }
+
+  /**
+   * Tests cache contexts for both the context all and any conditions.
+   *
+   * Both referenced test contexts use conditions that vary by "url.path".
+   */
+  public function testCacheContexts(): void {
+    foreach (['context_all', 'context'] as $plugin_id) {
+      /** @var \Drupal\Core\Condition\ConditionInterface $condition */
+      $condition = $this->pluginManager->createInstance($plugin_id);
+
+      // Existing contexts contribute their conditions' cache contexts.
+      $condition->setConfig('values', 'test');
+      $this->assertContains('url.path', $condition->getCacheContexts(), "$plugin_id: existing context.");
+
+      $condition->setConfig('values', '~another_context');
+      $this->assertContains('url.path', $condition->getCacheContexts(), "$plugin_id: negated context.");
+
+      // Wildcards contribute the cache contexts of every match.
+      $condition->setConfig('values', 'te*');
+      $this->assertContains('url.path', $condition->getCacheContexts(), "$plugin_id: wildcard.");
+
+      $condition->setConfig('values', '~ano*');
+      $this->assertContains('url.path', $condition->getCacheContexts(), "$plugin_id: negated wildcard.");
+
+      // Missing contexts and wildcards with no match are skipped.
+      $condition->setConfig('values', 'does_not_exist');
+      $this->assertSame([], $condition->getCacheContexts(), "$plugin_id: missing context.");
+
+      $condition->setConfig('values', "~does_not_exist\r\nnone*");
+      $this->assertSame([], $condition->getCacheContexts(), "$plugin_id: missing negated context and unmatched wildcard.");
+
+      $condition->setConfig('values', "does_not_exist\r\ntest");
+      $this->assertContains('url.path', $condition->getCacheContexts(), "$plugin_id: missing context alongside an existing one.");
+    }
   }
 
 }

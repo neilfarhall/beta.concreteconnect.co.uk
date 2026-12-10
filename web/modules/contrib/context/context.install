@@ -81,26 +81,26 @@ function context_update_8003() {
 function context_update_8004() {
   $blocks = Block::loadMultiple();
   foreach ($blocks as $block) {
-    $block_visiblity_settings = $block->getVisibility();
+    $block_visibility_settings = $block->getVisibility();
 
-    if (empty($block_visiblity_settings)) {
+    if (empty($block_visibility_settings)) {
       continue;
     }
 
-    if (isset($block_visiblity_settings['context_all']) && empty($block_visiblity_settings['context_all']['values'])) {
+    if (isset($block_visibility_settings['context_all']) && empty($block_visibility_settings['context_all']['values'])) {
       $block->setVisibilityConfig('context_all', []);
     }
-    if (isset($block_visiblity_settings['context']) && empty($block_visiblity_settings['context']['values'])) {
+    if (isset($block_visibility_settings['context']) && empty($block_visibility_settings['context']['values'])) {
       $block->setVisibilityConfig('context', []);
     }
-    if (isset($block_visiblity_settings['view_inclusion']) && empty($block_visiblity_settings['view_inclusion']['view_inclusion'])) {
+    if (isset($block_visibility_settings['view_inclusion']) && empty($block_visibility_settings['view_inclusion']['view_inclusion'])) {
       $block->setVisibilityConfig('view_inclusion', []);
     }
-    if (isset($block_visiblity_settings['request_path_exclusion']) && empty($block_visiblity_settings['request_path_exclusion']['pages'])) {
+    if (isset($block_visibility_settings['request_path_exclusion']) && empty($block_visibility_settings['request_path_exclusion']['pages'])) {
       $block->setVisibilityConfig('request_path_exclusion', []);
     }
-    if (isset($block_visiblity_settings['user_status'])) {
-      $user_status_config = $block_visiblity_settings['user_status'];
+    if (isset($block_visibility_settings['user_status'])) {
+      $user_status_config = $block_visibility_settings['user_status'];
       $settings = array_filter($user_status_config['user_status']);
       if (empty($settings)) {
         $block->setVisibilityConfig('user_status', []);
@@ -108,4 +108,31 @@ function context_update_8004() {
     }
     $block->save();
   }
+}
+
+/**
+ * List contexts whose Menu reactions now take effect.
+ */
+function context_update_8005() {
+  // The Menu reaction did nothing from #3231646 until #3343912, because
+  // Context never replaced the menu.active_trail service. The container is
+  // rebuilt after updates run, so saved Menu reactions start taking effect.
+  $contexts = [];
+  foreach (\Drupal::entityTypeManager()->getStorage('context')->loadMultiple() as $context) {
+    /** @var \Drupal\context\ContextInterface $context */
+    if ($context->hasReaction('menu')) {
+      $label = $context->getLabel() . ' (' . $context->id() . ')';
+      if ($context->disabled()) {
+        $label .= ', disabled';
+      }
+      $contexts[] = $label;
+    }
+  }
+
+  if (!$contexts) {
+    return t('The Menu reaction now takes effect. No contexts have a Menu reaction.');
+  }
+  return t('The Menu reaction now takes effect. These contexts have a Menu reaction, which will now change the active item of their menus. Review them: @contexts.', [
+    '@contexts' => implode('; ', $contexts),
+  ]);
 }

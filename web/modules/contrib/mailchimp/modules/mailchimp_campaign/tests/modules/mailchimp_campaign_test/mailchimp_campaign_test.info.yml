@@ -4,7 +4,7 @@ description: 'Mailchimp Campaign Test Module.'
 package: Testing
 core_version_requirement: ^8.7.7 || ^9
 
-# Information added by Drupal.org packaging script on 2025-10-30
-version: '2.2.8'
+# Information added by Drupal.org packaging script on 2026-11-02
+version: '3.1.6'
 project: 'mailchimp'
-datestamp: 1761839978
+datestamp: 1793630820

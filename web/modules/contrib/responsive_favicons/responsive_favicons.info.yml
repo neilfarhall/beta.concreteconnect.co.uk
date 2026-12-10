@@ -1,13 +1,13 @@
 name: 'Responsive Favicons'
 type: module
 description: 'Add responsive favicons to your site based on the code from https://realfavicongenerator.net/'
-core_version_requirement: ^9.3 || ^10
+core_version_requirement: ^10.3 || ^11
 package: User interface
 configure: responsive_favicons.admin
 dependencies:
   - drupal:file
 
-# Information added by Drupal.org packaging script on 2026-02-25
-version: '2.0.2'
+# Information added by Drupal.org packaging script on 2025-09-09
+version: '4.0.0'
 project: 'responsive_favicons'
-datestamp: 1772005781
+datestamp: 1757414233

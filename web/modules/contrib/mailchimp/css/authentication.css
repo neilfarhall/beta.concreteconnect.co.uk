@@ -12,16 +12,16 @@
   display: inline-block;
 }
 
-.mailchimp-admin-oauth-settings .spinner::after {
+.mailchimp-admin-oauth-settings .spinner:after {
+  content: " ";
   display: block;
   width: 13px;
   height: 13px;
   margin: 4px;
-  border: 2px solid #ccc;
-  animation: spinner 1.2s linear infinite;
   border-radius: 50%;
-  content: " ";
+  border: 2px solid #ccc;
   border-color: #ccc transparent #fff transparent;
+  animation: spinner 1.2s linear infinite;
 }
 @keyframes spinner {
   0% {

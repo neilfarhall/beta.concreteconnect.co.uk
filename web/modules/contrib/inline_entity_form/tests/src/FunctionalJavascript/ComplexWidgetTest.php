@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Drupal\Tests\inline_entity_form\FunctionalJavascript;
 
 use Behat\Mink\Element\NodeElement;
@@ -7,12 +9,19 @@ use Drupal\node\Entity\Node;
 use Drupal\node\NodeInterface;
 use Drupal\Tests\TestFileCreationTrait;
 use Drupal\user\Entity\Role;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+
+// cspell:ignore Bojan WSOD
 
 /**
  * IEF complex field widget tests.
  *
  * @group inline_entity_form
  */
+#[Group('inline_entity_form')]
+#[RunTestsInSeparateProcesses]
 class ComplexWidgetTest extends InlineEntityFormTestBase {
 
   use TestFileCreationTrait {
@@ -36,13 +45,6 @@ class ComplexWidgetTest extends InlineEntityFormTestBase {
    * @var string
    */
   protected $formContentAddUrl;
-
-  /**
-   * Entity form display storage.
-   *
-   * @var \Drupal\Core\Config\Entity\ConfigEntityStorageInterface
-   */
-  protected $entityFormDisplayStorage;
 
   /**
    * {@inheritdoc}
@@ -69,7 +71,6 @@ class ComplexWidgetTest extends InlineEntityFormTestBase {
     $this->drupalLogin($this->user);
 
     $this->formContentAddUrl = 'node/add/ief_test_complex';
-    $this->entityFormDisplayStorage = $this->container->get('entity_type.manager')->getStorage('entity_form_display');
   }
 
   /**
@@ -86,6 +87,7 @@ class ComplexWidgetTest extends InlineEntityFormTestBase {
     $fieldset_label_multi_xpath = $this->getXpathForFieldsetLabel('Multiple nodes', 1);
 
     $assert_session = $this->assertSession();
+
     // Don't allow addition of existing nodes.
     $this->updateSetting('allow_existing', FALSE);
     $this->drupalGet($this->formContentAddUrl);
@@ -96,8 +98,10 @@ class ComplexWidgetTest extends InlineEntityFormTestBase {
 
     // Assert title field on inline form exists.
     $assert_session->elementExists('xpath', $inner_title_field_xpath);
+
     // Assert first name field on inline form exists.
     $assert_session->elementExists('xpath', $first_name_field_xpath);
+
     // Assert last name field on inline form exists.
     $assert_session->elementExists('xpath', $last_name_field_xpath);
     $assert_session->buttonExists('Create node');
@@ -111,21 +115,29 @@ class ComplexWidgetTest extends InlineEntityFormTestBase {
       ->elementExists('css', 'fieldset[data-drupal-selector="edit-multi"]');
     // Assert fieldset titles.
     $assert_session->elementExists('xpath', $fieldset_label_multi_xpath);
+
     // Assert title field does not appear.
     $assert_session->elementNotExists('xpath', $inner_title_field_xpath);
+
     // Assert first name field does not appear.
     $assert_session->elementNotExists('xpath', $first_name_field_xpath);
+
     // Assert last name field does not appear.
     $assert_session->elementNotExists('xpath', $last_name_field_xpath);
     $assert_session->buttonExists('Add existing node', $multi_fieldset);
+
     // Now submit 'Add new node' button in the 'Multiple nodes' fieldset.
     $multi_fieldset->pressButton('Add new node');
+
     // Assert fieldset title.
     $assert_session->elementExists('xpath', $fieldset_label_multi_xpath);
+
     // Assert title field on inline form exists.
     $this->assertNotEmpty($assert_session->waitForElement('xpath', $inner_title_field_xpath));
+
     // Assert first name field on inline form exists.
     $assert_session->elementExists('xpath', $first_name_field_xpath);
+
     // Assert second name field on inline form exists.
     $assert_session->elementExists('xpath', $last_name_field_xpath);
     $assert_session->buttonExists('Create node');
@@ -135,6 +147,7 @@ class ComplexWidgetTest extends InlineEntityFormTestBase {
     $this->drupalGet($this->formContentAddUrl);
     $multi_fieldset = $assert_session->elementExists('css', 'fieldset[data-drupal-selector="edit-multi"]');
     $multi_fieldset->pressButton('Add existing node');
+
     // Assert existing entity reference autocomplete field appears.
     $this->assertNotEmpty($assert_session->waitForElement('xpath', $this->getXpathForAutoCompleteInput()));
     $assert_session->buttonExists('Add node');
@@ -196,9 +209,11 @@ class ComplexWidgetTest extends InlineEntityFormTestBase {
     $assert_session->elementExists('xpath', $inner_title_field_xpath)->setValue('Some changed reference');
     $page->pressButton('Update node');
     $this->waitForRowByTitle('Some changed reference');
+
     // Tests if correct fields appear in the table.
     $assert_session->elementTextContains('css', '.ief-row-entity .inline-entity-form-node-label', 'Some changed reference');
     $assert_session->elementTextContains('css', '.ief-row-entity .inline-entity-form-node-status', 'Published');
+
     // Tests if edit and remove buttons appear.
     $multi_fieldset = $assert_session
       ->elementExists('css', 'fieldset[data-drupal-selector="edit-multi"]');
@@ -327,6 +342,7 @@ class ComplexWidgetTest extends InlineEntityFormTestBase {
 
     $assert_session = $this->assertSession();
     $page = $this->getSession()->getPage();
+
     // Allow addition of existing nodes.
     $this->updateSetting('allow_existing', TRUE);
 
@@ -368,6 +384,7 @@ class ComplexWidgetTest extends InlineEntityFormTestBase {
     $confirm_checkbox->check();
     $assert_session->elementExists('xpath', '(//input[@value="Remove"])[2]')->press();
     $this->waitForRowRemovedByTitle('Some reference 2');
+
     // Assert two rows show, instead of 3.
     $assert_session->elementsCount('css', 'tr.ief-row-entity', 2);
 
@@ -380,6 +397,7 @@ class ComplexWidgetTest extends InlineEntityFormTestBase {
 
     // Checks that entity does nor appear in IEF.
     $this->drupalGet('node/' . $parent_node->id() . '/edit');
+
     // Assert 2 rows show, instead of 3.
     $assert_session->elementsCount('css', 'tr.ief-row-entity', 2);
     $this->assertRowByTitle('Some reference 1');
@@ -396,6 +414,7 @@ class ComplexWidgetTest extends InlineEntityFormTestBase {
     $assert_session->pageTextContains('Are you sure you want to remove Some reference 3?');
     $assert_session->elementExists('xpath', '(//input[@value="Remove"])[2]')->press();
     $this->waitForRowRemovedByTitle('Some reference 3');
+
     // Assert only one row displays.
     $assert_session->elementsCount('css', 'tr.ief-row-entity', 1);
     $this->assertRowByTitle('Some reference 1');
@@ -420,6 +439,7 @@ class ComplexWidgetTest extends InlineEntityFormTestBase {
 
     $assert_session = $this->assertSession();
     $page = $this->getSession()->getPage();
+
     // Allow addition of existing nodes.
     $this->updateSetting('allow_existing', TRUE);
 
@@ -437,6 +457,7 @@ class ComplexWidgetTest extends InlineEntityFormTestBase {
       'multi' => [1],
       'all_bundles' => key($bundle_nodes),
     ]);
+
     // Remove first node since we already added it.
     unset($bundle_nodes[key($bundle_nodes)]);
 
@@ -451,6 +472,7 @@ class ComplexWidgetTest extends InlineEntityFormTestBase {
       $page->pressButton('Add node');
       $this->waitForRowByTitle($title);
     }
+
     // Add all remaining nodes from all bundles.
     foreach ($bundle_nodes as $id => $title) {
       $all_bundles_fieldset = $assert_session
@@ -461,6 +483,7 @@ class ComplexWidgetTest extends InlineEntityFormTestBase {
       $page->pressButton('Add node');
       $this->waitForRowByTitle($title);
     }
+
     // Save the node.
     $page->pressButton('Save');
     $assert_session->pageTextContains('IEF test complex Some title has been updated.');
@@ -532,6 +555,7 @@ class ComplexWidgetTest extends InlineEntityFormTestBase {
     $this->drupalGet('node/add/ief_test_complex');
     $this->checkExistingValidationExpectation('', 'Node field is required.');
     $this->checkExistingValidationExpectation('Fake Title', 'There are no entities matching "Fake Title"');
+
     // Check adding nodes that cannot be referenced by this field.
     foreach ($this->createNodeForEveryBundle() as $id => $title) {
       $node = Node::load($id);
@@ -547,6 +571,7 @@ class ComplexWidgetTest extends InlineEntityFormTestBase {
       $page->pressButton('Add node');
       $this->waitForRowByTitle($title);
       $assert_session->elementNotExists('xpath', $node_field_xpath);
+
       // Try to add the same node again.
       $this->checkExistingValidationExpectation($current_title, 'The selected node has already been added.');
     }
@@ -677,7 +702,7 @@ class ComplexWidgetTest extends InlineEntityFormTestBase {
       'title' => 'Some title',
       'multi' => array_values($referenceNodes),
     ]);
-    /** @var NodeInterface $node */
+    /** @var \Drupal\node\Entity\NodeInterface $node */
     $parent_node = $this->drupalGetNodeByTitle('Some title');
 
     // Edit the parent node.
@@ -696,6 +721,9 @@ class ComplexWidgetTest extends InlineEntityFormTestBase {
     $user_role->revokePermission('delete any ief_reference_type content');
     $user_role->save();
 
+    // Reloading page post updating permission to ensure session is updated.
+    $this->drupalGet('node/' . $parent_node->id() . '/edit');
+
     // Without delete permission, the checkbox to delete the entity when
     // removing the reference should not be visible.
     $delete_checkbox_xpath = $this->getXpathForNthInputByLabelText('Delete this node from the system.', 1);
@@ -707,7 +735,9 @@ class ComplexWidgetTest extends InlineEntityFormTestBase {
     // user and reload the page.
     $user_role->grantPermission('delete any ief_reference_type content');
     $user_role->save();
-    $this->getSession()->reload();
+
+    // Reloading page post updating permission to ensure session is updated.
+    $this->drupalGet('node/' . $parent_node->id() . '/edit');
 
     // Delete the reference to the first entity, but keep it in the system.
     $assert_session->elementExists('xpath', '(//input[@value="Remove"])[1]')->press();
@@ -733,6 +763,10 @@ class ComplexWidgetTest extends InlineEntityFormTestBase {
     // reload the page.
     $user_role->revokePermission('delete any ief_reference_type content');
     $user_role->save();
+
+    // Reloading page post updating permission to ensure session is updated.
+    $this->drupalGet('node/' . $parent_node->id() . '/edit');
+
     $this->updateSetting('removed_reference', 'keep');
     $this->drupalGet('node/' . $parent_node->id() . '/edit');
     $assert_session->pageTextNotContains($title1);
@@ -770,7 +804,9 @@ class ComplexWidgetTest extends InlineEntityFormTestBase {
     // user and reload the page.
     $user_role->grantPermission('delete any ief_reference_type content');
     $user_role->save();
-    $this->getSession()->reload();
+
+    // Reloading page post updating permission to ensure session is updated.
+    $this->drupalGet('node/' . $parent_node->id() . '/edit');
 
     // Now unreference the fourth entity and check if it disappeared.
     $assert_session->elementsCount('css', 'tr.ief-row-entity', 2);
@@ -813,6 +849,42 @@ class ComplexWidgetTest extends InlineEntityFormTestBase {
   }
 
   /**
+   * Tests the Remove button on a required single-bundle field.
+   *
+   * With one entity referenced and other referenceable entities available, the
+   * Remove button must still appear so the reference can be replaced.
+   *
+   * Regression test for #3469864: getReferenceableEntities() groups results by
+   * bundle, so a naive count of the outer array reports 1 for a single-bundle
+   * field no matter how many entities that bundle contains, which incorrectly
+   * suppressed the Remove button on required fields.
+   */
+  public function testRemoveButtonWithSingleBundleMultipleEntities() {
+    $assert_session = $this->assertSession();
+
+    // Only allow selecting existing entities — this is the branch that
+    // consults getReferenceableEntities() to decide whether the last
+    // reference on a required field can be replaced.
+    $this->updateSetting('allow_new', FALSE);
+    $this->updateSetting('allow_existing', TRUE);
+
+    // Create multiple referenceable entities in the one target bundle.
+    $referenceNodes = $this->createReferenceContent(3);
+
+    // Reference exactly one of them on the parent node, so entities_count == 1
+    // and the Remove button depends on $have_multiple_existing_entities.
+    $parent_node = $this->drupalCreateNode([
+      'type' => 'ief_test_complex',
+      'title' => 'Single ref parent',
+      'multi' => [reset($referenceNodes)],
+    ]);
+
+    $this->drupalGet('node/' . $parent_node->id() . '/edit');
+    $assert_session->elementsCount('css', 'tr.ief-row-entity', 1);
+    $assert_session->elementExists('xpath', '(//input[@value="Remove"])[1]');
+  }
+
+  /**
    * Checks that nested IEF entity references can be edited and saved.
    *
    * @param \Drupal\node\NodeInterface $node
@@ -836,6 +908,7 @@ class ComplexWidgetTest extends InlineEntityFormTestBase {
     $this->assertNotEmpty($assert_session->waitforButton('Update node 3'));
     $double_nested_node_update_title = $double_nested_node->getTitle() . ' - updated';
     $assert_session->elementExists('xpath', $double_nested_title_field_xpath)->setValue($double_nested_node_update_title);
+
     // Close the double nested IEF form.
     $page->pressButton('Update node 3');
     $this->waitForRowByTitle($double_nested_node_update_title);
@@ -844,6 +917,7 @@ class ComplexWidgetTest extends InlineEntityFormTestBase {
     $page->pressButton('Update node 2');
     $this->assertNotEmpty($assert_session->waitForElementRemoved('css', 'div[data-drupal-selector="edit-test-ref-nested1-form-inline-entity-form-entities-0-form"]'));
     $this->waitForRowByTitle($nested_node->label());
+
     // Save the top level node.
     $page->pressButton('Save');
 
@@ -892,7 +966,7 @@ class ComplexWidgetTest extends InlineEntityFormTestBase {
    */
   protected function updateSetting(string $name, $value) {
     /** @var \Drupal\Core\Entity\Display\EntityFormDisplayInterface $display */
-    $display = $this->entityFormDisplayStorage->load('node.ief_test_complex.default');
+    $display = $this->container->get('entity_type.manager')->getStorage('entity_form_display')->load('node.ief_test_complex.default');
     $component = $display->getComponent('multi');
     $component['settings'][$name] = $value;
     $display->setComponent('multi', $component)->save();
@@ -930,11 +1004,11 @@ class ComplexWidgetTest extends InlineEntityFormTestBase {
     $assert_session = $this->assertSession();
     $page = $this->getSession()->getPage();
     /** @var \Drupal\Core\Field\FieldConfigInterface $ief_test_nested1 */
-    $this->fieldConfigStorage->load('node.ief_test_nested1.test_ref_nested1')
+    $this->container->get('entity_type.manager')->getStorage('field_config')->load('node.ief_test_nested1.test_ref_nested1')
       ->setRequired($required)
       ->save();
     /** @var \Drupal\Core\Field\FieldConfigInterface $ief_test_nested2 */
-    $this->fieldConfigStorage
+    $this->container->get('entity_type.manager')->getStorage('field_config')
       ->load('node.ief_test_nested2.test_ref_nested2')
       ->setRequired($required)
       ->save();
@@ -1076,6 +1150,7 @@ class ComplexWidgetTest extends InlineEntityFormTestBase {
       $assert_session->waitForButton('Add new node 2');
       $page->pressButton('Add new node 2');
       $assert_session->waitForButton('Add new node 3');
+
       // The new node 2 should be empty and not already have a
       // double_nested_title present.
       $this->assertNoRowByTitle($double_nested_title);
@@ -1091,6 +1166,7 @@ class ComplexWidgetTest extends InlineEntityFormTestBase {
    *
    * @dataProvider simpleFalseTrueDataProvider
    */
+  #[DataProvider('simpleFalseTrueDataProvider')]
   public function testNestedCreateAndEditWontClash(bool $required) {
     // Get the xpath selectors for the input fields in this test.
     $top_title_field_xpath = $this->getXpathForNthInputByLabelText('Title', 1);
@@ -1184,7 +1260,7 @@ class ComplexWidgetTest extends InlineEntityFormTestBase {
   /**
    * Data provider: FALSE, TRUE.
    */
-  public function simpleFalseTrueDataProvider() {
+  public static function simpleFalseTrueDataProvider() {
     return [
       [FALSE],
       [TRUE],

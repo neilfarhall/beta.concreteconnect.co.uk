@@ -1,0 +1,3 @@
+condition.plugin.context_menu_test_in_trail:
+  type: condition.plugin
+  mapping: {}

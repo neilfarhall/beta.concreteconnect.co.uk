@@ -17,7 +17,7 @@ function slick_lightbox_requirements($phase) {
   $path = slick()->getLibrariesPath('slick-lightbox') ?: \Drupal::root() . '/libraries/slick-lightbox';
   $exists = FALSE;
 
-  if (is_dir($path)) {
+  if ($path && is_dir($path)) {
     $exists = is_file($path . '/dist/slick-lightbox.min.js');
   }
 

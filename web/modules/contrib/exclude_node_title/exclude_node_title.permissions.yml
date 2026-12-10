@@ -7,6 +7,3 @@ exclude any node title:
 
 exclude own node title:
   title: 'Exclude own node title'
-
-use exclude node title:
-  title: 'Use exclude node title'

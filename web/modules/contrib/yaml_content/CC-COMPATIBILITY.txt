@@ -1,0 +1,5 @@
+Beta compatibility copy of upstream yaml_content 1.0.0-alpha9.
+Drupal 11 metadata was added after a complete Upgrade Status production-code scan.
+YAML Content also replaces watchdog_exception with Error::logException.
+Preserve upstream licensing; replace this local override when a suitable upstream release is available.
+Drupal 11 runtime testing remains a separate upgrade step.

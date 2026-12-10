@@ -2,6 +2,8 @@
 
 namespace Drupal\ctools\Plugin\Relationship;
 
+use Drupal\ctools\Attribute\Relationship;
+use Drupal\ctools\Plugin\Deriver\TypedDataRelationshipDeriver;
 use Drupal\Core\Field\FieldItemInterface;
 use Drupal\Core\Plugin\Context\Context;
 use Drupal\Core\Plugin\Context\ContextDefinition;
@@ -12,11 +14,17 @@ use Drupal\Core\TypedData\ListInterface;
 use Drupal\ctools\Plugin\RelationshipBase;
 
 /**
+ * Provides a relationship for typed data.
+ *
  * @Relationship(
  *   id = "typed_data_relationship",
  *   deriver = "\Drupal\ctools\Plugin\Deriver\TypedDataRelationshipDeriver"
  * )
  */
+#[Relationship(
+  id: 'typed_data_relationship',
+  deriver: TypedDataRelationshipDeriver::class,
+)]
 class TypedDataRelationship extends RelationshipBase {
 
   /**
@@ -48,14 +56,14 @@ class TypedDataRelationship extends RelationshipBase {
   }
 
   /**
-   *
+   * Gets the relationship name.
    */
   public function getName() {
     return $this->getPluginDefinition()['property_name'];
   }
 
   /**
-   *
+   * Gets data from a context.
    */
   protected function getData(ContextInterface $context) {
     /** @var \Drupal\Core\TypedData\ComplexDataInterface $base */
@@ -73,20 +81,21 @@ class TypedDataRelationship extends RelationshipBase {
   }
 
   /**
-   *
+   * Gets the main property name from field data.
    */
   protected function getMainPropertyName(FieldItemInterface $data) {
     return $data->getFieldDefinition()->getFieldStorageDefinition()->getMainPropertyName();
   }
 
   /**
+   * Gets the value of the relationship's main property.
    *
+   * @return mixed
+   *   The main property value of the related data, or NULL if the 'base'
+   *   context has no value.
    */
   public function getRelationshipValue() {
-    $property = $this->getMainPropertyName();
-    /** @var \Drupal\Core\TypedData\ComplexDataInterface $data */
-    $data = $this->getRelationship()->getContextData();
-    $data->get($property)->getValue();
+    return $this->getRelationship()->getContextValue();
   }
 
 }

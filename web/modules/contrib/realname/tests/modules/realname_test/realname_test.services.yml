@@ -1,0 +1,6 @@
+services:
+  realname_test.twig.entity_load:
+    class: Drupal\realname_test\TwigExtension\EntityLoadExtension
+    arguments: ['@entity_type.manager']
+    tags:
+      - { name: twig.extension }

@@ -3,6 +3,7 @@
 namespace Drupal\Tests\poll\Functional;
 
 use Drupal\Core\Database\Database;
+use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\poll\PollInterface;
 use Drupal\user\Entity\Role;
 use Drupal\user\RoleInterface;
@@ -14,73 +15,51 @@ use Drupal\user\RoleInterface;
  */
 class PollVoteTest extends PollTestBase {
 
+  use StringTranslationTrait;
+
   /**
    * Tests voting on a poll.
    */
-  function testPollVote() {
+  public function testPollVote() {
 
-    $this->drupalLogin($this->web_user);
+    $this->drupalLogin($this->webUser);
 
     // Record a vote for the first choice.
-    $edit = array(
+    $edit = [
       'choice' => '1',
-    );
+    ];
     $this->drupalGet('poll/' . $this->poll->id());
-    $this->submitForm($edit, t('Vote'));
+    $this->submitForm($edit, 'Vote');
     $this->assertSession()->pageTextContains('Your vote has been recorded.');
     $this->assertSession()->pageTextContains('Total votes: 1');
     $elements = $this->xpath('//input[@value="Cancel vote"]');
     $this->assertTrue(isset($elements[0]), "'Cancel your vote' button appears.");
     $this->drupalGet('poll/' . $this->poll->id());
 
-//    $this->drupalGet('poll/' . $this->poll->id() . '/votes');
-//    $this->assertText(t('This table lists all the recorded votes for this poll. If anonymous users are allowed to vote, they will be identified by the IP address of the computer they used when they voted.'), 'Vote table text.');
-//    $options = $this->poll->getOptions();
-//    debug($options);
-
-   // $this->assertText($this->poll->getOptions()[0], 'Vote recorded');
-
-    // Ensure poll listing page has correct number of votes.
-//    $this->drupalGet('poll');
-//    $this->assertText($this->poll->label(), 'Poll appears in poll list.');
-//    $this->assertText('1 vote', 'Poll has 1 vote.');
-
     // Cancel a vote.
-    $this->submitForm(array(), t('Cancel vote'));
+    $this->submitForm([], 'Cancel vote');
     $this->assertSession()->pageTextContains('Your vote was cancelled.');
     $this->assertSession()->pageTextNotContains('Cancel your vote');
     $this->drupalGet('poll/' . $this->poll->id());
 
-//    $this->drupalGet('poll/' . $this->poll->id() . '/votes');
-//    $this->assertNoText($choices[0], 'Vote cancelled');
-
-    // Ensure poll listing page has correct number of votes.
-//    $this->drupalGet('poll');
-//    $this->assertText($title, 'Poll appears in poll list.');
-//    $this->assertText('0 votes', 'Poll has 0 votes.');
-
-    // Log in as a user who can only vote on polls.
-//    $this->drupalLogout();
-//    $this->drupalLogin($restricted_vote_user);
-
     // Empty vote on a poll.
-    $this->submitForm([], t('Vote'));
-    $this->assertSession()->pageTextContains('Your vote could not be recorded because you did not select any of the choices.');
+    $this->submitForm([], 'Vote');
+    $this->assertSession()->pageTextContains('Make a selection before voting.');
     $elements = $this->xpath('//input[@value="Vote"]');
     $this->assertTrue(isset($elements[0]), "'Vote' button appears.");
 
     // Vote on a poll.
-    $edit = array(
+    $edit = [
       'choice' => '1',
-    );
+    ];
     $this->drupalGet('poll/' . $this->poll->id());
-    $this->submitForm($edit, t('Vote'));
+    $this->submitForm($edit, 'Vote');
     $this->assertSession()->pageTextContains('Your vote has been recorded.');
     $this->assertSession()->pageTextContains('Total votes: 1');
     $elements = $this->xpath('//input[@value="Cancel your vote"]');
     $this->assertTrue(empty($elements), "'Cancel your vote' button does not appear.");
 
-    $this->drupalLogin($this->admin_user);
+    $this->drupalLogin($this->adminUser);
 
     $this->drupalGet('admin/content/poll');
     $this->assertSession()->pageTextContains($this->poll->label());
@@ -88,34 +67,36 @@ class PollVoteTest extends PollTestBase {
     $assert_session = $this->assertSession();
 
     // Test for the overview page.
-    $assert_session->elementContains('css', 'tbody tr:nth-child(1) td:nth-child(2)', 'Yes');
-    $assert_session->elementContains('css', 'tbody tr:nth-child(1) td:nth-child(3)', 'Off');
+    $assert_session->elementContains('css', 'tbody tr:nth-child(1) td:nth-child(4)', 'Published');
+    $assert_session->elementContains('css', 'tbody tr:nth-child(1) td:nth-child(5)', 'Active');
+    $assert_session->elementContains('css', 'tbody tr:nth-child(1) td:nth-child(6)', 'No');
 
     // Edit the poll.
     $this->clickLink($this->poll->label());
     $this->clickLink('Edit');
 
     // Add the runtime date and allow anonymous to vote.
-    $edit = array(
+    $edit = [
       'runtime' => 172800,
       'anonymous_vote_allow[value]' => TRUE,
-    );
+    ];
 
-    $this->submitForm($edit, t('Save'));
+    $this->submitForm($edit, 'Save');
 
     // Assert that editing was successful.
     $this->assertSession()->pageTextContains('The poll ' . $this->poll->label() . ' has been updated.');
+    $this->drupalGet('admin/content/poll');
 
     // Check if the active label is correct.
     $date = \Drupal::service('date.formatter')->format($this->poll->getCreated() + 172800, 'short');
-    $output = 'Yes (until ' . rtrim(strstr($date, '-', TRUE)) . ')';
-    $assert_session->elementContains('css', 'tbody tr:nth-child(1) td:nth-child(2)', $output);
+    $output = 'Active (until ' . rtrim(strstr($date, '-', TRUE)) . ')';
+    $assert_session->elementContains('css', 'tbody tr:nth-child(1) td:nth-child(5)', $output);
 
     // Check if allow anonymous voting is on.
-    $assert_session->elementContains('css', 'tbody tr:nth-child(1) td:nth-child(3)', 'On');
+    $assert_session->elementContains('css', 'tbody tr:nth-child(1) td:nth-child(6)', 'Yes');
 
     // Check the number of total votes.
-    $assert_session->elementContains('css', 'tbody tr:nth-child(1) td:nth-child(5)', '1');
+    $assert_session->elementContains('css', 'tbody tr:nth-child(1) td:nth-child(2)', '1');
 
     // Add permissions to anonymous user to view polls.
     /** @var \Drupal\user\RoleInterface $anonymous_role */
@@ -127,31 +108,31 @@ class PollVoteTest extends PollTestBase {
     $this->drupalLogout();
     $edit = ['choice' => '1'];
     $this->drupalGet('poll/' . $this->poll->id());
-    $this->submitForm($edit, t('Vote'));
+    $this->submitForm($edit, 'Vote');
 
     // Login as admin and check the number of total votes on the overview page.
-    $this->drupalLogin($this->admin_user);
+    $this->drupalLogin($this->adminUser);
     $this->drupalGet('admin/content/poll');
     $this->assertSession()->elementContains('css', 'tr:nth-child(1) td.views-field.views-field-votes', 2);
 
     // Cancel the vote from the user, ensure that backend updates.
-    $this->drupalLogin($this->web_user);
+    $this->drupalLogin($this->webUser);
     $this->drupalGet('poll/' . $this->poll->id());
-    $this->submitForm([], t('Cancel vote'));
+    $this->submitForm([], 'Cancel vote');
     $this->assertSession()->pageTextContains(t('Your vote was cancelled.'));
 
     // Login as admin and check the number of total votes on the overview page.
-    $this->drupalLogin($this->admin_user);
+    $this->drupalLogin($this->adminUser);
     $this->drupalGet('admin/content/poll');
     $this->assertSession()->elementContains('css', 'tr:nth-child(1) td.views-field.views-field-votes', 1);
 
     // Test for the 'View results' button.
-    $this->drupalLogin($this->admin_user);
+    $this->drupalLogin($this->adminUser);
     $this->drupalGet('poll/' . $this->poll->id());
     $elements = $this->xpath('//input[@value="View results"]');
     $this->assertTrue(!empty($elements), "'View results' button appears.");
 
-    $this->drupalLogin($this->web_user);
+    $this->drupalLogin($this->webUser);
     $this->drupalGet('poll/' . $this->poll->id());
     $elements = $this->xpath('//input[@value="View results"]');
     $this->assertTrue(empty($elements), "'View results' button doesn't appear.");
@@ -161,27 +142,27 @@ class PollVoteTest extends PollTestBase {
    * Test closed poll with "Cancel vote" button.
    */
   public function testClosedPollVoteCancel() {
-    /** @var PollInterface $poll */
+    /** @var \Drupal\poll\PollInterface $poll */
     $poll = $this->pollCreate();
-    $this->drupalLogin($this->web_user);
+    $this->drupalLogin($this->webUser);
     $choices = $poll->choice->getValue();
     $this->drupalGet('poll/' . $poll->id());
     // Vote on a poll.
-    $edit = array(
+    $edit = [
       'choice' => $choices[0]['target_id'],
-    );
-    $this->submitForm($edit, t('Vote'));
+    ];
+    $this->submitForm($edit, 'Vote');
     $elements = $this->xpath('//input[@value="Cancel vote"]');
     $this->assertTrue(isset($elements[0]), "'Cancel your vote' button appears.");
     // Close a poll.
-    $this->drupalLogin($this->admin_user);
+    $this->drupalLogin($this->adminUser);
     $this->drupalGet('poll/' . $poll->id() . '/edit');
     $edit = [
       'status[value]' => FALSE,
     ];
-    $this->submitForm($edit, t('Save'));
+    $this->submitForm($edit, 'Save');
     // Check closed poll with "Cancel vote" button.
-    $this->drupalLogin($this->web_user);
+    $this->drupalLogin($this->webUser);
     $this->drupalGet('poll/' . $poll->id());
     $elements = $this->xpath('//input[@value="Cancel vote"]');
     $this->assertFalse(isset($elements[0]), "'Cancel your vote' button not appears.");
@@ -193,41 +174,44 @@ class PollVoteTest extends PollTestBase {
   public function testAnonymousCancelVote() {
     // Now grant anonymous users permission to view the polls, vote and delete
     // it's own vote.
-    user_role_grant_permissions(RoleInterface::ANONYMOUS_ID, array('cancel own vote', 'access polls'));
+    user_role_grant_permissions(RoleInterface::ANONYMOUS_ID, [
+      'cancel own vote',
+      'access polls',
+    ]);
     $this->poll->setAnonymousVoteAllow(TRUE)->save();
     $this->drupalLogout();
     // First anonymous user votes.
-    $edit = array(
+    $edit = [
       'choice' => '1',
-    );
+    ];
     $this->drupalGet('poll/' . $this->poll->id());
-    $this->submitForm($edit, t('Vote'));
+    $this->submitForm($edit, 'Vote');
 
     // Change the IP of first user.
     Database::getConnection()->update('poll_vote')
-      ->fields(array('hostname' => '240.0.0.1'))
+      ->fields(['hostname' => '240.0.0.1'])
       ->condition('uid', \Drupal::currentUser()->id())
       ->execute();
 
-    // Logged user votes.
-    $this->drupalLogin($this->web_user);
+    // Logged in user votes.
+    $this->drupalLogin($this->webUser);
     $this->drupalGet('poll/' . $this->poll->id());
-    $this->submitForm($edit, t('Vote'));
-    $this->assertSession()->pageTextContains(t('Total votes: @votes', array('@votes' => 2)));
+    $this->submitForm($edit, 'Vote');
+    $this->assertSession()->pageTextContains('Total votes: 2');
 
     // Second anonymous user votes from same IP than the logged.
     $this->drupalLogout();
     $this->drupalGet('poll/' . $this->poll->id());
-    $this->submitForm($edit, t('Vote'));
-    $this->assertSession()->pageTextContains(t('Total votes: @votes', array('@votes' => 3)));
+    $this->submitForm($edit, 'Vote');
+    $this->assertSession()->pageTextContains('Total votes: 3');
 
     // Second anonymous user cancels own vote.
-    $this->submitForm(array(), t('Cancel vote'));
+    $this->submitForm([], 'Cancel vote');
     $this->drupalGet('poll/' . $this->poll->id());
 
     // Vote again to see the results, resulting in three votes again.
-    $this->submitForm($edit, t('Vote'));
-    $this->assertSession()->pageTextContains(t('Total votes: @votes', array('@votes' => 3)));
+    $this->submitForm($edit, 'Vote');
+    $this->assertSession()->pageTextContains('Total votes: 3');
   }
 
   /**
@@ -238,9 +222,9 @@ class PollVoteTest extends PollTestBase {
     $this->poll->save();
 
     // Login as user who may vote.
-    $this->drupalLogin($this->web_user);
+    $this->drupalLogin($this->webUser);
 
-    // Go the poll form.
+    // Go to the poll form.
     $this->drupalGet('poll/' . $this->poll->id());
 
     // View the results.
@@ -248,7 +232,6 @@ class PollVoteTest extends PollTestBase {
     $this->assertSession()->pageTextContains('Total votes: 0');
 
     // Go back to the poll.
-    // @todo button 'View poll' should appear.
     $this->drupalGet('poll/' . $this->poll->id());
 
     // And vote.
@@ -265,7 +248,10 @@ class PollVoteTest extends PollTestBase {
    */
   public function testViewPollAndPollResultsAsAnonymousUser() {
     // Grant anonymous users permission to vote.
-    user_role_grant_permissions(RoleInterface::ANONYMOUS_ID, ['cancel own vote', 'access polls']);
+    user_role_grant_permissions(RoleInterface::ANONYMOUS_ID, [
+      'cancel own vote',
+      'access polls',
+    ]);
     $this->poll->setAnonymousVoteAllow(TRUE)
       ->setResultVoteAllow(TRUE)
       ->save();
@@ -289,6 +275,147 @@ class PollVoteTest extends PollTestBase {
     $this->submitForm($edit, 'Vote');
     $this->assertSession()->pageTextContains('Your vote has been recorded.');
     $this->assertSession()->pageTextContains('Total votes: 1');
+  }
+
+  /**
+   * Verifies that poll actions contain the poll ID to ensure the ID is unique.
+   */
+  public function testPollActionIds() {
+    $this->drupalLogin($this->webUser);
+    $this->drupalGet('poll/' . $this->poll->id());
+
+    // Verify the vote button ID.
+    $elements = $this->xpath('//input[@id="edit-vote--' . $this->poll->id() . '"]');
+    $this->assertTrue(isset($elements[0]), "Vote button has unique ID.");
+
+    // Record a vote for the first choice.
+    $edit = [
+      'choice' => '1',
+    ];
+    $this->submitForm($edit, 'Vote');
+
+    // Verify the cancel vote button.
+    $elements = $this->xpath('//input[@id="edit-cancel--' . $this->poll->id() . '"]');
+    $this->assertTrue(isset($elements[0]), "Cancel vote button has unique ID.");
+
+    // Verify the view results button ID.
+    $this->drupalLogin($this->adminUser);
+    $this->drupalGet('poll/' . $this->poll->id());
+    $elements = $this->xpath('//input[@id="edit-result--' . $this->poll->id() . '"]');
+    $this->assertTrue(isset($elements[0]), "View results button has unique ID.");
+
+    // Verify the back to poll button.
+    $this->drupalLogin($this->adminUser);
+    $this->drupalGet('poll/' . $this->poll->id());
+
+    // Verify the back to poll button.
+    $this->submitForm([], 'View results');
+    $elements = $this->xpath('//input[@id="edit-back--' . $this->poll->id() . '"]');
+    $this->assertTrue(isset($elements[0]), "View back to poll button has unique ID.");
+  }
+
+  /**
+   * Verifies that the back button is only shown for admins when not voted.
+   */
+  public function testBackToPollButton() {
+    user_role_grant_permissions(RoleInterface::ANONYMOUS_ID, [
+      'access polls',
+    ]);
+
+    $this->drupalLogin($this->adminUser);
+    $this->drupalGet('poll/' . $this->poll->id());
+
+    // Admin user, not voted --> Button shown.
+    $this->submitForm([], 'View results');
+    $elements = $this->xpath('//input[@value="View poll"]');
+    $this->assertTrue(!empty($elements), "'View poll' button appears.");
+
+    // Admin user, voted --> Button not shown.
+    $edit = [
+      'choice' => '1',
+    ];
+    $this->drupalGet('poll/' . $this->poll->id());
+    $this->submitForm($edit, 'Vote');
+    $this->assertSession()->pageTextContains('Your vote has been recorded.');
+
+    $elements = $this->xpath('//input[@value="View poll"]');
+    $this->assertFalse(!empty($elements), "'View poll' button does not appears.");
+
+    // Anonymous user, no permission to vote --> Button not shown.
+    $this->drupalLogout();
+    $this->drupalGet('poll/' . $this->poll->id());
+    $elements = $this->xpath('//input[@value="View poll"]');
+    $this->assertFalse(!empty($elements), "'View poll' button does not appears.");
+
+    // Set the poll to allow anonymous voting.
+    $this->poll->setAnonymousVoteAllow(TRUE)->save();
+    // Allow everyone to view the results before voting.
+    $this->poll->setResultVoteAllow(TRUE)->save();
+
+    // Anonymous user, allowed to view, not voted --> button shown.
+    $this->drupalGet('poll/' . $this->poll->id());
+    $this->submitForm([], 'View results');
+    $elements = $this->xpath('//input[@value="View poll"]');
+    $this->assertTrue(!empty($elements), "'View poll' button appears.");
+
+    // Anonymous user, permission to vote, voted --> button not shown.
+    $edit = [
+      'choice' => '1',
+    ];
+    $this->drupalGet('poll/' . $this->poll->id());
+    $this->submitForm($edit, 'Vote');
+    $this->assertSession()->pageTextContains('Your vote has been recorded.');
+
+    $elements = $this->xpath('//input[@value="View poll"]');
+    $this->assertFalse(!empty($elements), "'View poll' button does not appears.");
+  }
+
+  /**
+   * Test poll results order by vote count.
+   */
+  public function testPollResultsOrder() {
+    $this->poll->setResultVoteAllow(TRUE);
+    $this->poll->save();
+
+    // Login as user who may vote.
+    $this->drupalLogin($this->webUser);
+
+    // Go to the poll.
+    $this->drupalGet('poll/' . $this->poll->id());
+
+    // And vote.
+    $edit = [
+      'choice' => '2',
+    ];
+    $this->submitForm($edit, 'Vote');
+    $this->assertSession()->pageTextContains('Your vote has been recorded.');
+    $this->assertSession()->pageTextContains('Total votes: 1');
+
+    // Get the second choice. This is a choice with vote.
+    $second_choice = $this->getSession()->getPage()->find('xpath', '//form[@id="poll-view-form-1"]//dl//dd[2]//div[@class="percent"]');
+    $this->assertEquals('100% (1 vote)', $second_choice->getText());
+
+    // Set results sort by votes count asc.
+    $this->poll->setVotesOrderType(PollInterface::VOTES_ORDER_COUNT_ASC);
+    $this->poll->save();
+
+    // Go to the poll.
+    $this->drupalGet('poll/' . $this->poll->id());
+
+    // Get the last choice. This is a choice with vote now.
+    $last_choice = $this->getSession()->getPage()->find('xpath', '//form[@id="poll-view-form-1"]//dl//dd[7]//div[@class="percent"]');
+    $this->assertEquals('100% (1 vote)', $last_choice->getText());
+
+    // Set results sort by votes count desc.
+    $this->poll->setVotesOrderType(PollInterface::VOTES_ORDER_COUNT_DESC);
+    $this->poll->save();
+
+    // Go to the poll.
+    $this->drupalGet('poll/' . $this->poll->id());
+
+    // Get the first choice. This is a choice with vote now.
+    $first_choice = $this->getSession()->getPage()->find('xpath', '//form[@id="poll-view-form-1"]//dl//dd[1]//div[@class="percent"]');
+    $this->assertEquals('100% (1 vote)', $first_choice->getText());
   }
 
 }

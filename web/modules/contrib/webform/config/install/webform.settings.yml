@@ -26,6 +26,7 @@ settings:
   default_form_required_label: 'Indicates required field'
   default_form_details_toggle: true
   default_form_file_limit: ''
+  default_form_file_limit_message: 'This form''s file upload quota of %quota has been exceeded. Please remove some files.'
   form_classes: |
     container-inline clearfix
     form--inline clearfix
@@ -197,6 +198,8 @@ element:
   excluded_elements:
     password: password
     password_confirm: password_confirm
+text_format:
+  allowed_formats: []
 html_editor:
   disabled: false
   element_format: webform_default
@@ -337,7 +340,6 @@ libraries:
     - jquery.chosen
 requirements:
   cdn: true
-  bootstrap: true
   clientside_validation: true
   spam: true
 langcode: en

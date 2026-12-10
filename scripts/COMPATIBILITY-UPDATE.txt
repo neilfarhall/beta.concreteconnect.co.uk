@@ -1,0 +1,73 @@
+Concrete Connect Drupal 11 upgrade (10 December 2026)
+
+Tested versions: Drupal 11.4.14, Gin 5.0.16, Drush 13.8.1 and PHP 8.3.
+The manifest and lock mirror the tested beta versions. Registration uses an
+upstream release candidate; Poll and Mini Layouts use alpha releases. These
+versions passed beta's registration, login, caching and scheduling checks.
+Three small legacy packages are maintained in compatibility-packages with their
+original licenses and documented changes; replace them with suitable upstream
+releases when available.
+
+DEPLOYMENT ORDER
+
+1. Back up the destination database, code, settings and files. Use maintenance
+   mode and pause its existing publication worker during code/database updates.
+   Keep production backups outside the web root and on the server.
+
+2. Run preparation on the CURRENT Drupal 10 checkout before replacing code.
+   Drupal must already be at least 10.3, with its current updates complete.
+   Preparation uninstalls obsolete AdvAgg and unused Seven/Pinkdexo themes while
+   their code exists. It executes Quick Tabs' genuine 4.2.1 update 103001 before
+   that hook's removal in 4.3.1. Official archives are pinned by SHA-256.
+   Already-prepared destinations skip these actions; active themes are protected.
+
+     git fetch origin
+     git show origin/main:scripts/prepare-compatibility-update.php > /tmp/cc-compat-prepare.php
+     php8.2 vendor/bin/drush php:script /tmp/cc-compat-prepare.php
+
+   Use the current checkout's PHP/Drush as appropriate. DDEV users can copy the
+   script into the mounted checkout and run ddev drush php:script instead.
+
+3. Ensure PHP 8.3 and required extensions are ready for both web and CLI,
+   including Redis if that destination uses Redis. Switch to the tested revision,
+   then run composer install under PHP 8.3. Do not copy beta's vendor directory,
+   database, settings, secrets, mail transport, uploads or Redis prefix.
+   Composer scaffolding must include web/autoload_runtime.php for Drupal 11.
+   Keep destination-specific .htaccess rules and authentication when scaffolding.
+   DDEV's tracked configuration selects Drupal 11/PHP 8.3; restart DDEV after
+   changing versions. Stop its existing cc-scheduler worker until updates finish.
+
+4. Use the PHP entry point below with Drush 13: vendor/bin/drush is a shell
+   launcher, so passing that launcher directly to php will not execute commands.
+   Apply targeted stale metadata cleanup, update the database and clear caches:
+
+     php8.3 vendor/drush/drush/drush.php php:script scripts/finish-compatibility-update.php
+     php8.3 vendor/drush/drush/drush.php updatedb -y
+     php8.3 vendor/drush/drush/drush.php cache:rebuild
+     php8.3 vendor/drush/drush/drush.php updatedb:status
+
+   Add the destination's --root and --uri flags when necessary. The cleanup
+   script removes only backed-up schema entries for disabled/missing modules;
+   it does not delete content or tables. Do not import stale Drupal 10 config
+   wholesale after these updates.
+
+5. Restore exactly the destination's existing publication worker. Where cron
+   explicitly passes a Drush file to php, change only that destination's entry
+   to PHP 8.3 plus vendor/drush/drush/drush.php. The tracked run-scheduler.sh
+   already uses this entry point; DDEV supervises its one existing worker.
+   Verify its heartbeat, scheduled publication and listing-cache invalidation.
+   The preparation/cleanup helpers do not create cron jobs or enable Cloudflare.
+
+6. Leave maintenance mode, clear caches and test public/authenticated caching,
+   registration, welcome link, password setup, article return, fresh login,
+   news editing, media administration and polls. Preserve Mailpit locally.
+   Confirm content/user/vote counts are unchanged after disposable tests.
+
+SCOPE AND CHECKS
+
+This change syncs beta's tested upgrade source into local. It does not deploy
+anything to live. Keep environment-specific Cloudflare settings separate.
+Beta-only scanners, private autoload settings, diagnostic symlinks and test data
+are excluded from the repository change. Drupal 11 scans still report later
+Drupal 12/13 deprecations and optional integrations for modules not installed;
+these are not a declaration that every future-version warning is resolved.

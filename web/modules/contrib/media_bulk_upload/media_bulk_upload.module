@@ -2,12 +2,10 @@
 
 /**
  * @file
- * Contains media_upload.module.
+ * Contains custom code for media_bulk_upload.
  */
 
-use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Routing\RouteMatchInterface;
-use Drupal\media\MediaTypeInterface;
 
 /**
  * Implements hook_help().
@@ -31,7 +29,7 @@ function media_bulk_upload_help($route_name, RouteMatchInterface $route_match) {
 function media_bulk_upload_menu_links_discovered_alter(&$links) {
   if (isset($links['admin_toolbar_tools.extra_links:media_page'])) {
     /*
-     * Add the menu link under the "Content" > "Media" menu item if the "Admin Toolbar Extra Tools" module is enabled.
+     * Add the menu link.
      * @see \Drupal\admin_toolbar_tools\Plugin\Derivative\ExtraLinks::getDerivativeDefinitions()
      */
     $links['entity.media_bulk.collection']['parent'] = 'admin_toolbar_tools.extra_links:media_page';

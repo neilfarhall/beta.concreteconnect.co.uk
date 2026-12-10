@@ -16,7 +16,7 @@ class ExifPHPExtension implements ExifInterface {
    *
    * @var ExifPHPExtension|null
    */
-  static private $instance = NULL;
+  private static $instance = NULL;
 
   use StringTranslationTrait;
 
@@ -50,8 +50,6 @@ class ExifPHPExtension implements ExifInterface {
 
   /**
    * Return drupal fields related to this extension.
-   *
-   * @inheritdoc
    */
   public function getMetadataFields(array $arCckFields = []) {
     $arSections = self::getMetadataSections();

@@ -52,7 +52,7 @@
           depth this forum resides at. This will allow us to use CSS
           left-margin for indenting.
         #}
-        {% for i in 1..forum.depth if forum.depth > 0 %}<div class="indented">{% endfor %}
+        {% if forum.depth > 0 %}{% for i in 1..forum.depth %}<div class="indented">{% endfor %}{% endif %}
 
           <div {% if forum.is_container == true -%}
             colspan="4" class="forum__container-details"
@@ -71,7 +71,7 @@
             </div>
           </div>
 
-        {% for i in 1..forum.depth if forum.depth > 0 %}</div>{% endfor %}
+        {% if forum.depth > 0 %}{% for i in 1..forum.depth %}</div>{% endfor %}{% endif %}
       </td>
       {% if forum.is_container == false %}
         <td class="forum__topics">

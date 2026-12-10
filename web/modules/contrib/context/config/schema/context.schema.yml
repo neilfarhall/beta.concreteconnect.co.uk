@@ -123,9 +123,12 @@ condition.plugin.context:
 reaction.plugin.menu:
   type: reaction.plugin
   mapping:
-    menu_items:
+    menu:
       type: sequence
       label: 'Menu items'
+      sequence:
+        type: string
+        label: 'Menu link ID'
 
 reaction.plugin.page_template_suggestions:
   type: reaction.plugin
@@ -138,8 +141,14 @@ reaction.plugin.regions:
   type: reaction.plugin
   mapping:
     regions:
-      type: array
-      label: 'Regions'
+      type: sequence
+      label: 'Disabled regions per theme'
+      sequence:
+        type: sequence
+        label: 'Disabled regions'
+        sequence:
+          type: string
+          label: 'Region'
 
 reaction.plugin.theme:
   type: reaction.plugin
@@ -157,9 +166,6 @@ reaction.plugin.blocks:
     include_default_blocks:
       type: integer
       label: 'Include blocks from Block layout'
-    saved:
-      type: boolean
-      label: 'Saved'
 
 reaction.plugin.body_class:
   type: reaction.plugin

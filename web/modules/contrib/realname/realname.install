@@ -48,3 +48,10 @@ function realname_schema() {
 
   return $schema;
 }
+
+/**
+ * Delete stored real names so they are generated again.
+ */
+function realname_update_10001(): void {
+  realname_delete_all();
+}

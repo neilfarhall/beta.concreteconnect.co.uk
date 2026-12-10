@@ -3,9 +3,12 @@
 namespace Drupal\webform\Form\AdminConfig;
 
 use Drupal\Component\Utility\Bytes;
+use Drupal\Component\Utility\DeprecationHelper;
 use Drupal\Component\Utility\Environment;
 use Drupal\Component\Utility\Xss;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\filter\Entity\FilterFormat;
+use Drupal\Core\StringTranslation\ByteSizeMarkup;
 use Drupal\file\Plugin\Field\FieldType\FileItem;
 use Drupal\webform\Element\WebformHtmlEditor;
 use Drupal\webform\Element\WebformMessage;
@@ -82,7 +85,7 @@ class WebformAdminConfigElementsForm extends WebformAdminConfigBaseForm {
       '#type' => 'select',
       '#title' => $this->t('Element key pattern'),
       '#description' => $this->t('The element key pattern is used to limit the format of element keys.') . '<br/><br/>' .
-        $this->t('Please note: Automatically generated element keys are lowercased letters, numbers, and underscores'),
+      $this->t('Please note: Automatically generated element keys are lowercased letters, numbers, and underscores'),
       '#options' => [
         'a-z0-9_' => $this->t('Lowercase letters, numbers, and underscores. (i.e. element_key)'),
         'a-zA-Z0-9_' => $this->t('Letters, numbers, and underscores. (i.e. element_KEY)'),
@@ -113,6 +116,7 @@ class WebformAdminConfigElementsForm extends WebformAdminConfigBaseForm {
       '#description' => $this->t('Allowed tags are applied to any element property that may contain HTML markup. Element properties which can contain HTML markup include #title, #description, #field_prefix, and #field_suffix.'),
       '#default_value' => $config->get('element.allowed_tags'),
     ];
+
     $form['element']['wrapper_classes'] = [
       '#type' => 'webform_codemirror',
       '#title' => $this->t('Wrapper CSS classes'),
@@ -169,6 +173,27 @@ class WebformAdminConfigElementsForm extends WebformAdminConfigBaseForm {
       ],
       '#required' => 'required',
       '#default_value' => $config->get('element.default_section_title_tag'),
+    ];
+
+    // Element: Text format.
+    $formats = [];
+    foreach (FilterFormat::loadMultiple() as $format) {
+      if ($format->status()) {
+        $formats[$format->id()] = $format->label();
+      }
+    }
+    $form['text_format'] = [
+      '#type' => 'details',
+      '#title' => $this->t('Text format settings'),
+      '#tree' => TRUE,
+      '#access' => $this->currentUser()->hasPermission('administer site configuration'),
+    ];
+    $form['text_format']['allowed_formats'] = [
+      '#type' => 'checkboxes',
+      '#title' => $this->t('Allowed text formats for submissions'),
+      '#description' => $this->t('Leave blank to allow enabled formats that escape HTML or restrict HTML to safe tags. An explicit selection may include other formats, such as Markdown. Review each format before allowing it.'),
+      '#options' => $formats,
+      '#default_value' => $config->get('text_format.allowed_formats') ?? [],
     ];
 
     // Element: HTML Editor.
@@ -236,7 +261,7 @@ class WebformAdminConfigElementsForm extends WebformAdminConfigBaseForm {
     $form['html_editor']['format_container']['warning_message'] = [
       '#type' => 'webform_message',
       '#message_message' => $this->t('Files uploaded via the CKEditor file dialog to webform elements, settings, and configuration will not be exportable.') . '<br/>' .
-        '<strong>' . $this->t('All files must be uploaded to your production environment and then copied to development and local environment.') . '</strong>',
+      '<strong>' . $this->t('All files must be uploaded to your production environment and then copied to development and local environment.') . '</strong>',
       '#message_type' => 'warning',
       '#message_close' => TRUE,
       '#message_storage' => WebformMessage::STORAGE_SESSION,
@@ -276,14 +301,14 @@ class WebformAdminConfigElementsForm extends WebformAdminConfigBaseForm {
       '#type' => 'textfield',
       '#title' => $this->t('Default empty option required'),
       '#description' => $this->t('The label to show for the first default option for a required select menus.') . '<br /><br />' .
-        $this->t('Defaults to: %value', ['%value' => $this->t('- Select -')]),
+      $this->t('Defaults to: %value', ['%value' => $this->t('- Select -')]),
       '#default_value' => $config->get('element.default_empty_option_required'),
     ];
     $form['select']['default_empty_option_optional'] = [
       '#type' => 'textfield',
       '#title' => $this->t('Default empty option optional'),
       '#description' => $this->t('The label to show for the first default option for an optional select menus.') . '<br /><br />' .
-        $this->t('Defaults to: %value', ['%value' => $this->t('- None -')]),
+      $this->t('Defaults to: %value', ['%value' => $this->t('- None -')]),
       '#default_value' => $config->get('element.default_empty_option_optional'),
     ];
 
@@ -312,7 +337,7 @@ class WebformAdminConfigElementsForm extends WebformAdminConfigBaseForm {
       '#type' => 'checkbox',
       '#title' => $this->t('Allow files to be uploaded to public file system'),
       '#description' => $this->t('Allowing public file uploads is dangerous for webforms that are available to anonymous and/or untrusted users.') . ' ' .
-        $this->t('For more information see: <a href="https://www.drupal.org/psa-2016-003">DRUPAL-PSA-2016-003</a>'),
+      $this->t('For more information see: <a href="https://www.drupal.org/psa-2016-003">DRUPAL-PSA-2016-003</a>'),
       '#return_value' => TRUE,
       '#default_value' => $config->get('file.file_public'),
     ];
@@ -338,8 +363,8 @@ class WebformAdminConfigElementsForm extends WebformAdminConfigBaseForm {
       '#type' => 'textfield',
       '#title' => $this->t('Default maximum file upload size'),
       '#description' => $this->t('Enter a value like "512" (bytes), "80 KB" (kilobytes) or "50 MB" (megabytes) in order to restrict the allowed file size. If left empty the file sizes will be limited only by PHP\'s maximum post and file upload sizes.')
-        . '<br /><br />'
-        . $this->t('Current limit: %limit', ['%limit' => format_size(Environment::getUploadMaxSize())]),
+      . '<br /><br />'
+      . $this->t('Current limit: %limit', ['%limit' => ByteSizeMarkup::create(Environment::getUploadMaxSize())]),
       '#element_validate' => [[get_class($this), 'validateMaxFilesize']],
       '#size' => 10,
       '#default_value' => $config->get('file.default_max_filesize'),
@@ -351,6 +376,13 @@ class WebformAdminConfigElementsForm extends WebformAdminConfigBaseForm {
       '#element_validate' => [[get_class($this), 'validateMaxFilesize']],
       '#size' => 10,
       '#default_value' => $config->get('settings.default_form_file_limit'),
+    ];
+    $form['file']['default_form_file_limit_message'] = [
+      '#type' => 'webform_html_editor',
+      '#title' => $this->t('Default file upload limit per form message'),
+      '#description' => $this->t('Enter message to be displayed when file upload limit is reached. You may use %quota as a placeholder.'),
+      '#default_value' => $config->get('settings.default_form_file_limit_message'),
+      '#required' => TRUE,
     ];
     $file_types = [
       'managed_file' => 'file',
@@ -387,12 +419,12 @@ class WebformAdminConfigElementsForm extends WebformAdminConfigBaseForm {
     $form['types']['excluded_elements']['#header']['description']['width'] = '50%';
     // Add warning to all password elements.
     foreach ($form['types']['excluded_elements']['#options'] as $element_type => &$excluded_element_option) {
-      if (strpos($element_type, 'password') !== FALSE) {
+      if (str_contains($element_type, 'password')) {
         $excluded_element_option['description']['data']['message'] = [
           '#type' => 'webform_message',
           '#message_type' => 'warning',
           '#message_message' => $this->t('Webform submissions store passwords as plain text.') . ' ' .
-            $this->t('Any webform that includes this element should enable <a href=":href">encryption</a>.', [':href' => 'https://www.drupal.org/project/webform_encrypt']),
+          $this->t('Any webform that includes this element should enable <a href=":href">encryption</a>.', [':href' => 'https://www.drupal.org/project/webform_encrypt']),
           '#attributes' => ['class' => ['js-form-wrapper']],
           '#states' => [
             'visible' => [
@@ -452,7 +484,7 @@ class WebformAdminConfigElementsForm extends WebformAdminConfigBaseForm {
         '#parents' => ['format', $element_id, 'item'],
         '#states' => $element_plugin_states,
       ];
-      $item_default_format = $element_plugin->getItemDefaultFormat();
+      $item_default_format = $element_plugin->getItemDefaultFormat() ?? '';
       $item_default_format_label = $item_formats[$item_default_format] ?? $item_default_format;
       if ($item_default_format_label) {
         $row['item']['#field_suffix'] = [
@@ -524,13 +556,21 @@ class WebformAdminConfigElementsForm extends WebformAdminConfigBaseForm {
     );
 
     $config->set('html_editor', $form_state->getValue('html_editor'));
+    if ($this->currentUser()->hasPermission('administer site configuration')) {
+      $allowed_formats = array_values(array_filter($form_state->getValue(['text_format', 'allowed_formats']) ?? []));
+      if ($allowed_formats || $config->get('text_format.allowed_formats') !== NULL) {
+        $config->set('text_format.allowed_formats', $allowed_formats);
+      }
+    }
+
+    $config->set('format', $format);
 
     $file = $form_state->getValue('file');
     $config->set('settings.default_form_file_limit', $file['default_form_file_limit']);
     unset($file['default_form_file_limit']);
+    $config->set('settings.default_form_file_limit_message', $file['default_form_file_limit_message']);
+    unset($file['default_form_file_limit_message']);
     $config->set('file', $file);
-
-    $config->set('format', $format);
 
     parent::submitForm($form, $form_state);
 
@@ -540,7 +580,12 @@ class WebformAdminConfigElementsForm extends WebformAdminConfigBaseForm {
 
     // Reset libraries cached.
     // @see webform_library_info_build()
-    \Drupal::service('library.discovery')->clearCachedDefinitions();
+    DeprecationHelper::backwardsCompatibleCall(
+      currentVersion: \Drupal::VERSION,
+      deprecatedVersion: '11.1',
+      currentCallable: fn() => \Drupal::service('library.discovery')->clear(),
+      deprecatedCallable: fn() => \Drupal::service('library.discovery')->clearCachedDefinitions(),
+    );
   }
 
   /**

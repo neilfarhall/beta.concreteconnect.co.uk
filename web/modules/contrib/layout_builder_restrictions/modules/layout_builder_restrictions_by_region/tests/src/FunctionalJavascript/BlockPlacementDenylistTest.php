@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Drupal\Tests\layout_builder_restrictions_by_region\FunctionalJavascript;
 
 use Drupal\Tests\layout_builder_restrictions\FunctionalJavascript\LayoutBuilderRestrictionsTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Demonstrate that blocks can be individually restricted.
- *
- * @group layout_builder_restrictions_by_region
  */
+#[Group('layout_builder_restrictions_by_region')]
+#[RunTestsInSeparateProcesses]
 class BlockPlacementDenylistTest extends LayoutBuilderRestrictionsTestBase {
 
   /**
@@ -57,7 +59,7 @@ class BlockPlacementDenylistTest extends LayoutBuilderRestrictionsTestBase {
     ];
     $config = \Drupal::service('config.factory')->getEditable('layout_builder_restrictions.plugins');
     $config->set('plugin_config', $layout_builder_restrictions_plugins)->save();
-    $this->getSession()->resizeWindow(900, 2000);
+    $this->getSession()->resizeWindow(1600, 2000);
   }
 
   /**
@@ -201,14 +203,19 @@ class BlockPlacementDenylistTest extends LayoutBuilderRestrictionsTestBase {
     $this->navigateToNodeLayout($node_id);
     // Remove default one-column layout and replace with two-column layout.
     $this->clickLink('Remove Section 1');
-    $this->assertNotEmpty($assert_session->waitForText('Remove'));
-    $page->pressButton('Remove');
+    $button = $assert_session->waitForButton('Remove');
+    $this->assertNotEmpty($button);
+    $button->press();
+    $this->assertNotEmpty($assert_session->waitForElementRemoved('css', '.layout-builder-remove-section.confirmation'));
+    $page->pressButton('Save');
+    $this->navigateToNodeLayout($node_id);
     $this->assertNotEmpty($assert_session->waitForLink('Add section'));
     $this->clickLink('Add section');
     $this->assertNotEmpty($assert_session->waitForLink('Two column'));
     $this->clickLink('Two column');
     $this->assertNotEmpty($assert_session->waitForText('Configure section'));
-    $element = $page->find('xpath', '//*[contains(@class, "ui-dialog-off-canvas")]//*[starts-with(@id,"edit-actions-submit--")]');
+    $element = $assert_session->waitForElementVisible('css', '.ui-dialog-off-canvas [id^="edit-actions-submit--"]');
+    $this->assertNotEmpty($element);
     $element->click();
     $this->assertNotEmpty($assert_session->waitForElementRemoved('css', '.ui-dialog-off-canvas'));
 
@@ -281,7 +288,7 @@ class BlockPlacementDenylistTest extends LayoutBuilderRestrictionsTestBase {
     $element = $page->find('xpath', '//*[@id="edit-layout-builder-restrictions-allowed-blocks-by-layout-layout-twocol-section-table"]/tbody/tr[@data-region="first"]//a');
     $element->click();
     $this->assertNotEmpty($assert_session->waitForText('Allowed blocks'));
-
+    $this->assertNotEmpty($assert_session->waitForText('Restrict specific Content fields blocks'));
     $assert_session->checkboxChecked('Restrict specific Content fields blocks:');
     $assert_session->checkboxNotChecked('Allow all existing & new Content fields blocks.');
     $assert_session->checkboxChecked('Allow all existing & new Inline blocks blocks.');
@@ -352,7 +359,7 @@ class BlockPlacementDenylistTest extends LayoutBuilderRestrictionsTestBase {
     $this->navigateToNodeSettingsTray($node_id);
     $assert_session->linkExists('Body');
     // ... but other 'content' fields aren't.
-    $assert_session->linkNotExists('Promoted to front page');
+    $assert_session->linkNotExists('Authored by');
     $assert_session->linkNotExists('Sticky at top of lists');
     // "Basic" Content blocks are allowed.
     $assert_session->linkExists('Basic Block 1');
@@ -370,8 +377,9 @@ class BlockPlacementDenylistTest extends LayoutBuilderRestrictionsTestBase {
     $element = $page->find('xpath', '//*[@id="edit-layout-builder-restrictions-allowed-blocks-by-layout-layout-twocol-section-table"]/tbody/tr[@data-region="first"]//a');
     $element->click();
     $this->assertNotEmpty($assert_session->waitForText('Allowed blocks'));
-
+    $this->assertNotEmpty($assert_session->waitForText('Content block'));
     $element = $page->find('xpath', '//*[starts-with(@id, "edit-allowed-blocks-custom-blocks-restriction-denylisted--")]');
+    $this->assertNotEmpty($element);
     $element->click();
     $custom_blocks = $page->findAll('xpath', '//*[starts-with(@id, "edit-allowed-blocks-custom-blocks-allowed-blocks-")]');
     foreach ($custom_blocks as $block) {
@@ -404,8 +412,13 @@ class BlockPlacementDenylistTest extends LayoutBuilderRestrictionsTestBase {
     $element->click();
     $this->assertNotEmpty($assert_session->waitForText('Allowed blocks'));
 
-    // System blocks are disallowed.
-    $element = $page->find('xpath', '//*[starts-with(@id, "edit-allowed-blocks-system-restriction-allowlisted--")]');
+    // System blocks are disallowed. Wait for the control in the modal and
+    // bring it into view before WebDriver moves the pointer to it.
+    $locator = '#drupal-modal input[id^="edit-allowed-blocks-system-restriction-allowlisted--"]';
+    $element = $assert_session->waitForElementVisible('css', $locator);
+    $this->assertNotEmpty($element);
+    $selector = json_encode($locator, JSON_THROW_ON_ERROR);
+    $this->getSession()->executeScript("document.querySelector($selector).scrollIntoView({behavior: 'instant', block: 'center'});");
     $element->click();
     $element = $page->find('xpath', '//*[starts-with(@id,"edit-submit--")]');
     $element->click();
@@ -483,8 +496,10 @@ class BlockPlacementDenylistTest extends LayoutBuilderRestrictionsTestBase {
     $this->assertNotEmpty($assert_session->waitForLink('Three column'));
     $this->clickLink('Three column');
     $this->assertNotEmpty($assert_session->waitForText('Configure section'));
-    $element = $page->find('xpath', '//*[contains(@class, "ui-dialog-off-canvas")]//*[starts-with(@id,"edit-actions-submit--")]');
+    $element = $assert_session->waitForElementVisible('css', '.ui-dialog-off-canvas [id^="edit-actions-submit--"]');
+    $this->assertNotEmpty($element);
     $element->click();
+    $this->assertNotEmpty($assert_session->waitForElementRemoved('css', '.ui-dialog-off-canvas'));
     $this->assertNotEmpty($assert_session->waitForText('Save'));
     $page->pressButton('Save');
 
@@ -510,15 +525,15 @@ class BlockPlacementDenylistTest extends LayoutBuilderRestrictionsTestBase {
     $this->navigateToNodeLayout($node_id);
     $element = $page->find('xpath', '//*[contains(@class, "layout--twocol-section")]/*[contains(@class, "layout__region--first")]//a');
     $element->click();
-    $this->assertNotEmpty($assert_session->waitForLink('Promoted to front page'));
-    $assert_session->linkExists('Promoted to front page');
+    $this->assertNotEmpty($assert_session->waitForLink('Authored by'));
+    $assert_session->linkExists('Authored by');
     $page->pressButton('Close');
     $this->assertNotEmpty($assert_session->waitForElementRemoved('css', '.ui-dialog-off-canvas'));
 
     $element = $page->find('xpath', '//*[contains(@class, "layout--twocol-section")]/*[contains(@class, "layout__region--second")]//a');
     $element->click();
-    $this->assertNotEmpty($assert_session->waitForLink('Promoted to front page'));
-    $assert_session->linkExists('Promoted to front page');
+    $this->assertNotEmpty($assert_session->waitForLink('Authored by'));
+    $assert_session->linkExists('Authored by');
     $page->pressButton('Close');
     $this->assertNotEmpty($assert_session->waitForText('Save'));
     $page->pressButton('Save');
@@ -529,7 +544,7 @@ class BlockPlacementDenylistTest extends LayoutBuilderRestrictionsTestBase {
     $element->click();
     $element = $page->find('xpath', '//*[@id="edit-layout-builder-restrictions-allowed-blocks-by-layout-layout-twocol-section-table"]/tbody/tr[@data-region="all_regions"]//a');
     $element->click();
-    $this->assertNotEmpty($assert_session->waitForText('Allowed blocks'));
+    $this->assertNotEmpty($assert_session->waitForElementVisible('css', '#drupal-modal .form-item-allowed-blocks-content-fields-restriction input'));
 
     $assert_session->checkboxChecked('Allow all existing & new Content fields blocks.');
     $assert_session->checkboxNotChecked('Restrict specific Content fields blocks:');
@@ -550,14 +565,14 @@ class BlockPlacementDenylistTest extends LayoutBuilderRestrictionsTestBase {
     $element = $page->find('xpath', '//*[contains(@class, "layout--twocol-section")]/*[contains(@class, "layout__region--first")]//a');
     $element->click();
     $this->assertNotEmpty($assert_session->waitForText('Choose a block'));
-    $assert_session->linkNotExists('Promoted to front page');
+    $assert_session->linkNotExists('Authored by');
     $page->pressButton('Close');
     $this->assertNotEmpty($assert_session->waitForElementRemoved('css', '.ui-dialog-off-canvas'));
 
     $element = $page->find('xpath', '//*[contains(@class, "layout--twocol-section")]/*[contains(@class, "layout__region--second")]//a');
     $element->click();
     $this->assertNotEmpty($assert_session->waitForText('Choose a block'));
-    $assert_session->linkNotExists('Promoted to front page');
+    $assert_session->linkNotExists('Authored by');
     $page->pressButton('Close');
     $this->assertNotEmpty($assert_session->waitForElementRemoved('css', '.ui-dialog-off-canvas'));
 

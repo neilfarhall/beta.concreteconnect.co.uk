@@ -1,4 +1,3 @@
-
 /**
  * @file
  * Base stylesheet for the Poll module.
@@ -13,7 +12,7 @@
   background-color: #ddd;
 }
 .poll .bar .foreground {
-  background-color: #000;
-  height: 1em;
   float: left; /* LTR */
+  height: 1em;
+  background-color: #000;
 }

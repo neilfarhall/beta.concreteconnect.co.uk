@@ -2,6 +2,8 @@
 
 namespace Drupal\exif;
 
+use Drupal\Component\Utility\DeprecationHelper;
+use Drupal\Core\File\FileExists;
 use Drupal\Component\Utility\Html;
 use Drupal\Component\Utility\Unicode;
 use Drupal\Core\Datetime\DrupalDateTime;
@@ -188,8 +190,8 @@ class ExifContent {
       $exif = ExifFactory::getExifInterface();
       $exif_fields = $this->filterFieldsOnSettings($entityType, $entity);
       $exif_fields = $exif->getMetadataFields($exif_fields);
-      if (!$update && isset($entity->original)) {
-        $original = $entity->original;
+      if (!$update && DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => $entity->getOriginal() !== NULL, fn() => isset($entity->original))) {
+        $original = DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => $entity->getOriginal(), fn() => $entity->original);
         foreach ($exif_fields as $drupal_field => $metadata_field_descriptor) {
           $field_name = $drupal_field;
           $field = $entity->get($field_name);
@@ -356,8 +358,12 @@ class ExifContent {
         $nbImages = count($image_field_instance->getValue());
         $result = [];
         for ($i = 0; $i < $nbImages; $i++) {
-          $result[$i] = [];
           $tmp = $image_field_instance->get($i)->entity;
+          // Skip if the file entity no longer exists (e.g., image was removed).
+          if ($tmp === NULL) {
+            continue;
+          }
+          $result[$i] = [];
           $result[$i]['uri'] = $tmp->uri[0];
           $result[$i]['language'] = $tmp->language();
         }
@@ -377,27 +383,33 @@ class ExifContent {
   /**
    * Retrieve all metadata values from an image.
    *
-   * @param \Drupal\Core\Field\Plugin\Field\FieldType\UriItem $file_uri
-   *   The File URI to look at.
+   * @param \Drupal\Core\Field\Plugin\Field\FieldType\UriItem|string $file_uri
+   *   The File URI to look at, as either a UriItem object or a string.
    *
    * @return array
    *   A map of metadata values by key.
    */
-  private function getDataFromFileUri(UriItem $file_uri) {
-    $uri = $file_uri->getValue()['value'];
+  public function getDataFromFileUri(UriItem|string $file_uri) {
+    if ($file_uri instanceof UriItem) {
+      $uri = $file_uri->getValue()['value'];
+    }
+    else {
+      $uri = $file_uri;
+    }
 
     $scheme = \Drupal::service('stream_wrapper_manager')->getScheme($uri);
 
     // If the file isn't stored locally make a temporary copy to read the
-    // metadata from. We just assume that the temporary files are always local,
-    // hard to figure out how to handle this otherwise.
-    if (!isset(\Drupal::service('stream_wrapper_manager')
-      ->getWrappers(StreamWrapperInterface::LOCAL)[$scheme])) {
+    // metadata from. Temporary files are assumed to always be local, hard to
+    // figure out how to handle this otherwise.
+    $schemes = \Drupal::service('stream_wrapper_manager')
+      ->getWrappers(StreamWrapperInterface::LOCAL);
+    if (!isset($schemes[$scheme])) {
       // Local stream.
       $cache_key = md5($uri);
       if (empty($this->localCopiesOfRemoteFiles[$cache_key])) {
         // Create unique local file.
-        if (!($this->localCopiesOfRemoteFiles[$cache_key] = \Drupal::service('file_system')->copy($uri, 'temporary://exif_' . $cache_key . '_' . basename($uri), FileSystemInterface::EXISTS_REPLACE))) {
+        if (!($this->localCopiesOfRemoteFiles[$cache_key] = \Drupal::service('file_system')->copy($uri, 'temporary://exif_' . $cache_key . '_' . basename($uri), DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '10.3.0', fn() => FileExists::Replace, fn() => FileSystemInterface::EXISTS_REPLACE)))) {
           // Log error if creating a copy fails - but return an empty array to
           // avoid type collision.
           \Drupal::logger('exif')
@@ -415,7 +427,8 @@ class ExifContent {
 
     /** @var \Drupal\Core\File\FileSystem $file_system */
     $file_system = \Drupal::service('file_system');
-    $fullmetadata = $exif->readMetadataTags($file_system->realpath($uri));
+    $real_path = $file_system->realpath($uri);
+    $fullmetadata = $exif->readMetadataTags($real_path);
     return $fullmetadata;
   }
 

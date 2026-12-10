@@ -1,13 +1,6 @@
 <?php
-/**
- * Created by PhpStorm.
- * User: jeffreybertoen
- * Date: 05-02-19
- * Time: 07:33
- */
 
 namespace Drupal\media_bulk_upload;
-
 
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\media\MediaTypeInterface;
@@ -141,4 +134,5 @@ interface MediaSubFormManagerInterface {
    *   The default max file size.
    */
   public function getDefaultMaxFileSize();
+
 }

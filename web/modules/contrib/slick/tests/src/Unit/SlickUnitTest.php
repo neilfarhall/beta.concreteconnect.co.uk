@@ -2,22 +2,17 @@
 
 namespace Drupal\Tests\slick\Unit;
 
+use Drupal\Tests\UnitTestCase;
 use Drupal\slick\Entity\Slick;
 use Drupal\slick\SlickDefault;
-use Drupal\Tests\UnitTestCase;
 
 /**
- * @coversDefaultClass \Drupal\slick\Entity\Slick
- *
- * @group slick
+ * Testing \Drupal\slick\Entity\Slick.
  */
 class SlickUnitTest extends UnitTestCase {
 
   /**
    * Tests for slick entity methods.
-   *
-   * @covers \Drupal\slick\SlickDefault::jsSettings
-   * @covers ::getDependentOptions
    */
   public function testSlickEntity() {
     $js_settings = SlickDefault::jsSettings();

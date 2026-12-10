@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Drupal\Tests\media_entity_pinterest\Unit;
 
 use Drupal\Core\Field\Plugin\Field\FieldType\StringLongItem;
@@ -55,12 +57,24 @@ class ConstraintsTest extends UnitTestCase {
   /**
    * Provides test data for testPinEmbedCodeConstraint().
    */
-  public function embedCodeProvider() {
+  public static function embedCodeProvider() {
     return [
-      'valid Pin URL' => ['https://www.pinterest.com/pin/15199717473573848/', 0],
-      'valid Board URL' => ['https://www.pinterest.com/heathceramics/behind-the-scenes/', 0],
-      'valid Board Section URL' => ['https://www.pinterest.com/heathceramics/favorite-places-and-spaces/a-cabin-by-heath/', 0],
-      'valid user URL' => ['https://www.pinterest.com/heathceramics/', 0],
+      'valid Pin URL' => [
+        'https://www.pinterest.com/pin/15199717473573848/',
+        0,
+      ],
+      'valid Board URL' => [
+        'https://www.pinterest.com/heathceramics/behind-the-scenes/',
+        0,
+      ],
+      'valid Board Section URL' => [
+        'https://www.pinterest.com/heathceramics/favorite-places-and-spaces/a-cabin-by-heath/',
+        0,
+      ],
+      'valid user URL' => [
+        'https://www.pinterest.com/heathceramics/',
+        0,
+      ],
     ];
   }
 

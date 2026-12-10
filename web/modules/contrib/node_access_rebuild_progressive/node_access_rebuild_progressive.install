@@ -2,6 +2,13 @@
 
 /**
  * @file
+ */
+
+use Drupal\Component\Utility\DeprecationHelper;
+use Drupal\node\NodeAccessRebuild;
+
+/**
+ * @file
  * The install file for install hooks, uninstall hooks, update hooks.
  */
 
@@ -10,5 +17,5 @@
  */
 function node_access_rebuild_progressive_uninstall(): void {
   // Make sure to not leave any unprocessed node.
-  node_access_needs_rebuild(TRUE);
+  DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.4.0', fn() => \Drupal::service(NodeAccessRebuild::class)->setNeedsRebuild(TRUE), fn() => node_access_needs_rebuild(TRUE));
 }

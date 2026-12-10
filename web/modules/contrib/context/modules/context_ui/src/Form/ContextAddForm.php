@@ -27,6 +27,8 @@ class ContextAddForm extends ContextFormBase {
     $formState->setRedirect('entity.context.edit_form', [
       'context' => $this->entity->id(),
     ]);
+
+    return $status;
   }
 
 }

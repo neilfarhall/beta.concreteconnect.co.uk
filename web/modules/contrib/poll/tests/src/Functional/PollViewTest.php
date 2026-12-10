@@ -12,7 +12,7 @@ class PollViewTest extends PollTestBase {
   /**
    * Test with/without permission and with/without a poll.
    */
-  function testAdminView() {
+  public function testAdminView() {
     $this->drupalGet('admin/content/poll');
     $this->assertSession()->statusCodeEquals(200);
     $this->assertSession()->pageTextContains($this->poll->label());
@@ -28,4 +28,5 @@ class PollViewTest extends PollTestBase {
     $this->drupalGet('admin/content/poll');
     $this->assertSession()->statusCodeEquals(403);
   }
+
 }

@@ -1,7 +1,7 @@
 name: 'Twitter Embed'
 type: module
 description: 'Simple embed of Twitter widgets, without OAuth.'
-core_version_requirement: ^8 || ^9 || ^10
+core_version_requirement: ^10.3 || ^11
 package: 'Twitter'
 dependencies:
   - drupal:field

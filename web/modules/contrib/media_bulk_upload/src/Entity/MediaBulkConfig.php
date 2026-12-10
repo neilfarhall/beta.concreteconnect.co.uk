@@ -9,9 +9,9 @@ use Drupal\Core\Config\Entity\ConfigEntityBase;
  *
  * @ConfigEntityType(
  *   id = "media_bulk_config",
- *   label = @Translation("Media Bulk Config"),
+ *   label = @Translation("Media bulk upload configuration"),
  *   handlers = {
- *     "view_builder" = "Drupal\Core\Entity\EntityViewBuilder",
+ *     "view_builder" = "NULL",
  *     "list_builder" = "Drupal\media_bulk_upload\MediaBulkConfigListBuilder",
  *     "form" = {
  *       "add" = "Drupal\media_bulk_upload\Form\MediaBulkConfigForm",
@@ -35,13 +35,11 @@ use Drupal\Core\Config\Entity\ConfigEntityBase;
  *     "label",
  *     "uuid",
  *     "media_types",
- *     "show_alt",
- *     "show_title",
  *     "form_mode",
  *     "upload_location",
  *   },
  *   links = {
- *     "canonical" = "/admin/config/media/media-bulk-config/{media_bulk_config}",
+ *     "canonical" = "/admin/config/media/media-bulk-config/{media_bulk_config}/edit",
  *     "add-form" = "/admin/config/media/media-bulk-config/add",
  *     "edit-form" = "/admin/config/media/media-bulk-config/{media_bulk_config}/edit",
  *     "delete-form" = "/admin/config/media/media-bulk-config/{media_bulk_config}/delete",

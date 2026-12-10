@@ -1,1 +1,5 @@
 .DS_Store
+
+# Ignore editor settings.
+/.idea
+/.vscode

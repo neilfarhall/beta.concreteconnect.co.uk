@@ -1,0 +1,11 @@
+# Cloudflare Purge module libraries.
+
+form:
+  css:
+    theme:
+      css/cloudflare-purge-form.css: {}
+
+navigation:
+  css:
+    theme:
+      css/cloudflare-purge-nav.css: {}

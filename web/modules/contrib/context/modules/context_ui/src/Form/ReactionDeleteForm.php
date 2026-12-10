@@ -3,19 +3,21 @@
 namespace Drupal\context_ui\Form;
 
 use Drupal\Core\Ajax\AjaxResponse;
-use Drupal\context\ContextManager;
 use Drupal\context\ContextInterface;
 use Drupal\Core\Ajax\ReplaceCommand;
 use Drupal\Core\Form\ConfirmFormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Ajax\CloseModalDialogCommand;
-use Symfony\Component\DependencyInjection\ContainerInterface;
-use Drupal\Core\DependencyInjection\ContainerInjectionInterface;
+use Drupal\context\ContextManager;
+use Drupal\Core\DependencyInjection\AutowireTrait;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Provides a context reaction delete form.
  */
-class ReactionDeleteForm extends ConfirmFormBase implements ContainerInjectionInterface {
+class ReactionDeleteForm extends ConfirmFormBase {
+
+  use AutowireTrait;
 
   /**
    * The Context module context manager.
@@ -39,22 +41,16 @@ class ReactionDeleteForm extends ConfirmFormBase implements ContainerInjectionIn
   protected $contextManager;
 
   /**
-   * Construct.
+   * Constructs a new ReactionDeleteForm.
    *
    * @param \Drupal\context\ContextManager $contextManager
    *   The Context module context manager.
    */
-  public function __construct(ContextManager $contextManager) {
+  public function __construct(
+    #[Autowire(service: 'context.manager')]
+    ContextManager $contextManager,
+  ) {
     $this->contextManager = $contextManager;
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public static function create(ContainerInterface $container) {
-    return new static(
-      $container->get('context.manager')
-    );
   }
 
   /**
@@ -92,7 +88,7 @@ class ReactionDeleteForm extends ConfirmFormBase implements ContainerInjectionIn
   /**
    * {@inheritdoc}
    */
-  public function buildForm(array $form, FormStateInterface $form_state, ContextInterface $context = NULL, $reaction_id = NULL) {
+  public function buildForm(array $form, FormStateInterface $form_state, ?ContextInterface $context = NULL, $reaction_id = NULL) {
     $this->context = $context;
     $this->reaction = $this->context->getReaction($reaction_id);
 

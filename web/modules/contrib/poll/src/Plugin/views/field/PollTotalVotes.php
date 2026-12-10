@@ -3,9 +3,10 @@
 namespace Drupal\poll\Plugin\views\field;
 
 use Drupal\poll\Entity\Poll;
+use Drupal\poll\PollVoteStorageInterface;
 use Drupal\views\Plugin\views\field\FieldPluginBase;
 use Drupal\views\ResultRow;
-
+use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Field handler which shows the total votes for a poll.
@@ -15,15 +16,29 @@ use Drupal\views\ResultRow;
 class PollTotalVotes extends FieldPluginBase {
 
   /**
-   * @param \Drupal\views\ResultRow $values
-   * @return mixed
+   * The poll vote storage service.
+   *
+   * @var \Drupal\poll\PollVoteStorageInterface
    */
-  function render(ResultRow $values) {
-    /** @var \Drupal\poll\PollVoteStorage $vote_storage */
-    $vote_storage = \Drupal::service('poll_vote.storage');
+  protected PollVoteStorageInterface $pollVoteStorage;
+
+  /**
+   * {@inheritdoc}
+   */
+  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition) {
+    $instance = parent::create($container, $configuration, $plugin_id, $plugin_definition);
+    $instance->pollVoteStorage = $container->get('poll_vote.storage');
+    return $instance;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function render(ResultRow $values) {
     $entity = Poll::load($this->getValue($values));
-    $build['#markup'] = $vote_storage->getTotalVotes($entity);
+    $build['#markup'] = $this->pollVoteStorage->getTotalVotes($entity);
     $build['#cache']['tags'][] = 'poll-votes:' . $entity->id();
     return $build;
   }
+
 }

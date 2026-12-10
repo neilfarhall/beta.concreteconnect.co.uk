@@ -31,6 +31,15 @@ class PollForm extends ContentEntityForm {
       }
     }
 
+    $form['anonymous_vote_restriction']['#states'] = [
+      'visible' => [
+        'input[name="anonymous_vote_allow[value]"]' => ['checked' => TRUE],
+      ],
+      'required' => [
+        'input[name="anonymous_vote_allow[value]"]' => ['checked' => TRUE],
+      ],
+    ];
+
     $form['#attached'] = ['library' => ['poll/admin']];
 
     return $form;
@@ -41,15 +50,16 @@ class PollForm extends ContentEntityForm {
    */
   public function validateForm(array &$form, FormStateInterface $form_state) {
     $poll = $this->buildEntity($form, $form_state);
-    // Check for duplicate titles.
+    /** @var \Drupal\poll\PollStorage $poll_storage */
     $poll_storage = $this->entityTypeManager->getStorage('poll');
+    // Check for duplicate titles.
     $result = $poll_storage->getPollDuplicates($poll);
     foreach ($result as $item) {
       if (strcasecmp($item->label(), $poll->label()) == 0) {
-        $form_state->setErrorByName('question', $this->t('A feed named %feed already exists. Enter a unique question.', array('%feed' => $poll->label())));
+        $form_state->setErrorByName('question', $this->t('A poll named %poll already exists. Enter a unique question.', ['%poll' => $poll->label()]));
       }
     }
-    parent::validateForm($form, $form_state);
+    return parent::validateForm($form, $form_state);
   }
 
   /**
@@ -58,16 +68,26 @@ class PollForm extends ContentEntityForm {
   public function save(array $form, FormStateInterface $form_state) {
     $poll = $this->entity;
     $insert = (bool) $poll->id();
-    $poll->save();
+    $status = $poll->save();
     if ($insert) {
-      $this->messenger()->addMessage($this->t('The poll %poll has been updated.', array('%poll' => $poll->label())));
+      $this->messenger()->addMessage($this->t('The poll %poll has been updated.', ['%poll' => $poll->label()]));
     }
     else {
-      \Drupal::logger('poll')->notice('Poll %poll added.', array('%poll' => $poll->label(), 'link' => $poll->toLink()->toString()));
-      $this->messenger()->addMessage($this->t('The poll %poll has been added.', array('%poll' => $poll->label())));
+      $this->logger('poll')->notice('Poll %poll added.', [
+        '%poll' => $poll->label(),
+        'link' => $poll->toLink()->toString(),
+      ]);
+      $this->messenger()->addMessage($this->t('The poll %poll has been added.', ['%poll' => $poll->label()]));
     }
 
-    $form_state->setRedirect('poll.poll_list');
+    if ($poll->id()) {
+      $form_state->setRedirect(
+        'entity.poll.canonical',
+        ['poll' => $poll->id()]
+      );
+    }
+
+    return $status;
   }
 
 }

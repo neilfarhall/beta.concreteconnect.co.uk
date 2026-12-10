@@ -2,12 +2,11 @@
 
 namespace Drupal\media_bulk_upload;
 
-
 use Drupal\media\MediaTypeInterface;
 use Drupal\media_bulk_upload\Entity\MediaBulkConfigInterface;
 
 /**
- * Interface MediaTypeManagerInterface
+ * An interface for media type manager.
  *
  * @package Drupal\media_bulk_upload
  */
@@ -88,7 +87,7 @@ interface MediaTypeManagerInterface {
    * Get Media Types configured for the Media Bulk Upload Form.
    *
    * @param \Drupal\media_bulk_upload\Entity\MediaBulkConfigInterface $mediaBulkConfig
-   *   Media Bulk Config.
+   *   Media Bulk Configuration instance.
    *
    * @return \Drupal\media\MediaTypeInterface[]
    *   Media Types.
@@ -97,4 +96,5 @@ interface MediaTypeManagerInterface {
    * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
    */
   public function getBulkMediaTypes(MediaBulkConfigInterface $mediaBulkConfig);
+
 }

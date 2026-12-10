@@ -87,7 +87,7 @@ function themag_form_system_theme_settings_alter(&$form, FormStateInterface &$fo
     '#default_value' => theme_get_setting('themag_header_style'),
     '#description' => t('Choose a header for your site.
       You can also choose a "Custom Header" and create your own header by editing the
-      "<strong>' . drupal_get_path('theme', 'themag_st') . '/templates/header/custom_header.inc</strong>" file.'),
+      "<strong>' . \Drupal::service('extension.list.theme')->getPath('themag_st') . '/templates/header/custom_header.inc</strong>" file.'),
   );
 
   // Header Banner
@@ -380,14 +380,14 @@ function themag_form_system_theme_settings_alter(&$form, FormStateInterface &$fo
   $form['advanced']['css_js_files']['themag_use_custom_css_file'] = array(
     '#type' => 'checkbox',
     '#title' => t('Enable custom.css'),
-    '#description' => t('You can override existing styles by writing extra CSS in the "' . drupal_get_path('theme', 'themag_st') . '/assets/css/custom.css" file.'),
+    '#description' => t('You can override existing styles by writing extra CSS in the "' . \Drupal::service('extension.list.theme')->getPath('themag_st') . '/assets/css/custom.css" file.'),
     '#default_value' => theme_get_setting('themag_use_custom_css_file'),
   );
 
   $form['advanced']['css_js_files']['themag_use_custom_js_file'] = array(
     '#type' => 'checkbox',
     '#title' => t('Enable custom.js'),
-    '#description' => t('Write your own JavaSscript code in the' . drupal_get_path('theme', 'themag_st') . '/assets/js/custom.js" file.'),
+    '#description' => t('Write your own JavaSscript code in the' . \Drupal::service('extension.list.theme')->getPath('themag_st') . '/assets/js/custom.js" file.'),
     '#default_value' => theme_get_setting('themag_use_custom_js_file'),
   );
 
@@ -405,7 +405,7 @@ function themag_form_system_theme_settings_alter(&$form, FormStateInterface &$fo
     '#default_value' => theme_get_setting('themag_additional_css'),
     '#description' => t('Use this field to make small theme tweaks,
       or to add some custom CSS styles. If you plan to make more significant
-      style changes please use "<strong>' . drupal_get_path('theme', 'themag') . '/assets/css/custom.css</strong>".
+      style changes please use "<strong>' . \Drupal::service('extension.list.theme')->getPath('themag') . '/assets/css/custom.css</strong>".
       The style from this field will override custom.css styles. Note: Please use the code without &lt;style&gt; tag included.'),
   );
 

@@ -8,7 +8,7 @@ dependencies:
   - drupal:views
   - entityqueue:entityqueue
 
-# Information added by Drupal.org packaging script on 2025-09-08
-version: '8.x-1.10'
+# Information added by Drupal.org packaging script on 2026-10-06
+version: '8.x-1.13'
 project: 'entityqueue'
-datestamp: 1757318204
+datestamp: 1791273775

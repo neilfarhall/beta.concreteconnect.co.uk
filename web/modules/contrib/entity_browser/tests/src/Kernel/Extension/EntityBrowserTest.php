@@ -2,6 +2,8 @@
 
 namespace Drupal\Tests\entity_browser\Kernel\Extension;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\Component\FileCache\FileCacheFactory;
 use Drupal\Component\Plugin\Exception\PluginException;
 use Drupal\Core\Config\Entity\ConfigEntityStorage;
@@ -21,6 +23,8 @@ use Symfony\Component\Routing\RouteCollection;
  *
  * @group entity_browser
  */
+#[Group('entity_browser')]
+#[RunTestsInSeparateProcesses]
 class EntityBrowserTest extends KernelTestBase {
 
   /**
@@ -69,8 +73,6 @@ class EntityBrowserTest extends KernelTestBase {
     $this->controller = $this->container->get('entity_type.manager')->getStorage('entity_browser');
     $this->widgetUUID = $this->container->get('uuid')->generate();
     $this->routeProvider = $this->container->get('router.route_provider');
-
-    $this->installSchema('system', ['sequences']);
     View::create(['id' => 'test_view'])->save();
   }
 
@@ -94,7 +96,10 @@ class EntityBrowserTest extends KernelTestBase {
       'name' => 'test_browser',
       'label' => 'Testing entity browser instance',
       'display' => 'standalone',
-      'display_configuration' => ['path' => 'test-browser-test'],
+      'display_configuration' => [
+        'path' => 'test-browser-test',
+        'use_admin_theme' => TRUE,
+      ],
       'selection_display' => 'no_display',
       'selection_display_configuration' => [],
       'widget_selector' => 'single',
@@ -169,7 +174,10 @@ class EntityBrowserTest extends KernelTestBase {
       'name' => 'test_browser',
       'label' => 'Testing entity browser instance',
       'display' => 'standalone',
-      'display_configuration' => ['path' => 'test-browser-test'],
+      'display_configuration' => [
+        'path' => 'test-browser-test',
+        'use_admin_theme' => TRUE,
+      ],
       'selection_display' => 'no_display',
       'selection_display_configuration' => [],
       'widget_selector' => 'single',
@@ -325,6 +333,25 @@ class EntityBrowserTest extends KernelTestBase {
     $form = [];
     $form = $form_object->buildForm($form, $form_state);
     $this->assertEquals($form['widget']['#markup'], 'Number two', 'Second widget is active after changing widgets.');
+  }
+
+  /**
+   * Tests that the browser config is a cache dependency of its form.
+   */
+  public function testFormCacheability() {
+    $this->installConfig(['entity_browser_test']);
+
+    /** @var \Drupal\entity_browser\EntityBrowserInterface $entity */
+    $entity = $this->controller->load('test');
+
+    /** @var \Drupal\entity_browser\EntityBrowserFormInterface $form_object */
+    $form_object = $entity->getFormObject();
+    $form_object->setEntityBrowser($entity);
+
+    $form = [];
+    $form = $form_object->buildForm($form, new FormState());
+
+    $this->assertEmpty(array_diff($entity->getCacheTags(), $form['#cache']['tags']));
   }
 
   /**
@@ -502,6 +529,47 @@ class EntityBrowserTest extends KernelTestBase {
     \Drupal::currentUser()->setAccount($user);
 
     $this->assertTrue($entity->getWidget('774798f1-5ec5-4b63-84bd-124cd51ec07d')->access()->isAllowed());
+  }
+
+  /**
+   * Tests submitting the view widget without a selection.
+   *
+   * @see https://www.drupal.org/project/entity_browser/issues/3117243
+   */
+  public function testViewWidgetSubmitWithoutSelection() {
+    $this->installConfig(['entity_browser_test']);
+    $this->installEntitySchema('user');
+
+    /** @var \Drupal\entity_browser\EntityBrowserInterface $entity */
+    $entity = $this->controller->load('test_entity_browser_file');
+    $widget = $entity->getWidget('774798f1-5ec5-4b63-84bd-124cd51ec07d');
+
+    $form = $element = [];
+    $form_state = new FormState();
+    $form_state->set(['entity_browser', 'selected_entities'], []);
+    $form_state->set(['entity_browser', 'instance_uuid'], $this->container->get('uuid')->generate());
+
+    // Submitting without any row checked leaves no entity_browser_select key
+    // in the user input at all.
+    $form_state->setUserInput([]);
+    $widget->submit($element, $form, $form_state);
+
+    $this->assertSame([], $form_state->get(['entity_browser', 'selected_entities']), 'No entity is selected when nothing was checked.');
+
+    // A checked row still gets selected.
+    $user = $this->container->get('entity_type.manager')
+      ->getStorage('user')
+      ->create([
+        'name' => $this->randomMachineName(),
+        'mail' => 'info@example.com',
+      ]);
+    $user->save();
+    $form_state->setUserInput(['entity_browser_select' => ['user:' . $user->id()]]);
+    $widget->submit($element, $form, $form_state);
+
+    $this->assertEquals([$user->id()], array_map(function ($selected) {
+      return $selected->id();
+    }, $form_state->get(['entity_browser', 'selected_entities'])), 'The checked entity is selected.');
   }
 
 }

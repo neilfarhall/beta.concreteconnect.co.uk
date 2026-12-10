@@ -11,9 +11,12 @@ prelinker.preconnect.*:
     domain:
       type: string
       label: Domain
-    pages:
-      type: string
-      label: Pages
+    visibility:
+      type: sequence
+      label: 'Visibility conditions'
+      sequence:
+        type: condition.plugin.[%key]
+        label: 'Visibility condition'
     weight:
       type: number
       label: Weight

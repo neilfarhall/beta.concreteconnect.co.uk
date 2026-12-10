@@ -7,17 +7,39 @@ use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\ds\Plugin\DsField\Field;
 use Drupal\ds\Plugin\DsField\Node\NodeTitle as DsNodeTitle;
 use Drupal\ds\Plugin\DsField\Title;
+use Drupal\exclude_node_title\ExcludeNodeTitleManager;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Extended NodeTitle Display Suite plugin.
  */
 class NodeTitle extends DsNodeTitle {
+
   use StringTranslationTrait;
 
   /**
    * {@inheritdoc}
    */
-  public function settingsForm($form, FormStateInterface $form_state) {
+  public function __construct(array $configuration, $plugin_id, $plugin_definition, protected ExcludeNodeTitleManager $exclusionManager) {
+    parent::__construct($configuration, $plugin_id, $plugin_definition);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition): static {
+    return new static(
+      $configuration,
+      $plugin_id,
+      $plugin_definition,
+      $container->get('exclude_node_title.manager')
+    );
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function settingsForm($form, FormStateInterface $form_state): array {
     $settings = Title::settingsForm($form, $form_state);
 
     $config = $this->getConfiguration();
@@ -35,7 +57,7 @@ class NodeTitle extends DsNodeTitle {
   /**
    * {@inheritdoc}
    */
-  public function settingsSummary($settings) {
+  public function settingsSummary($settings): array {
     $summary = Title::settingsSummary($settings);
 
     $config = $this->getConfiguration();
@@ -52,7 +74,7 @@ class NodeTitle extends DsNodeTitle {
   /**
    * {@inheritdoc}
    */
-  public function defaultConfiguration() {
+  public function defaultConfiguration(): array {
     $configuration = Title::defaultConfiguration();
 
     $configuration['exclude_node_title'] = 1;
@@ -63,11 +85,11 @@ class NodeTitle extends DsNodeTitle {
   /**
    * {@inheritdoc}
    */
-  public function build() {
+  public function build(): array {
     $config = $this->getConfiguration();
 
     if ($config['exclude_node_title']) {
-      $exclude_manager = \Drupal::service('exclude_node_title.manager');
+      $exclude_manager = $this->exclusionManager;
       if ($exclude_manager->isTitleExcluded($this->entity(), $this->viewMode())) {
         return [
           '#markup' => '',

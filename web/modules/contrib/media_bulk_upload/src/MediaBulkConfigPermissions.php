@@ -12,38 +12,42 @@ class MediaBulkConfigPermissions {
   use StringTranslationTrait;
 
   /**
-   * Returns an array of node type permissions.
+   * Constructs a new MediaBulkConfigPermissions.
+   */
+  public function __construct() {
+  }
+
+  /**
+   * The config permissions.
    *
    * @return array
-   *   The node type permissions.
-   *   @see \Drupal\user\PermissionHandlerInterface::getPermissions()
+   *   The config permissions.
    */
   public function mediaBulkConfigPermissions() {
-    $perms = [];
-    // Generate node permissions for all node types.
+    $permissions = [];
     foreach (MediaBulkConfig::loadMultiple() as $mediaBulkConfig) {
-      $perms += $this->buildPermissions($mediaBulkConfig);
+      $permissions += $this->buildPermissions($mediaBulkConfig);
     }
 
-    return $perms;
+    return $permissions;
   }
 
   /**
    * Returns a list of node permissions for a given node type.
    *
-   * @param \Drupal\node\Entity\NodeType $type
-   *   The node type.
+   * @param Drupal\media_bulk_upload\Entity\MediaBulkConfig $mediaBulkConfig
+   *   Configuration entity.
    *
    * @return array
    *   An associative array of permission names and descriptions.
    */
   protected function buildPermissions(MediaBulkConfig $mediaBulkConfig) {
     $mediaBulkConfigId = $mediaBulkConfig->id();
-    $type_params = ['%type_name' => $mediaBulkConfig->label()];
+    $mediaBulkConfigLabel = ['%type_name' => $mediaBulkConfig->label()];
 
     return [
       "use $mediaBulkConfigId bulk upload form" => [
-        'title' => $this->t('%type_name : Use upload form', $type_params),
+        'title' => $this->t('%type_name: Use upload form', $mediaBulkConfigLabel),
       ],
     ];
   }

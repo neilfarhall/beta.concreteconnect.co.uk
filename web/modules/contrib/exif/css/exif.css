@@ -1,3 +1,8 @@
+/**
+ * @file
+ * Custom CSS for the EXIF module.
+ */
+
 .field-widget-exif-readonly {
   display: none;
 }

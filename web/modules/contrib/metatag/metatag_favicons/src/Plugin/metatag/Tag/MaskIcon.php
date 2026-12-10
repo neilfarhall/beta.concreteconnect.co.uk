@@ -2,29 +2,30 @@
 
 namespace Drupal\metatag_favicons\Plugin\metatag\Tag;
 
+use Drupal\Component\Utility\Random;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\metatag\Attribute\MetatagTag;
+use Drupal\metatag\MetatagType;
 use Drupal\metatag\Plugin\metatag\Tag\LinkRelBase;
 
 /**
  * The Favicons "mask-icon" meta tag.
- *
- * @MetatagTag(
- *   id = "mask_icon",
- *   label = @Translation("Mask icon (SVG)"),
- *   description = @Translation("A grayscale scalable vector graphic (SVG) file."),
- *   name = "mask-icon",
- *   group = "favicons",
- *   weight = 2,
- *   type = "image",
- *   secure = FALSE,
- *   multiple = FALSE
- * )
  */
+#[MetatagTag(
+  id: 'mask_icon',
+  label: new TranslatableMarkup('Mask icon (SVG)'),
+  name: 'mask-icon',
+  group: 'favicons',
+  type: MetatagType::Image,
+  description: new TranslatableMarkup('A grayscale scalable vector graphic (SVG) file.'),
+  weight: 2,
+)]
 class MaskIcon extends LinkRelBase {
 
   /**
    * {@inheritdoc}
    */
-  public function form(array $element = []) {
+  public function form(array $element = []): array {
     $form['#container'] = TRUE;
     $form['#tree'] = TRUE;
 
@@ -63,7 +64,7 @@ class MaskIcon extends LinkRelBase {
   /**
    * {@inheritdoc}
    */
-  public function output() {
+  public function output(): array {
     $values = $this->value;
 
     // Make sure the value is an array, if it is not then assume it was assigned
@@ -95,13 +96,13 @@ class MaskIcon extends LinkRelBase {
       }
     }
 
-    return '';
+    return [];
   }
 
   /**
    * {@inheritdoc}
    */
-  public function setValue($value) {
+  public function setValue($value): void {
     // Do not store array with empty values.
     if (is_array($value) && empty(array_filter($value))) {
       $this->value = [];
@@ -109,6 +110,39 @@ class MaskIcon extends LinkRelBase {
     else {
       $this->value = $value;
     }
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getTestFormXpath(): array {
+    // This meta tag provides two separate form fields, so each needs to be
+    // tested.
+    return [
+      "//input[@name='mask_icon[href]' and @type='text']",
+      "//input[@name='mask_icon[color]' and @type='text']",
+    ];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getTestFormData(): array {
+    $random = new Random();
+    return [
+      // Use three alphanumeric strings joined with spaces.
+      'mask_icon[href]' => 'https://www.example.com/images/' . $random->word(6) . '.gif',
+      'mask_icon[color]' => '#b1ed9c',
+    ];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getTestOutputValuesXpath(array $values): array {
+    return [
+      "//link[@rel='mask-icon' and @href='{$values['mask_icon[href]']}' and @color='{$values['mask_icon[color]']}']",
+    ];
   }
 
 }

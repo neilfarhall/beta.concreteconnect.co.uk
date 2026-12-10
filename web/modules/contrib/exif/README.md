@@ -72,6 +72,13 @@ of all possible information. The information is retrieved from the image
 some specific tags you can just replace this image with your own image.
 
 
+## Integration with other modules
+
+If the [DropzoneJS module](https://www.drupal.org/project/dropzonejs) is
+available the EXIF processing can be performed on files uploaded from using its
+uploader interface. This is achieved using the `exif_dropzonejs` submodule.
+
+
 ## Most used values
 
 - Exif

@@ -1,0 +1,158 @@
+<?php
+
+/**
+ * @file
+ * Primary hook implementations for the EXIF-DropzoneJS module.
+ */
+
+use Drupal\Core\Form\FormStateInterface;
+use Drupal\exif\ExifContent;
+use Drupal\exif\ExifHelper;
+use Drupal\file\Entity\File;
+use Drupal\media\Entity\MediaType;
+
+/**
+ * Implements hook_form_FORM_ID_alter() for media_library_add_form_dropzonejs.
+ */
+function exif_dropzonejs_form_media_library_add_form_dropzonejs_alter(array &$form, FormStateInterface $form_state, $form_id) {
+  // Work out what field contains the image file. If this was not set via
+  // the media type settings, bail.
+  $meta_data_elements = ExifHelper::allMetaDataAsElements();
+
+  // The form has not been submitted yet.
+  if (empty($form['media'][0]['fields']['#source_field_name'])) {
+    return;
+  }
+
+  // DropzoneJS tracks the media field name in a form value, which makes the
+  // logic simpler.
+  $media_field_name = $form['media'][0]['fields']['#source_field_name'];
+  if (!empty($form['media'][0]['fields'][$media_field_name]['widget'][0]['#default_value']['fids'][0])) {
+    $storage = $form_state->getStorage();
+    $exif_content = new ExifContent();
+
+    /** @var \Drupal\media\Entity\Media $media_entity */
+    $media_entity = $storage['media'][0] ?? NULL;
+    $third_party_settings = $mapping_fields = [];
+    if (!empty($media_entity)) {
+      $media_type = MediaType::load($media_entity->bundle());
+      $third_party_settings = $media_type->getThirdPartySettings('exif');
+      $mapping_fields = ExifHelper::fieldsForMapping($media_entity->bundle());
+    }
+
+    // Loop over each media item, as DropzoneJS allows uploading a load of files
+    // at once.
+    foreach ($form['media'] as $key => &$media_form) {
+      if (!is_int($key)) {
+        continue;
+      }
+
+      $file = File::load($media_form['fields'][$media_field_name]['widget'][0]['#default_value']['target_id']);
+      $metadata = $exif_content->getDataFromFileUri($file->getFileUri());
+
+      // Look for the meta tag that was saved in the image.
+      if (empty($media_form['fields'][$media_field_name]['widget'][0]['#default_value']['alt'])) {
+        if (!empty($third_party_settings['alt'])) {
+          [$exif_group, $exif_name] = explode(':', $third_party_settings['alt']);
+          if (!empty($metadata[$exif_group][$exif_name])) {
+            $media_form['fields'][$media_field_name]['widget'][0]['#default_value']['alt'] = $metadata[$exif_group][$exif_name];
+            ExifHelper::announceFieldPreloaded(t('Image alt text'), $third_party_settings['alt'], $file->getFilename());
+          }
+        }
+      }
+
+      // Check over each of the field mappings.
+      if (!empty($mapping_fields)) {
+        foreach ($mapping_fields as $field_name => $field) {
+          if (empty($third_party_settings['field_map'][$field_name])) {
+            continue;
+          }
+
+          $meta_name = $third_party_settings['field_map'][$field_name];
+          [$exif_group, $exif_name] = explode(':', $meta_name);
+          if (!empty($metadata[$exif_group][$exif_name])) {
+            // String, text values.
+            if (in_array($field->getType(), [
+              'string',
+              'string_long',
+              'text',
+              'text_long',
+              'text_with_summary',
+            ])) {
+              // Update the field.
+              $media_form['fields'][$field_name]['widget'][0]['value']['#default_value'] = (string) $metadata[$exif_group][$exif_name];
+
+              // Add a note about this field.
+              ExifHelper::announceFieldPreloaded($field->getLabel(), $meta_name, $file->getFilename());
+            }
+
+            // Entity reference values.
+            elseif ($field->getType() == 'entity_reference') {
+              // @todo Complete this.
+              $target_type = $field->getSetting('target_type');
+              if ($target_type == 'taxonomy_term') {
+                $term_values = $metadata[$exif_group][$exif_name];
+                // @todo Work out a better way of handling this, it only works
+                // with a single vocabulary.
+                $chosen_vocabulary = array_keys($field->getSettings('vocabulary')['handler_settings']['target_bundles'])[0];
+                if (empty($chosen_vocabulary)) {
+                  return;
+                }
+
+                // Save each of the terms.
+                $term_ids = [];
+                foreach ($term_values as $key => $term_value) {
+                  $terms = ExifHelper::getTermByName($term_value, $chosen_vocabulary);
+                  if (is_array($terms) && count($terms) > 0) {
+                    $term = array_shift($terms);
+                  }
+                  else {
+                    // If not exist, create it and also parents if needed.
+                    $terms = ExifHelper::getTermByName($term_value, $chosen_vocabulary);
+                    if (is_array($terms) && count($terms) > 0) {
+                      $parent_term = array_shift($terms);
+                    }
+                    else {
+                      $terms = ExifHelper::getTermByName($exif_group, $chosen_vocabulary);
+                      if (is_array($terms) && count($terms) > 0) {
+                        $section_term = array_shift($terms);
+                      }
+                      else {
+                        $section_term = ExifHelper::createTerm($chosen_vocabulary, $exif_group);
+                      }
+                      $parent_term = ExifHelper::createTerm($chosen_vocabulary, $exif_name, $section_term->id());
+                    }
+                    $term = ExifHelper::createTerm($chosen_vocabulary, $term_value, $parent_term->id());
+                  }
+
+                  $term_list[] = $term;
+                }
+                if (!empty($term_list)) {
+                  $form_segment = $media_form['fields'][$field_name]['widget'][0];
+
+                  foreach ($term_list as $term_key => $term) {
+                    // Copy the form structure for this element and adjust
+                    // some of the values to point to the new item.
+                    $media_form['fields'][$field_name]['widget'][$term_key] = $form_segment;
+                    $media_form['fields'][$field_name]['widget'][$term_key]['target_id']['#delta'] = $term_key;
+                    $media_form['fields'][$field_name]['widget'][$term_key]['target_id']['#weight'] = $term_key;
+                    $media_form['fields'][$field_name]['widget'][$term_key]['remove_button']['#delta'] = $term_key;
+                    $media_form['fields'][$field_name]['widget'][$term_key]['weight']['#delta'] = $term_key;
+                    $media_form['fields'][$field_name]['widget'][$term_key]['weight']['#default_value'] = $term_key;
+                    $media_form['fields'][$field_name]['widget'][$term_key]['_actions']['delete']['#delta'] = $term_key;
+
+                    // Update the term ID on this element.
+                    $media_form['fields'][$field_name]['widget'][$term_key]['target_id']['#default_value'] = $term;
+                  }
+
+                  // Add a note about this field.
+                  ExifHelper::announceFieldPreloaded($field->getLabel(), $meta_name, $file->getFilename());
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

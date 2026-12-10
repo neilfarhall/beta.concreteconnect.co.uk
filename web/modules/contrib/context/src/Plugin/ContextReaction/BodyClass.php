@@ -2,17 +2,18 @@
 
 namespace Drupal\context\Plugin\ContextReaction;
 
+use Drupal\context\Attribute\ContextReaction;
 use Drupal\context\ContextReactionPluginBase;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 
 /**
  * Provides a content reaction that adds a new css class.
- *
- * @ContextReaction(
- *   id = "body_class",
- *   label = @Translation("Body class")
- * )
  */
+#[ContextReaction(
+  id: 'body_class',
+  label: new TranslatableMarkup('Body class'),
+)]
 class BodyClass extends ContextReactionPluginBase {
 
   /**

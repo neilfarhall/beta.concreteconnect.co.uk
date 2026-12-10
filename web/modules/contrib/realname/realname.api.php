@@ -13,6 +13,9 @@
 /**
  * Alter the pattern for a user's real name prior to generation.
  *
+ * The pattern is Twig, so add tokens rather than user values: a user value
+ * written into it can inject Twig code.
+ *
  * @param string $pattern
  *   The real name pattern string prior to token replacement.
  * @param object $account

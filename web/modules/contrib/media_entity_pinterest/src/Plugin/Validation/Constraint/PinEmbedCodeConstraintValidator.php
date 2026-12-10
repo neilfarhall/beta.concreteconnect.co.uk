@@ -23,7 +23,7 @@ class PinEmbedCodeConstraintValidator extends ConstraintValidator {
 
     $matches = [];
     foreach (Pinterest::$validationRegexp as $pattern => $key) {
-      // URLs will sometimes have urlencoding, so we decode for safety.
+      // URLs will sometimes have encoding, so we decode for safety.
       if (preg_match($pattern, urldecode($value), $item_matches)) {
         $matches[] = $item_matches;
       }

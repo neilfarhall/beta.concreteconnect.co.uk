@@ -6,7 +6,7 @@ Drupal.WeMegaMenu = Drupal.WeMegaMenu || {};
   Drupal.WeMegaMenu.currentSelected = null;
   Drupal.WeMegaMenu.toolbar = $('.we-mega-menu-toolbar');
   Drupal.WeMegaMenu.menu = $('nav.navbar-we-mega-menu');
-  
+
 
   Drupal.behaviors.kMegaMenuBackendAction = {
     attach: function (context) {
@@ -23,7 +23,7 @@ Drupal.WeMegaMenu = Drupal.WeMegaMenu || {};
     }
   };
 
-  $.fn.hasAttr = function(name) {  
+  $.fn.hasAttr = function(name) {
     return this.attr(name) !== undefined;
   };
 
@@ -45,10 +45,10 @@ Drupal.WeMegaMenu = Drupal.WeMegaMenu || {};
     }, function(e) {
       $(this).removeClass('hover');
       if ($(this).hasClass('we-mega-menu-li')) {
-        $(this).closest('.we-mega-menu-col').addClass('hover');  
+        $(this).closest('.we-mega-menu-col').addClass('hover');
       }
       if ($(this).hasClass('we-mega-menu-col')) {
-        $(this).closest('.we-mega-menu-submenu').addClass('hover');  
+        $(this).closest('.we-mega-menu-submenu').addClass('hover');
       }
       e.stopPropagation();
     });
@@ -80,7 +80,7 @@ Drupal.WeMegaMenu = Drupal.WeMegaMenu || {};
             $(li).closest('ul').find('li').removeClass('open');
             $(li).closest('.we-mega-menu-row').find('li').removeClass('open');
             li.removeClass('open');
-          } else { 
+          } else {
             $(li).closest('ul').find('li').removeClass('open');
             $(li).closest('.we-mega-menu-row').find('li').removeClass('open');
             $(li).closest('ul').find('li').removeClass('open');
@@ -232,7 +232,7 @@ Drupal.WeMegaMenu = Drupal.WeMegaMenu || {};
 
     if (self.currentSelected.closest('li').hasAttr('data-alignsub')) {
       var align = self.currentSelected.closest('li').attr('data-alignsub');
-      
+
       // Reset all
       self.toolbar.find('.we-mega-menu-align-btn-group button').removeClass('active');
       self.toolbar.find('.we-mega-menu-align-btn-group button[data-value="' + align + '"]').addClass('active');
@@ -283,7 +283,7 @@ Drupal.WeMegaMenu = Drupal.WeMegaMenu || {};
         self.toolbar.find('input.btn-show-block-title').closest('div.form-group').hide();
       } else {
         self.toolbar.find('select.cbx-select-block').closest('div.form-group').show();
-        self.toolbar.find('input.btn-show-block-title').closest('div.form-group').show();  
+        self.toolbar.find('input.btn-show-block-title').closest('div.form-group').show();
       }
     }
   };
@@ -298,7 +298,7 @@ Drupal.WeMegaMenu = Drupal.WeMegaMenu || {};
       if (!$(this).hasClass('we-mega-menu-actions')) {
         $(this).hide();
       }
-    }); 
+    });
   };
 
   Drupal.WeMegaMenu.showToolbar = function(name) {
@@ -430,7 +430,7 @@ Drupal.WeMegaMenu = Drupal.WeMegaMenu || {};
       if (class_val.length) {
         self.currentSelected.removeClass(previous_class);
         self.currentSelected.attr('data-class', class_val);
-        self.currentSelected.addClass(class_val);  
+        self.currentSelected.addClass(class_val);
       } else {
         var class_val = self.currentSelected.attr('data-class');
         self.currentSelected.removeAttr('data-class');
@@ -584,7 +584,7 @@ Drupal.WeMegaMenu = Drupal.WeMegaMenu || {};
     $(once('btn-show-block-title', '.btn-show-block-title')).on('change', function() {
       if (self.currentSelected.hasClass('we-mega-menu-col')) {
         if ($(this).is(':checked')) {
-          self.currentSelected.attr('data-blocktitle', 1);  
+          self.currentSelected.attr('data-blocktitle', 1);
         } else {
           self.currentSelected.attr('data-blocktitle', 0);
         }
@@ -691,14 +691,14 @@ Drupal.WeMegaMenu = Drupal.WeMegaMenu || {};
                 if (typeof prev.find('ul').length != 'undefined' && prev.find('ul').length > 0) {
                   prev.find('ul').append(html);
                 } else {
-                  prev.prepend('<ul class="nav nav-tabs subul">' + html + '</ul>');  
+                  prev.prepend('<ul class="nav nav-tabs subul">' + html + '</ul>');
                 }
 
               } else {
                 curCol.prev('.we-mega-menu-col').append('<ul class="nav nav-tabs subul">' + html + '</ul>');
               }
             }
-            
+
             // Rebuild event click
             Drupal.WeMegaMenu.clickActions();
             break;
@@ -728,7 +728,7 @@ Drupal.WeMegaMenu = Drupal.WeMegaMenu || {};
                 if (typeof next.find('ul') != 'undefined' && next.find('ul').length > 0) {
                   next.find('ul').prepend(html);
                 } else {
-                  next.prepend('<ul class="nav nav-tabs subul">' + html + '</ul>');  
+                  next.prepend('<ul class="nav nav-tabs subul">' + html + '</ul>');
                 }
               } else {
                 curCol.next('.we-mega-menu-col').prepend('<ul class="nav nav-tabs subul">' + html + '</ul>');
@@ -751,34 +751,7 @@ Drupal.WeMegaMenu = Drupal.WeMegaMenu || {};
   Drupal.WeMegaMenu.calcColWidthLayout = function(row) {
     var row_counter = $(row).children('.we-mega-menu-col').length;
     if (row_counter > 12) {
-      $.notify({
-        icon: 'glyphicon glyphicon-ok-sign',
-        message: 'Limit maximum 12 columns',
-        target: '_blank'
-      },{
-        element: 'body',
-        position: null,
-        type: "warning",
-        allow_dismiss: true,
-        newest_on_top: false,
-        showProgressbar: false,
-        placement: {
-          from: "top",
-          align: "center"
-        },
-        offset: 300,
-        spacing: 10,
-        z_index: 1031,
-        delay: 1000,
-        timer: 1000,
-        url_target: '_blank',
-        mouse_over: null,
-        animate: {
-          enter: 'animated fadeInDown',
-          exit: 'animated fadeOutUp'
-        },
-        icon_type: 'class'
-      });
+      Drupal.WeMegaMenu.showToast($('#megamenu-toast'), 'Limit maximum 12 columns');
     } else {
       var other = 12 % row_counter;
       var sum = 12 - other;
@@ -805,7 +778,7 @@ Drupal.WeMegaMenu = Drupal.WeMegaMenu || {};
       });
     };
   };
-  
+
   Drupal.WeMegaMenu.saveConfig = function() {
     $(once('we-mega-menu-button-btn-save', 'div.we-mega-menu button.btn-save')).on('click', function() {
       $('button.btn.btn-success.btn-save').prop('disabled', true);
@@ -836,7 +809,7 @@ Drupal.WeMegaMenu = Drupal.WeMegaMenu || {};
         item_config['data-caption'] = typeof $this.attr('data-caption') != 'undefined' ? $this.attr('data-caption') : '';
         item_config['data-alignsub'] = typeof $this.attr('data-alignsub') != 'undefined' ? $this.attr('data-alignsub') : '';
         item_config['data-target'] = typeof $this.attr('data-target') != 'undefined' ? $this.attr('data-target') : '';
-        
+
         var $rows = $submenu.find('[class="we-mega-menu-row"]:first').parent().children('[class="we-mega-menu-row"]');
         $rows.each(function(kk, ee) {
           var cols = [];
@@ -862,7 +835,7 @@ Drupal.WeMegaMenu = Drupal.WeMegaMenu || {};
                   element['item_config'] = {};
                   col['col_content'] = element;
                 }
-              });  
+              });
             } else {
               var li_list = [];
               var mlid_list = [];
@@ -909,7 +882,7 @@ Drupal.WeMegaMenu = Drupal.WeMegaMenu || {};
 
       var data_config = {};
       data_config['menu_config'] = menu_config;
-      data_config['block_config'] = block_config;    
+      data_config['block_config'] = block_config;
 
       // Call ajax to save
       $.ajax({
@@ -922,44 +895,10 @@ Drupal.WeMegaMenu = Drupal.WeMegaMenu || {};
           'data_config': JSON.stringify(data_config)
         },
         complete: function(msg) {
-          $.notify({
-            icon: 'glyphicon glyphicon-ok-sign',
-            message: 'Save config completed',
-            url: 'http://weebpal.com',
-            target: '_blank'
-          },{
-            element: 'body',
-            position: null,
-            type: "success",
-            allow_dismiss: true,
-            newest_on_top: false,
-            showProgressbar: false,
-            placement: {
-              from: "top",
-              align: "center"
-            },
-            offset: 300,
-            spacing: 10,
-            z_index: 1031,
-            delay: 300,
-            timer: 400,
-            url_target: '_blank',
-            mouse_over: null,
-            animate: {
-              enter: 'animated fadeInDown',
-              exit: 'animated fadeOutUp'
-            },
-            onShow: null,
-            onShown: null,
-            onClose: null,
-            onClosed: null,
-            icon_type: 'class',
-            onClosed: function() {
-              $('button.btn.btn-success.btn-save').prop('disabled', false);
-            }
-          });
+          Drupal.WeMegaMenu.showToast($('#megamenu-toast'), 'Config saved successfully');
+          $('button.btn.btn-success.btn-save').prop('disabled', false);
         }
-      });  
+      });
     });
   };
 
@@ -983,42 +922,8 @@ Drupal.WeMegaMenu = Drupal.WeMegaMenu || {};
           Drupal.WeMegaMenu.toolbar = $('.we-mega-menu-toolbar');
           Drupal.WeMegaMenu.menu = $('nav.navbar-we-mega-menu');
           Drupal.WeMegaMenu.clickActions();
-          $.notify({
-            icon: 'glyphicon glyphicon-ok-sign',
-            message: 'Reset menu config completed',
-            url: 'http://weebpal.com',
-            target: '_blank'
-          },{
-            element: 'body',
-            position: null,
-            type: "success",
-            allow_dismiss: true,
-            newest_on_top: false,
-            showProgressbar: false,
-            placement: {
-              from: "top",
-              align: "center"
-            },
-            offset: 300,
-            spacing: 10,
-            z_index: 1031,
-            delay: 1000,
-            timer: 1000,
-            url_target: '_blank',
-            mouse_over: null,
-            animate: {
-              enter: 'animated fadeInDown',
-              exit: 'animated fadeOutUp'
-            },
-            onShow: null,
-            onShown: null,
-            onClose: null,
-            onClosed: null,
-            icon_type: 'class',
-            onClosed: function() {
-              $('button.btn.btn-danger.btn-reset').prop('disabled', false);
-            }
-          });
+          Drupal.WeMegaMenu.showToast($('#megamenu-toast'), 'Reset menu config completed');
+          $('button.btn.btn-danger.btn-reset').prop('disabled', false);
         }
       });
     });
@@ -1028,6 +933,7 @@ Drupal.WeMegaMenu = Drupal.WeMegaMenu || {};
       var menu = Drupal.WeMegaMenu.menu;
       var menu_name = menu.attr('data-menu-name');
       var theme = menu.attr('data-block-theme');
+
       $.ajax({
         type: "POST",
         url: drupalSettings.WeMegaMenu.resetConfigWeMegaMenuURL,
@@ -1043,42 +949,8 @@ Drupal.WeMegaMenu = Drupal.WeMegaMenu || {};
           Drupal.WeMegaMenu.toolbar = $('.we-mega-menu-toolbar');
           Drupal.WeMegaMenu.menu = $('nav.navbar-we-mega-menu');
           Drupal.WeMegaMenu.clickActions();
-          $.notify({
-            icon: 'glyphicon glyphicon-ok-sign',
-            message: 'Reset menu config completed',
-            url: 'http://weebpal.com',
-            target: '_blank'
-          },{
-            element: 'body',
-            position: null,
-            type: "success",
-            allow_dismiss: true,
-            newest_on_top: false,
-            showProgressbar: false,
-            placement: {
-              from: "top",
-              align: "center"
-            },
-            offset: 300,
-            spacing: 10,
-            z_index: 1031,
-            delay: 1000,
-            timer: 1000,
-            url_target: '_blank',
-            mouse_over: null,
-            animate: {
-              enter: 'animated fadeInDown',
-              exit: 'animated fadeOutUp'
-            },
-            onShow: null,
-            onShown: null,
-            onClose: null,
-            onClosed: null,
-            icon_type: 'class',
-            onClosed: function() {
-              $('button.btn.btn-danger.btn-reset-to-default').prop('disabled', false);
-            }
-          });
+          Drupal.WeMegaMenu.showToast($('#megamenu-toast'), 'Menu config reset to default');
+          $('button.btn.btn-danger.btn-reset-to-default').prop('disabled', false);
         }
       });
     });
@@ -1123,5 +995,11 @@ Drupal.WeMegaMenu = Drupal.WeMegaMenu || {};
       });
     });
   };
+
+  Drupal.WeMegaMenu.showToast = function(elem, message) {
+    const toastMessage = bootstrap.Toast.getOrCreateInstance(elem);
+    $(elem).find('.toast-body').text(message);
+    toastMessage.show();
+  }
 
 })(jQuery, Drupal, drupalSettings);

@@ -14,21 +14,22 @@ function responsive_favicons_requirements($phase) {
   $requirements = [];
   if ($phase === 'runtime') {
     // Make sure that the favicons exist.
-    $tags = responsive_favicons_load_all_icons();
+    $tags = \Drupal::service('responsive_favicons.manager')->loadAll();
     if (!empty($tags['missing'])) {
       $requirements['responsive_favicons_missing'] = [
         'title' => t('Responsive favicons'),
-        'description' => t('The favicon files are missing for the following tags. Go to <a href=":url">configuration page</a> to add missing files.<br/><code>@tags</code>', [
+        'description' => t('The favicon files referenced in the following HTML tags either cannot be found, or include unnecessary cache-busting parameters (which must be removed).<br/>Please use the <a href=":url">configuration page</a> to amend the HTML and/or upload the missing favicon files.<br/><code>@tags</code>', [
           ':url' => Url::fromRoute('responsive_favicons.admin')->toString(),
           '@tags' => implode(', ', $tags['missing']),
         ]),
         'severity' => REQUIREMENT_ERROR,
       ];
     }
-    if (!empty($tags['found'])) {
+    if (!empty($tags['links']) || !empty($tags['metatags'])) {
+      $count = count($tags['links']) + count($tags['metatags']);
       $requirements['responsive_favicons_found'] = [
         'title' => t('Responsive favicons'),
-        'value' => \Drupal::translation()->formatPlural(count($tags['found']), 'Found 1 favicon', 'Found @count favicons'),
+        'value' => \Drupal::translation()->formatPlural($count, 'Found 1 favicon tag', 'Found @count favicon tags'),
         'severity' => REQUIREMENT_OK,
       ];
     }
@@ -42,6 +43,18 @@ function responsive_favicons_requirements($phase) {
         'severity' => REQUIREMENT_WARNING,
       ];
     }
+
+    // Point out the potential conflict with the pwa module if a web manifest
+    // file is present.
+    if ($moduleHandler->moduleExists('pwa') && \Drupal::service('responsive_favicons.manager')->hasLink($tags, 'rel', 'manifest')) {
+      $requirements['responsive_favicons_pwa_module'] = [
+        'title' => t('Responsive favicons'),
+        'value' => t('The PWA module is active and a conflicting web manifest file has been declared in the Responsive Favicons <a href=":url">configuration</a>. Please remove it.', [
+          ':url' => Url::fromRoute('responsive_favicons.admin')->toString(),
+        ]),
+        'severity' => REQUIREMENT_WARNING,
+      ];
+    }
   }
 
   return $requirements;
@@ -51,7 +64,7 @@ function responsive_favicons_requirements($phase) {
  * Implements hook_uninstall().
  */
 function responsive_favicons_uninstall() {
-  // Remove favicon files
+  // Remove favicon files.
   $config = \Drupal::config('responsive_favicons.settings');
   if (!empty($config->get('path'))) {
     \Drupal::service('file_system')->deleteRecursive('public://' . $config->get('path'));

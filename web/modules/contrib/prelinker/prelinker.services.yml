@@ -1,17 +1,21 @@
 services:
-  prelinker.preconnectForm:
-    class: \Drupal\prelinker\Form\PreconnectForm
-    arguments: ['@entity_type.manager', '@cache.data']
-
-  prelinker.preloadForm:
-    class: \Drupal\prelinker\Form\PreloadForm
-    arguments: ['@entity_type.manager', '@cache.data']
-
   prelinker.prelinker:
     class: \Drupal\prelinker\Service\Prelinker
+    arguments:
+      - '@path.current'
+      - '@request_stack'
+      - '@path.matcher'
+      - '@path_alias.manager'
+      - '@language_manager'
 
   html_response.attachments_processor.prelinker:
     public: false
     class: \Drupal\prelinker\Render\HeaderProcessor
     decorates: html_response.attachments_processor
-    arguments: ['@html_response.attachments_processor.prelinker.inner']
+    arguments:
+      - '@html_response.attachments_processor.prelinker.inner'
+      - '@context.repository'
+      - '@context.handler'
+      - '@config.factory'
+      - '@entity_type.manager'
+      - '@router.admin_context'

@@ -2,10 +2,11 @@
 
 namespace Drupal\inline_entity_form\Element;
 
+use Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Entity\RevisionLogInterface;
 use Drupal\Core\Form\FormStateInterface;
-use Drupal\Core\Render\Element\RenderElement;
+use Drupal\Core\Render\Element\RenderElementBase;
 use Drupal\inline_entity_form\ElementSubmit;
 use Drupal\inline_entity_form\TranslationHelper;
 
@@ -28,7 +29,7 @@ use Drupal\inline_entity_form\TranslationHelper;
  *
  * @RenderElement("inline_entity_form")
  */
-class InlineEntityForm extends RenderElement {
+class InlineEntityForm extends RenderElementBase {
 
   /**
    * {@inheritdoc}
@@ -196,12 +197,12 @@ class InlineEntityForm extends RenderElement {
    *   The inline form handler.
    */
   public static function getInlineFormHandler($entity_type) {
-    $inline_form_handler = \Drupal::entityTypeManager()->getHandler($entity_type, 'inline_form');
-    if (empty($inline_form_handler)) {
+    try {
+      return \Drupal::entityTypeManager()->getHandler($entity_type, 'inline_form');
+    }
+    catch (InvalidPluginDefinitionException $e) {
       throw new \InvalidArgumentException(sprintf('The %s entity type has no inline form handler.', $entity_type));
     }
-
-    return $inline_form_handler;
   }
 
 }

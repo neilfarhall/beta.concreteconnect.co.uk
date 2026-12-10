@@ -5,6 +5,7 @@ namespace Drupal\Tests\poll\Kernel;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\poll\Entity\Poll;
 use Drupal\poll\Entity\PollChoice;
+use Drupal\poll\Form\PollViewForm;
 use Drupal\poll\PollInterface;
 
 /**
@@ -18,6 +19,13 @@ abstract class PollKernelTestBase extends KernelTestBase {
   protected static $modules = ['options', 'poll', 'user'];
 
   /**
+   * The poll view form.
+   *
+   * @var \Drupal\poll\Form\PollViewForm
+   */
+  protected PollViewForm $pollViewForm;
+
+  /**
    * {@inheritdoc}
    */
   public function setUp(): void {
@@ -25,6 +33,7 @@ abstract class PollKernelTestBase extends KernelTestBase {
     $this->installSchema('poll', 'poll_vote');
     $this->installEntitySchema('poll');
     $this->installEntitySchema('poll_choice');
+    $this->pollViewForm = PollViewForm::create($this->container);
   }
 
   /**

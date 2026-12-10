@@ -1,0 +1,22 @@
+{
+  "name": "drupal/twitter_embed",
+  "type": "drupal-module",
+  "description": "Simple embed of Twitter widgets, without OAuth.",
+  "keywords": [
+    "Drupal"
+  ],
+  "license": "GPL-2.0+",
+  "homepage": "https://www.drupal.org/project/twitter_embed",
+  "minimum-stability": "dev",
+  "support": {
+    "issues": "https://www.drupal.org/project/issues/twitter_embed",
+    "source": "http://cgit.drupalcode.org/twitter_embed"
+  },
+  "require": {
+    "drupal/core": "^10.3 || ^11"
+  },
+  "version": "1.0.0-alpha3",
+  "extra": {
+    "cc-compatibility-revision": "2026-12-10-1"
+  }
+}

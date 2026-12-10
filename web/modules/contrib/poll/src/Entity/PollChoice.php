@@ -20,7 +20,9 @@ use Drupal\poll\PollChoiceInterface;
  *   translatable = TRUE,
  *   content_translation_metadata = "Drupal\poll\PollChoiceTranslationMetadataWrapper",
  *   handlers = {
+ *     "access" = "\Drupal\poll\PollChoiceAccessControlHandler",
  *     "translation" = "Drupal\poll\PollChoiceTranslationHandler",
+ *     "views_data" = "Drupal\views\EntityViewsData",
  *   },
  *   entity_keys = {
  *     "id" = "id",
@@ -33,6 +35,8 @@ use Drupal\poll\PollChoiceInterface;
 class PollChoice extends ContentEntityBase implements PollChoiceInterface {
 
   /**
+   * Whether or not the choice must be saved when the poll is saved.
+   *
    * @var bool
    */
   protected $needsSave = NULL;
@@ -51,7 +55,7 @@ class PollChoice extends ContentEntityBase implements PollChoiceInterface {
   public function needsSaving($new_value = NULL) {
     // If explicitly set, return that value. otherwise fall back to isNew(),
     // saving is always required for new entities.
-    $return = $this->needsSave !== NULL ? $this->needsSave : $this->isNew();
+    $return = $this->needsSave ?? $this->isNew();
 
     if ($new_value !== NULL) {
       $this->needsSave = $new_value;
@@ -73,15 +77,17 @@ class PollChoice extends ContentEntityBase implements PollChoiceInterface {
       ->setLabel(t('UUID'))
       ->setReadOnly(TRUE);
 
-    $fields['choice'] = BaseFieldDefinition::create('string')
+    $fields['choice'] = BaseFieldDefinition::create('string_long')
       ->setLabel(t('Choice'))
       ->setRequired(TRUE)
       ->setTranslatable(TRUE)
-      ->setSetting('max_length', 255)
-      ->setDisplayOptions('form', array(
-        'type' => 'string_textfield',
-        'weight' => -100,
-      ));
+      ->setDisplayOptions('form', [
+        'type' => 'string_textarea',
+        'weight' => 0,
+        'settings' => [
+          'rows' => 1,
+        ],
+      ]);
 
     $fields['langcode'] = BaseFieldDefinition::create('language')
       ->setLabel(t('Language code'))

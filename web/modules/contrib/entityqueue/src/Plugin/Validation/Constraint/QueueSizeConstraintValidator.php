@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Drupal\entityqueue\Plugin\Validation\Constraint;
 
 use Drupal\entityqueue\EntitySubqueueInterface;
@@ -14,7 +16,7 @@ class QueueSizeConstraintValidator extends ConstraintValidator {
   /**
    * {@inheritdoc}
    */
-  public function validate($entity, Constraint $constraint) {
+  public function validate(mixed $entity, Constraint $constraint): void {
     assert($entity instanceof EntitySubqueueInterface);
     assert($constraint instanceof QueueSizeConstraint);
 

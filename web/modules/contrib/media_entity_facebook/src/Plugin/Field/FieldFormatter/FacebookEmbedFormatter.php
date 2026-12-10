@@ -3,28 +3,27 @@
 namespace Drupal\media_entity_facebook\Plugin\Field\FieldFormatter;
 
 use Drupal\Core\Cache\Cache;
+use Drupal\Core\Field\Attribute\FieldFormatter;
 use Drupal\Core\Field\FieldDefinitionInterface;
 use Drupal\Core\Field\FieldItemListInterface;
 use Drupal\Core\Field\FormatterBase;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\media_entity_facebook\Plugin\media\Source\Facebook;
 
 /**
  * Plugin implementation of the 'facebook_embed' formatter.
- *
- * @FieldFormatter(
- *   id = "facebook_embed",
- *   label = @Translation("Facebook embed"),
- *   field_types = {
- *     "link", "string", "string_long"
- *   }
- * )
  */
+#[FieldFormatter(
+  id: 'facebook_embed',
+  label: new TranslatableMarkup('Facebook embed'),
+  field_types: ['link', 'string', 'string_long'],
+)]
 class FacebookEmbedFormatter extends FormatterBase {
 
   /**
    * {@inheritdoc}
    */
-  public function viewElements(FieldItemListInterface $items, $langcode) {
+  public function viewElements(FieldItemListInterface $items, $langcode): array {
     /** @var \Drupal\media\MediaInterface $media */
     $media = $items->getEntity();
 
@@ -53,7 +52,7 @@ class FacebookEmbedFormatter extends FormatterBase {
   /**
    * {@inheritdoc}
    */
-  public static function isApplicable(FieldDefinitionInterface $field_definition) {
+  public static function isApplicable(FieldDefinitionInterface $field_definition): bool {
     return $field_definition->getTargetEntityTypeId() === 'media';
   }
 

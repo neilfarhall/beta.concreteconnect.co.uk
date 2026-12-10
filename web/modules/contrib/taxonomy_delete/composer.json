@@ -3,7 +3,9 @@
   "description": "A utility module which will delete all the taxonomy under a Vocabulary.",
   "type": "drupal-module",
   "license": "GPL-2.0-or-later",
-  "keywords": ["Drupal"],
+  "keywords": [
+    "Drupal"
+  ],
   "homepage": "https://www.drupal.org/project/taxonomy_delete",
   "authors": [
     {
@@ -22,5 +24,11 @@
     "issues": "https://www.drupal.org/project/issues/taxonomy_delete",
     "source": "https://git.drupalcode.org/project/taxonomy_delete"
   },
-  "require": { }
+  "require": {
+    "drupal/core": "^10.3 || ^11"
+  },
+  "version": "1.5.0",
+  "extra": {
+    "cc-compatibility-revision": "2026-12-10-1"
+  }
 }

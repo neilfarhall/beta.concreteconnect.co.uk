@@ -3,18 +3,21 @@
 namespace Drupal\context\Reaction\Blocks\Form;
 
 use Drupal\context\ContextInterface;
-use Drupal\context\ContextManager;
 use Drupal\Core\Ajax\AjaxResponse;
 use Drupal\Core\Ajax\CloseModalDialogCommand;
 use Drupal\Core\Ajax\ReplaceCommand;
 use Drupal\Core\Form\ConfirmFormBase;
 use Drupal\Core\Form\FormStateInterface;
-use Symfony\Component\DependencyInjection\ContainerInterface;
+use Drupal\context\ContextManager;
+use Drupal\Core\DependencyInjection\AutowireTrait;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Provides a form to delete a block from block reaction.
  */
 class BlockDeleteForm extends ConfirmFormBase {
+
+  use AutowireTrait;
 
   /**
    * The context that the block is being removed from.
@@ -45,22 +48,16 @@ class BlockDeleteForm extends ConfirmFormBase {
   protected $contextManager;
 
   /**
-   * Construct a condition delete form.
+   * Constructs a new BlockDeleteForm.
    *
    * @param \Drupal\context\ContextManager $contextManager
-   *   The context manager.
+   *   The Context module context manager.
    */
-  public function __construct(ContextManager $contextManager) {
+  public function __construct(
+    #[Autowire(service: 'context.manager')]
+    ContextManager $contextManager,
+  ) {
     $this->contextManager = $contextManager;
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public static function create(ContainerInterface $container) {
-    return new static(
-      $container->get('context.manager')
-    );
   }
 
   /**

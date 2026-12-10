@@ -7,6 +7,10 @@ global:
       assets/css/concreteconnect_custom.css: {}
   js:
     assets/js/custom.js: {}
+  dependencies:
+    - core/jquery
+    - core/drupal
+    - core/drupalSettings
 
 custom-css:
   version: VERSION
@@ -18,3 +22,7 @@ custom-js:
   version: VERSION
   js:
     assets/js/custom.js: {}
+  dependencies:
+    - core/jquery
+    - core/drupal
+    - core/drupalSettings

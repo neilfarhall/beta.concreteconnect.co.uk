@@ -14,41 +14,42 @@ interface PollStorageInterface extends EntityStorageInterface {
    * Save a user's vote.
    *
    * @param array $options
+   *   An associative array of options keyed by poll_vote properties.
    *
-   * @return mixed
+   * @deprecated in poll:8.x-1.0 and is removed from poll:8.x-2.0. Use \Drupal\poll\PollVoteStorageInterface::saveVote() instead.
    *
-   * @deprecated in Drupal 8.x-1.0.
-   *   Use \Drupal\poll\PollVoteStorageInterface::saveVote() instead.
-   *
+   * @see https://www.drupal.org/node/2682423
    * @see \Drupal\poll\PollVoteStorageInterface::saveVote()
    */
   public function saveVote(array $options);
 
   /**
-   * Cancel a user's vote.
+   * Cancel a user's vote for a poll.
    *
-   * @param PollInterface $poll
-   * @param AccountInterface $account
+   * @param \Drupal\poll\PollInterface $poll
+   *   A poll.
+   * @param \Drupal\Core\Session\AccountInterface $account
+   *   A user account.
    *
-   * @return mixed
+   * @deprecated in poll:8.x-1.0 and is removed from poll:8.x-2.0. Use \Drupal\poll\PollVoteStorageInterface::cancelVote() instead.
    *
-   * @deprecated in Drupal 8.x-1.0.
-   *   Use \Drupal\poll\PollVoteStorageInterface::cancelVote() instead.
-   *
+   * @see https://www.drupal.org/node/2682423
    * @see \Drupal\poll\PollVoteStorageInterface::cancelVote()
    */
-  public function cancelVote(PollInterface $poll, AccountInterface $account = NULL);
+  public function cancelVote(PollInterface $poll, ?AccountInterface $account = NULL);
 
   /**
    * Get total votes for a poll.
    *
-   * @param PollInterface $poll
+   * @param \Drupal\poll\PollInterface $poll
+   *   A poll.
    *
-   * @return mixed
+   * @return int
+   *   The total amount of votes for the poll.
    *
-   * @deprecated in Drupal 8.x-1.0.
-   *   Use \Drupal\poll\PollVoteStorageInterface::getTotalVotes() instead.
+   * @deprecated in poll:8.x-1.0 and is removed from poll:8.x-2.0. Use \Drupal\poll\PollVoteStorageInterface::getTotalVotes() instead.
    *
+   * @see https://www.drupal.org/node/2682423
    * @see \Drupal\poll\PollVoteStorageInterface::getTotalVotes()
    */
   public function getTotalVotes(PollInterface $poll);
@@ -56,27 +57,28 @@ interface PollStorageInterface extends EntityStorageInterface {
   /**
    * Get all votes for a poll.
    *
-   * @param PollInterface $poll
+   * @param \Drupal\poll\PollInterface $poll
+   *   A poll.
    *
-   * @return mixed
+   * @return array
+   *   An associative array of vote data keyed by choice id.
    *
-   * @deprecated in Drupal 8.x-1.0.
-   *   Use \Drupal\poll\PollVoteStorageInterface::getVotes() instead.
+   * @deprecated in poll:8.x-1.0 and is removed from poll:8.x-2.0. Use \Drupal\poll\PollVoteStorageInterface::getVotes() instead.
    *
+   * @see https://www.drupal.org/node/2682423
    * @see \Drupal\poll\PollVoteStorageInterface::getVotes()
    */
   public function getVotes(PollInterface $poll);
 
   /**
-   * Delete a user's votes for a poll.
+   * Delete all user votes for a poll.
    *
-   * @param PollInterface $poll
+   * @param \Drupal\poll\PollInterface $poll
+   *   A poll.
    *
-   * @return mixed
+   * @deprecated in poll:8.x-1.0 and is removed from poll:8.x-2.0. Use \Drupal\poll\PollVoteStorageInterface::deleteVotes() instead.
    *
-   * @deprecated in Drupal 8.x-1.0.
-   *   Use \Drupal\poll\PollVoteStorageInterface::deleteVotes() instead.
-   *
+   * @see https://www.drupal.org/node/2682423
    * @see \Drupal\poll\PollVoteStorageInterface::deleteVotes()
    */
   public function deleteVotes(PollInterface $poll);
@@ -84,13 +86,15 @@ interface PollStorageInterface extends EntityStorageInterface {
   /**
    * Get a user's votes for a poll.
    *
-   * @param PollInterface $poll
+   * @param \Drupal\poll\PollInterface $poll
+   *   A poll.
    *
-   * @return mixed
+   * @return array|false
+   *   An associative array of vote data when available, or FALSE.
    *
-   * @deprecated in Drupal 8.x-1.0.
-   *   Use \Drupal\poll\PollVoteStorageInterface::getUserVote() instead.
+   * @deprecated in poll:8.x-1.0 and is removed from poll:8.x-2.0. Use \Drupal\poll\PollVoteStorageInterface::getUserVote() instead.
    *
+   * @see https://www.drupal.org/node/2682423
    * @see \Drupal\poll\PollVoteStorageInterface::getUserVote()
    */
   public function getUserVote(PollInterface $poll);
@@ -98,16 +102,19 @@ interface PollStorageInterface extends EntityStorageInterface {
   /**
    * Get the most recent poll posted on the site.
    *
-   * @return mixed
+   * @return \Drupal\poll\PollInterface[]
+   *   An array of polls indexed by their ID.
    */
   public function getMostRecentPoll();
 
   /**
    * Find all duplicates of a poll by matching the question.
    *
-   * @param PollInterface $poll
+   * @param \Drupal\poll\PollInterface $poll
+   *   A poll.
    *
-   * @return mixed
+   * @return \Drupal\poll\PollInterface[]
+   *   An array of polls indexed by their ID.
    */
   public function getPollDuplicates(PollInterface $poll);
 
@@ -115,7 +122,7 @@ interface PollStorageInterface extends EntityStorageInterface {
    * Returns all expired polls.
    *
    * @return \Drupal\poll\PollInterface[]
-   *
+   *   An array of polls indexed by their ID.
    */
   public function getExpiredPolls();
 

@@ -2,65 +2,145 @@
 
 namespace Drupal\prelinker\Service;
 
-class Prelinker
-{
-    /**
-     * Get current node id
-     */
-    public function get_nodeid()
-    {
-        return \Drupal::service('path.current')->getPath();
+use Drupal\Core\Language\LanguageManagerInterface;
+use Drupal\Core\Path\CurrentPathStack;
+use Drupal\Core\Path\PathMatcherInterface;
+use Drupal\path_alias\AliasManagerInterface;
+use Symfony\Component\HttpFoundation\RequestStack;
+
+/**
+ * Service for path and page matching utilities.
+ */
+class Prelinker {
+
+  /**
+   * The current path service.
+   *
+   * @var \Drupal\Core\Path\CurrentPathStack
+   */
+  protected $currentPath;
+
+  /**
+   * The request stack service.
+   *
+   * @var \Symfony\Component\HttpFoundation\RequestStack
+   */
+  protected $requestStack;
+
+  /**
+   * The path matcher service.
+   *
+   * @var \Drupal\Core\Path\PathMatcherInterface
+   */
+  protected $pathMatcher;
+
+  /**
+   * The path alias manager service.
+   *
+   * @var \Drupal\path_alias\AliasManagerInterface
+   */
+  protected $aliasManager;
+
+  /**
+   * The language manager service.
+   *
+   * @var \Drupal\Core\Language\LanguageManagerInterface
+   */
+  protected $languageManager;
+
+  /**
+   * Constructs a Prelinker object.
+   *
+   * @param \Drupal\Core\Path\CurrentPathStack $currentPath
+   *   The current path service.
+   * @param \Symfony\Component\HttpFoundation\RequestStack $requestStack
+   *   The request stack service.
+   * @param \Drupal\Core\Path\PathMatcherInterface $pathMatcher
+   *   The path matcher service.
+   * @param \Drupal\path_alias\AliasManagerInterface $aliasManager
+   *   The path alias manager service.
+   * @param \Drupal\Core\Language\LanguageManagerInterface $languageManager
+   *   The language manager service.
+   */
+  public function __construct(
+    CurrentPathStack $currentPath,
+    RequestStack $requestStack,
+    PathMatcherInterface $pathMatcher,
+    AliasManagerInterface $aliasManager,
+    LanguageManagerInterface $languageManager,
+  ) {
+    $this->currentPath = $currentPath;
+    $this->requestStack = $requestStack;
+    $this->pathMatcher = $pathMatcher;
+    $this->aliasManager = $aliasManager;
+    $this->languageManager = $languageManager;
+  }
+
+  /**
+   * Gets current node path.
+   *
+   * @return string
+   *   The current path.
+   */
+  public function getNodeId() {
+    return $this->currentPath->getPath();
+  }
+
+  /**
+   * Gets the current page alias path.
+   *
+   * @return string
+   *   The current alias path.
+   */
+  public function getPath() {
+    $nodeId = $this->getNodeId();
+    $parameter = $this->requestStack->getCurrentRequest()->query->get('q') ?? '';
+
+    $path = explode('/', trim($parameter, '/'));
+    if ($path[0] == "" && $this->pathMatcher->isFrontPage() != TRUE) {
+      $path = explode('/', trim($this->aliasManager->getAliasByPath($nodeId), '/'));
     }
 
-    /**
-     * Get the current page path
-     */
-    public function get_path()
-    {
-        $nodeid = $this->get_nodeid();
-        $parameter = \Drupal::request()->query->get('q') ?? '';
+    $language = $this->languageManager->getCurrentLanguage()->getId();
 
-        $path = explode('/', trim($parameter, '/'));
-        if ($path[0] == "" && \Drupal::service('path.matcher')->isFrontPage() != true) {
-            $path = explode('/', trim(\Drupal::service('path_alias.manager')->getAliasByPath($nodeid), '/'));
-        }
-        
-        $language = \Drupal::languageManager()->getCurrentLanguage()->getId();
-
-        // - unset language id if present in path.
-        if ($path[0] == $language) {
-            unset($path[0]);
-        }
-
-        // - join paths.
-        return "/" . implode("/", $path);
+    // Unset language id if present in path.
+    if ($path[0] == $language) {
+      unset($path[0]);
     }
 
-    /**
-     * Check this belongs on a page
-     */
-    public function check_page($pages)
-    {
-        // get current
-        $nodeid = $this->get_nodeid();
-        $path = $this->get_path();
+    // Join paths.
+    return "/" . implode("/", $path);
+  }
 
-        $pages = explode("\n", $pages);
-        $pages = array_map(function ($p) {
-            return trim($p);
-        }, $pages);
+  /**
+   * Checks if this entity belongs on the current page.
+   *
+   * @param string $pages
+   *   Newline-separated list of path patterns to match.
+   *
+   * @return bool
+   *   TRUE if the current page matches, FALSE otherwise.
+   */
+  public function checkPage($pages) {
+    $nodeId = $this->getNodeId();
+    $path = $this->getPath();
 
-        if (count($pages) > 0 && $pages[0] != '') {
-            $pathMatcher = \Drupal::service('path.matcher');
-            foreach ($pages as $p) {
-                if ($pathMatcher->matchPath($nodeid, $p) || $pathMatcher->matchPath($path, $p)) {
-                    return true;
-                }
-            }
+    $pages = explode("\n", $pages);
+    $pages = array_map(function ($p) {
+      return trim($p);
+    }, $pages);
 
-            return false;
+    if (count($pages) > 0 && $pages[0] != '') {
+      foreach ($pages as $p) {
+        if ($this->pathMatcher->matchPath($nodeId, $p) || $this->pathMatcher->matchPath($path, $p)) {
+          return TRUE;
         }
+      }
 
-        return true;
+      return FALSE;
     }
+
+    return TRUE;
+  }
+
 }

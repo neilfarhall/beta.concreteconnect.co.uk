@@ -13,6 +13,7 @@ use Drupal\Core\Link;
 use Drupal\Core\Routing\RouteBuilderInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\Core\Url;
+use Drupal\mailchimp\ApiService;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
@@ -25,6 +26,14 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 class MailchimpSignupForm extends EntityForm {
 
   use StringTranslationTrait;
+
+  /**
+   * The Mailchimp API service.
+   *
+   * @var \Drupal\mailchimp\ApiService
+   */
+  protected $apiService;
+
   /**
    * The router builder service.
    *
@@ -33,22 +42,13 @@ class MailchimpSignupForm extends EntityForm {
   protected $routerBuilder;
 
   /**
-   * Constructs a MailchimpSignupForm object.
-   *
-   * @param \Drupal\Core\Routing\RouteBuilderInterface $router_builder
-   *   The router builder service.
-   */
-  public function __construct(RouteBuilderInterface $router_builder) {
-    $this->routerBuilder = $router_builder;
-  }
-
-  /**
    * {@inheritdoc}
    */
   public static function create(ContainerInterface $container) {
-    return new static(
-      $container->get('router.builder')
-    );
+    $instance = parent::create($container);
+    $instance->apiService = $container->get('mailchimp.api');
+    $instance->routerBuilder = $container->get('router.builder');
+    return $instance;
   }
 
   /**
@@ -192,7 +192,8 @@ class MailchimpSignupForm extends EntityForm {
       $reset = TRUE;
     }
 
-    $lists = mailchimp_get_lists([], $reset);
+    $lists =
+      $this->apiService->getAudiences([], $reset);
     $options = [];
     foreach ($lists as $mc_list) {
       $options[$mc_list->id] = $mc_list->name;
@@ -376,13 +377,13 @@ class MailchimpSignupForm extends EntityForm {
         // besides the one selected, so we filter them out.
         $selected_lists = array_filter($selected_lists);
 
-        // Default value for the list-specific groups.
+        // Default value for the audience-specific groups.
         if (!array_key_exists('group_items', $signup->settings) || !$groups_items = $signup->settings['group_items']) {
           $groups_items = [];
         }
 
         // Grab a reference to each audience using the module built-in function.
-        foreach (mailchimp_get_lists($selected_lists) as $list) {
+        foreach ($this->apiService->getAudiences($selected_lists) as $list) {
           $default = [];
 
           // If we have some items already selected - add them to the
@@ -399,7 +400,7 @@ class MailchimpSignupForm extends EntityForm {
           $groups = array_merge(
             $groups,
             [
-              $list->id => mailchimp_interest_groups_form_elements($list, $default, NULL, 'admin'),
+              $list->id => $this->apiService->interestGroupFormElements($list, $default, NULL, 'admin'),
             ]
           );
         }
@@ -413,6 +414,14 @@ class MailchimpSignupForm extends EntityForm {
 
   /**
    * AJAX callback handler for the interest groups.
+   *
+   * @param array $form
+   *   The form array.
+   * @param \Drupal\Core\Form\FormStateInterface $form_state
+   *   The current form state.
+   *
+   * @return array
+   *   The interest groups container render array.
    */
   public function configureInterestGroups(array &$form, FormStateInterface $form_state) {
     return $form['subscription_settings']['groups_container'];
@@ -420,6 +429,14 @@ class MailchimpSignupForm extends EntityForm {
 
   /**
    * AJAX callback handler for refreshing the audiences.
+   *
+   * @param array $form
+   *   The form array.
+   * @param \Drupal\Core\Form\FormStateInterface $form_state
+   *   The current form state.
+   *
+   * @return \Drupal\Core\Ajax\AjaxResponse
+   *   An AJAX response that replaces the audiences configuration container.
    */
   public function listsRefreshCallback(array &$form, FormStateInterface $form_state) {
     $response = new AjaxResponse();
@@ -433,16 +450,25 @@ class MailchimpSignupForm extends EntityForm {
 
   /**
    * AJAX callback handler for MailchimpSignupForm.
+   *
+   * @param array $form
+   *   The form array.
+   * @param \Drupal\Core\Form\FormStateInterface $form_state
+   *   The current form state.
+   *
+   * @return \Drupal\Core\Ajax\AjaxResponse
+   *   An AJAX response that replaces the merge fields, and the interest groups
+   *   if they are being configured, with the current selections.
    */
   public function mergefields_callback(&$form, FormStateInterface $form_state) {
-    // We can return either a form element here (default functionality) or
-    // an instance of the AjaxResponse with the appropriate commands
-    // to be executed.
+    // We can return either a form element here (default functionality) or an
+    // instance of the AjaxResponse with the appropriate commands to be
+    // executed.
     $response = new AjaxResponse();
 
-    // This one acts as a replacement for the original return value that
-    // was defined here beforehand. Simply replace the merge fields
-    // for each of the selected audiences.
+    // This one acts as a replacement for the original return value that was
+    // defined here beforehand. Simply replace the merge fields for each of the
+    // selected audiences.
     $response->addCommand(new HtmlCommand(
       '#mergefields-wrapper',
       $form['mc_lists_config']['mergefields']
@@ -452,9 +478,9 @@ class MailchimpSignupForm extends EntityForm {
     // It's required because of the following scenarion:
     // The Ajax callback mapped to the "configure_groups" checkbox is triggered
     // once the checkbox is selected, thus loading the interest groups for all
-    // of the selected audiences. But in case a user tries to select an
-    // audience afterwards, the callback will no longer execute. So we
-    // can add a new command to replace the audience in that container.
+    // of the selected audiences. But in case a user tries to select an audience
+    // afterwards, the callback will no longer execute. So we can add a new
+    // command to replace the audience in that container.
     if ($form_state->getValue('configure_groups')) {
       $response->addCommand(new HtmlCommand(
         '#interest-groups-container',
@@ -490,7 +516,7 @@ class MailchimpSignupForm extends EntityForm {
 
     // This can occur when the form is submitted without JS enabled.
     if (!isset($signup->mergefields)) {
-      $signup->mergefields['EMAIL'] = TRUE;
+      $signup->set('mergefields', ['EMAIL' => TRUE]);
     }
     if (empty($mergefields)) {
       $mergefields['EMAIL'] = serialize($mergevar_options['EMAIL']);
@@ -507,7 +533,6 @@ class MailchimpSignupForm extends EntityForm {
     $signup->settings['gdpr_consent_required'] = $form_state->getValue('gdpr_consent_required');
     $signup->settings['tags'] = $form_state->getValue('tags');
 
-    $groups_items = [];
     $groups_settings = $form_state->getValue('groups_container');
 
     if (isset($groups_settings['items'])) {
@@ -519,13 +544,14 @@ class MailchimpSignupForm extends EntityForm {
       $signup->settings['path'] = '';
     }
 
-    $signup->save();
+    $result = $signup->save();
 
     mailchimp_signup_invalidate_cache();
 
     $this->routerBuilder->setRebuildNeeded();
 
     $form_state->setRedirect('mailchimp_signup.admin');
+    return $result;
   }
 
   /**
@@ -538,7 +564,7 @@ class MailchimpSignupForm extends EntityForm {
    *   The mergevar options for the given audiences.
    */
   private function getMergevarOptions(array $mc_lists) {
-    $mergevar_settings = mailchimp_get_mergevars(array_filter($mc_lists));
+    $mergevar_settings = $this->apiService->getMergevars(array_filter($mc_lists));
     $mergevar_options = [];
     foreach ($mergevar_settings as $list_mergevars) {
       foreach ($list_mergevars as $mergevar) {

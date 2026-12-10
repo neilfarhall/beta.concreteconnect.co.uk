@@ -29,11 +29,11 @@ class PollSettingsForm extends ConfigFormBase {
    */
   public function buildForm(array $form, FormStateInterface $form_state) {
     // This exists to make the field UI pages visible and must not be removed.
-    $form['account'] = array(
-      '#markup' => '<p>' . t('There are no settings yet.') . '</p>',
-    );
+    $form['account'] = [
+      '#markup' => '<p>' . $this->t('There are no settings yet.') . '</p>',
+    ];
 
     return $form;
   }
-}
 
+}
