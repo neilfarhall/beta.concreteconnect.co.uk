@@ -1,0 +1,5 @@
+services:
+  cc_performance.html_freshness:
+    class: Drupal\cc_performance\EventSubscriber\HtmlFreshnessSubscriber
+    tags:
+      - { name: event_subscriber }

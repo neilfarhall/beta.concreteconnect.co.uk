@@ -1,0 +1,15 @@
+<?php
+
+/**
+ * @file
+ * Public page caching with independently loaded poll forms.
+ */
+
+/**
+ * Implements hook_entity_type_alter().
+ */
+function cc_performance_entity_type_alter(array &$entity_types): void {
+  if (isset($entity_types['poll'])) {
+    $entity_types['poll']->setHandlerClass('view_builder', \Drupal\cc_performance\AsyncPollViewBuilder::class);
+  }
+}

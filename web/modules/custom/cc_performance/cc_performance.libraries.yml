@@ -1,0 +1,7 @@
+poll:
+  js:
+    js/poll.js: {}
+  dependencies:
+    - core/drupal
+    - core/drupal.ajax
+    - core/once

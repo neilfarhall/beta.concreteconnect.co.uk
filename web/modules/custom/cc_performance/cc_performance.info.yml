@@ -1,0 +1,7 @@
+name: Concrete Connect Performance
+type: module
+description: Keeps embedded polls personal without disabling public page caching.
+package: Custom
+core_version_requirement: ^10 || ^11
+dependencies:
+  - poll:poll

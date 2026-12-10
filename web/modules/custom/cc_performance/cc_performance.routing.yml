@@ -1,0 +1,12 @@
+cc_performance.poll_widget:
+  path: '/cc/poll-widget/{poll}'
+  defaults:
+    _controller: '\Drupal\cc_performance\Controller\PollWidgetController::view'
+  requirements:
+    _entity_access: 'poll.view'
+  options:
+    no_cache: TRUE
+    parameters:
+      poll:
+        type: entity:poll
+  methods: [GET]
