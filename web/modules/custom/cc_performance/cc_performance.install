@@ -1,0 +1,21 @@
+<?php
+
+/**
+ * Registers the cache-purge retry hook with Ultimate Cron when installed.
+ */
+function cc_performance_update_10001(): void {
+  if (\Drupal::moduleHandler()->moduleExists('ultimate_cron')) {
+    \Drupal::service('ultimate_cron.discovery')->discoverCronJobs();
+    $job = \Drupal::configFactory()->getEditable('ultimate_cron.job.cc_performance_cron');
+    if (!$job->isNew()) {
+      $job->set('status', TRUE)->set('scheduler.id', 'simple')->set('scheduler.configuration.rules', ['* * * * *'])->save();
+    }
+  }
+}
+
+/**
+ * Implements hook_install().
+ */
+function cc_performance_install(): void {
+  cc_performance_update_10001();
+}

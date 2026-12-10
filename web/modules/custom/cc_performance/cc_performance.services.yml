@@ -1,5 +1,18 @@
 services:
   cc_performance.html_freshness:
     class: Drupal\cc_performance\EventSubscriber\HtmlFreshnessSubscriber
+    arguments: ['@current_user']
+    tags:
+      - { name: event_subscriber }
+  cc_performance.cloudflare_queue:
+    class: Drupal\Core\Queue\QueueInterface
+    factory: ['@queue', get]
+    arguments: ['cc_performance_cloudflare', true]
+  cc_performance.cloudflare_purger:
+    class: Drupal\cc_performance\CloudflarePurger
+    arguments: ['@http_client', '@database', '@cc_performance.cloudflare_queue', '@lock', '@state', '@logger.factory']
+  cc_performance.cloudflare_config:
+    class: Drupal\cc_performance\EventSubscriber\CloudflareConfigSubscriber
+    arguments: ['@cc_performance.cloudflare_purger']
     tags:
       - { name: event_subscriber }

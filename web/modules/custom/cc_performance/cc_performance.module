@@ -13,3 +13,51 @@ function cc_performance_entity_type_alter(array &$entity_types): void {
     $entity_types['poll']->setHandlerClass('view_builder', \Drupal\cc_performance\AsyncPollViewBuilder::class);
   }
 }
+
+/**
+ * Records only mutations that can change public content or listings.
+ */
+function _cc_performance_content_changed(\Drupal\Core\Entity\EntityInterface $entity): void {
+  if (\Drupal::hasService('cc_performance.cloudflare_purger') && in_array($entity->getEntityTypeId(), ['node', 'paragraph', 'media', 'file', 'taxonomy_term', 'block_content', 'menu_link_content', 'entity_subqueue', 'poll', 'poll_choice'], TRUE)) {
+    \Drupal::service('cc_performance.cloudflare_purger')->schedule();
+  }
+}
+
+/**
+ * Implements hook_entity_insert().
+ */
+function cc_performance_entity_insert(\Drupal\Core\Entity\EntityInterface $entity): void {
+  _cc_performance_content_changed($entity);
+}
+
+/**
+ * Implements hook_entity_update().
+ */
+function cc_performance_entity_update(\Drupal\Core\Entity\EntityInterface $entity): void {
+  _cc_performance_content_changed($entity);
+}
+
+/**
+ * Implements hook_entity_delete().
+ */
+function cc_performance_entity_delete(\Drupal\Core\Entity\EntityInterface $entity): void {
+  _cc_performance_content_changed($entity);
+}
+
+/**
+ * Implements hook_rebuild().
+ */
+function cc_performance_rebuild(): void {
+  if (\Drupal::hasService('cc_performance.cloudflare_purger')) {
+    \Drupal::service('cc_performance.cloudflare_purger')->schedule();
+  }
+}
+
+/**
+ * Implements hook_cron().
+ */
+function cc_performance_cron(): void {
+  if (\Drupal::hasService('cc_performance.cloudflare_purger')) {
+    \Drupal::service('cc_performance.cloudflare_purger')->purgePending();
+  }
+}
