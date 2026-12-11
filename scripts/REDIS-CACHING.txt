@@ -1,0 +1,33 @@
+Concrete Connect Redis cache tuning (11 December 2026)
+
+The shared Redis server reached its 12 GiB limit. Page caches across several
+sites accounted for most memory. Changes here apply only to this checkout:
+compression for values over 1000 bytes at level 1, plus a one-hour Redis grace
+period after finite Drupal cache expiry. Permanent-cache lifetimes are unchanged.
+
+CacheBase resets the gz flag when overwriting a compressed entry with a shorter
+uncompressed value. Without this fix the old flag remains in the Redis hash and
+Drupal cannot read the replacement. The corrected backend is tracked directly.
+
+Settings files are intentionally untracked. To apply the settings locally or
+after a deployment/Composer install, run with the destination's PHP 8.3:
+
+  php8.3 scripts/configure-redis-cache.php
+
+For DDEV:
+
+  ddev exec php scripts/configure-redis-cache.php
+
+The helper is idempotent, backs up changed files privately, and reapplies the
+backend fix if Composer has replaced it. Run it after dependency installation.
+It does not enable Redis or change its address, namespace, memory limit,
+credentials, Mailpit, Cloudflare settings, cron jobs or other sites. No cache
+flush or rebuild is required. Do not copy live settings.php into local/beta.
+If an upstream Redis update changes the relevant code, review the fix before
+reapplying it. Restore the helper's private backup files to roll back its edits.
+
+Live checks passed: compressed reads, shorter overwrites, cache-tag invalidation,
+finite expiry plus grace, public page hits, Cloudflare exclusions for login and
+registration, and one publication worker. Existing large live page/render cache
+entries were compressed in place without changing their tags or lifetimes. That
+one-off conversion and private server backups are not part of this commit.

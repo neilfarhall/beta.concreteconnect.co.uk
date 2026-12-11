@@ -434,6 +434,8 @@ abstract class CacheBase implements CacheBackendInterface {
       'expire' => $expire,
       'tags' => implode(' ', $tags),
       'valid' => 1,
+      // Reset compression metadata when overwriting a shorter cached value.
+      'gz' => FALSE,
       'checksum' => $this->checksumProvider->getCurrentChecksum($tags),
     ];
 
