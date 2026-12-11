@@ -1,4 +1,5 @@
 style:
+  version: '20261211.2'
   css:
     theme:
       build/css/main.style.css: {}

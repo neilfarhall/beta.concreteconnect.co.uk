@@ -1,0 +1,199 @@
+{
+  "pages": {
+    "home": {
+      "uuid": "99ebe17e-1f33-445c-8412-38af1a5bc531",
+      "title": "UK Concrete Industry News & Insights",
+      "description": "Concrete Connect brings you the latest UK concrete industry news, original features and insights on projects, products, technology and sustainability."
+    },
+    "news": {
+      "uuid": "360e9bdf-a155-4511-90ee-3eacf9f690ce",
+      "title": "UK Concrete News",
+      "description": "Read the latest UK concrete news on ready-mix, precast, cement, projects and equipment, with industry updates and product launches from Concrete Connect."
+    }
+  },
+  "home_heading": {
+    "uuid": "bd6b61b2-2090-4767-8efc-75552c8ce5e7",
+    "info": "Homepage main heading",
+    "body": [
+      {
+        "value": "<h1 class=\"h3 mb-0\">UK Concrete Industry News &amp; Insights</h1>",
+        "summary": null,
+        "format": "full_html"
+      }
+    ],
+    "layout_settings": {
+      "label": "Homepage main heading",
+      "container_wrapper_classes": "home-main-strip pb-0",
+      "container_wrapper_attributes": null,
+      "container_wrapper": {
+        "bootstrap_styles": {
+          "background": {
+            "background_type": null
+          },
+          "background_color": {
+            "class": null
+          },
+          "background_media": {
+            "image": {
+              "media_id": null
+            },
+            "video": {
+              "media_id": null
+            },
+            "background_options": {
+              "background_position": "center",
+              "background_repeat": "no-repeat",
+              "background_attachment": "not_fixed",
+              "background_size": "cover"
+            }
+          },
+          "text_color": {
+            "class": null
+          },
+          "text_alignment": {
+            "class": null
+          },
+          "padding": {
+            "class": "_none"
+          },
+          "padding_left": {
+            "class": "_none"
+          },
+          "padding_top": {
+            "class": "_none"
+          },
+          "padding_right": {
+            "class": "_none"
+          },
+          "padding_bottom": {
+            "class": "_none"
+          },
+          "margin": {
+            "class": "_none"
+          },
+          "margin_left": {
+            "class": "_none"
+          },
+          "margin_top": {
+            "class": "_none"
+          },
+          "margin_right": {
+            "class": "_none"
+          },
+          "margin_bottom": {
+            "class": "_none"
+          },
+          "border": {
+            "border_style": {
+              "class": null
+            },
+            "border_width": {
+              "class": "_none"
+            },
+            "border_color": {
+              "class": null
+            },
+            "rounded_corners": {
+              "class": "_none"
+            },
+            "border_left_style": {
+              "class": null
+            },
+            "border_left_width": {
+              "class": "_none"
+            },
+            "border_left_color": {
+              "class": null
+            },
+            "border_top_style": {
+              "class": null
+            },
+            "border_top_width": {
+              "class": "_none"
+            },
+            "border_top_color": {
+              "class": null
+            },
+            "border_right_style": {
+              "class": null
+            },
+            "border_right_width": {
+              "class": "_none"
+            },
+            "border_right_color": {
+              "class": null
+            },
+            "border_bottom_style": {
+              "class": null
+            },
+            "border_bottom_width": {
+              "class": "_none"
+            },
+            "border_bottom_color": {
+              "class": null
+            },
+            "rounded_corner_top_left": {
+              "class": "_none"
+            },
+            "rounded_corner_top_right": {
+              "class": "_none"
+            },
+            "rounded_corner_bottom_left": {
+              "class": "_none"
+            },
+            "rounded_corner_bottom_right": {
+              "class": "_none"
+            }
+          },
+          "box_shadow": {
+            "class": null
+          },
+          "scroll_effects": {
+            "class": null
+          }
+        }
+      },
+      "container_wrapper_bg_color_class": "",
+      "container_wrapper_bg_media": null,
+      "container": "container",
+      "section_classes": "",
+      "section_attributes": null,
+      "regions_classes": {
+        "blb_region_col_1": ""
+      },
+      "regions_attributes": {
+        "blb_region_col_1": null
+      },
+      "breakpoints": [],
+      "layout_regions_classes": [],
+      "remove_gutters": "0",
+      "context_mapping": []
+    }
+  },
+  "news_header": {
+    "area_text_custom": {
+      "id": "area_text_custom",
+      "table": "views",
+      "field": "area_text_custom",
+      "relationship": "none",
+      "group_type": "group",
+      "admin_label": "",
+      "plugin_id": "text_custom",
+      "empty": false,
+      "content": "<h1 class=\"all-news-heading\">UK Concrete News</h1><p>Latest news from across the UK concrete industry, covering ready-mix and precast concrete, cement, construction projects, equipment and innovation.</p>",
+      "tokenize": false
+    },
+    "area_text_custom_1": {
+      "id": "area_text_custom_1",
+      "table": "views",
+      "field": "area_text_custom",
+      "relationship": "none",
+      "group_type": "group",
+      "admin_label": "",
+      "plugin_id": "text_custom",
+      "empty": false,
+      "content": "<div class=\"button button--primary js-form-submit form-submit\"><a href=\"/form/submit-news\">Submit News</a></div>",
+      "tokenize": false
+    }
+  }
+}

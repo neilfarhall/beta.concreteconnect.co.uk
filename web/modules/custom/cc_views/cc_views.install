@@ -70,3 +70,127 @@ function _cc_views_update_all_news(): string {
   $config->setData($data)->save();
   return 'All News AJAX paging and duplicate article fixes applied.';
 }
+
+/**
+ * Sync the homepage and News headings, introductions and search descriptions.
+ */
+function cc_views_update_10002(): string {
+  $path = __DIR__ . '/updates/homepage_news_seo.json';
+  $data = json_decode(file_get_contents($path), TRUE, 512, JSON_THROW_ON_ERROR);
+  $manager = \Drupal::entityTypeManager();
+  $nodes = [];
+  foreach ($data['pages'] as $key => $page) {
+    $matches = $manager->getStorage('node')->loadByProperties(['uuid' => $page['uuid']]);
+    $node = reset($matches);
+    if (!$node || $node->bundle() !== 'themag_landing_page' || !$node->hasField('layout_builder__layout') || !$node->hasField('field_teaser_text')) {
+      throw new \RuntimeException('Expected landing page not found: ' . $key);
+    }
+    $nodes[$key] = $node;
+  }
+  $view = \Drupal::configFactory()->getEditable('views.view.all_news');
+  if (!$view->get('display.block_3')) {
+    throw new \RuntimeException('All News Block 3 is missing.');
+  }
+  $news_component = NULL;
+  foreach ($nodes['news']->get('layout_builder__layout')->getSections() as $section) {
+    foreach ($section->getComponents() as $component) {
+      if ($component->getPluginId() === 'views_block:all_news-block_3') {
+        $news_component = $component;
+      }
+    }
+  }
+  if (!$news_component) {
+    throw new \RuntimeException('News page listing component is missing.');
+  }
+
+  $breadcrumbs = \Drupal::configFactory()->getEditable('block.block.ccradix_breadcrumbs');
+  $visibility = $breadcrumbs->get('visibility.request_path');
+  if ($breadcrumbs->isNew() || ($visibility && empty($visibility['negate']))) {
+    throw new \RuntimeException('Review homepage breadcrumb visibility before updating.');
+  }
+  $transaction = \Drupal::database()->startTransaction();
+  try {
+    $heading_data = $data['home_heading'];
+    $matches = $manager->getStorage('block_content')->loadByProperties(['uuid' => $heading_data['uuid']]);
+    $heading = reset($matches);
+    if (!$heading) {
+      $heading = $manager->getStorage('block_content')->create([
+        'type' => 'basic',
+        'uuid' => $heading_data['uuid'],
+        'info' => $heading_data['info'],
+        'body' => $heading_data['body'],
+      ]);
+      $heading->save();
+    }
+    elseif ($heading->get('body')->getValue() != $heading_data['body']) {
+      $heading->set('body', $heading_data['body']);
+      $heading->setNewRevision(TRUE);
+      $heading->save();
+    }
+    $plugin = 'block_content:' . $heading->uuid();
+    $has_heading = FALSE;
+    foreach ($nodes['home']->get('layout_builder__layout')->getSections() as $section) {
+      foreach ($section->getComponents() as $component) {
+        $has_heading = $has_heading || $component->getPluginId() === $plugin;
+      }
+    }
+    $changed = ['home' => FALSE, 'news' => FALSE];
+    if (!$has_heading) {
+      $section = new \Drupal\layout_builder\Section('bootstrap_layout_builder:blb_col_1', $heading_data['layout_settings']);
+      $section->appendComponent(new \Drupal\layout_builder\SectionComponent(
+        \Drupal::service('uuid')->generate(),
+        'blb_region_col_1',
+        [
+          'id' => $plugin,
+          'label' => $heading_data['info'],
+          'label_display' => 0,
+          'provider' => 'block_content',
+          'status' => TRUE,
+          'info' => '',
+          'view_mode' => 'full',
+          'context_mapping' => [],
+        ]
+      ));
+      $nodes['home']->get('layout_builder__layout')->insertSection(0, $section);
+      $changed['home'] = TRUE;
+    }
+    $configuration = $news_component->toArray()['configuration'];
+    if (!empty($configuration['label_display'])) {
+      $configuration['label_display'] = 0;
+      $news_component->setConfiguration($configuration);
+      $changed['news'] = TRUE;
+    }
+    foreach ($nodes as $key => $node) {
+      $page = $data['pages'][$key];
+      if ($node->label() !== $page['title'] || $node->get('field_teaser_text')->value !== $page['description']) {
+        $node->setTitle($page['title']);
+        $node->set('field_teaser_text', $page['description']);
+        $changed[$key] = TRUE;
+      }
+      if ($changed[$key]) {
+        $node->setNewRevision(TRUE);
+        $node->setRevisionCreationTime(\Drupal::time()->getRequestTime());
+        $node->setRevisionLogMessage('Sync live homepage and News headings and search descriptions.');
+        $node->save();
+      }
+    }
+    // Override only Block 3; retain other displays, AJAX, paging and filters.
+    $view->set('display.block_3.display_options.defaults.header', FALSE)
+      ->set('display.block_3.display_options.header', $data['news_header'])
+      ->save();
+    $excluded_paths = preg_split('/\r?\n/', $visibility['pages'] ?? '', -1, PREG_SPLIT_NO_EMPTY);
+    if (!in_array('<front>', $excluded_paths, TRUE)) {
+      $excluded_paths[] = '<front>';
+      $breadcrumbs->set('visibility.request_path', [
+        'id' => 'request_path',
+        'negate' => TRUE,
+        'pages' => implode("\n", $excluded_paths),
+      ])->save();
+    }
+  }
+  catch (\Throwable $exception) {
+    $transaction->rollBack();
+    throw $exception;
+  }
+  return 'Homepage and News headings and search descriptions synced from live.';
+}
