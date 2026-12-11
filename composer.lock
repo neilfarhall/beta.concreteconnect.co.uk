@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "b03114b064582e175fc68b7f35dd82f5",
+    "content-hash": "4b3e818ecfc53cd8bba44f356389bd1a",
     "packages": [
         {
             "name": "algolia/places",
@@ -1616,6 +1616,71 @@
                 "source": "https://github.com/dompdf/php-font-lib/tree/1.0.2"
             },
             "time": "2026-01-20T14:10:26+00:00"
+        },
+        {
+            "name": "drupal/active_tags",
+            "version": "1.0.1",
+            "source": {
+                "type": "git",
+                "url": "https://git.drupalcode.org/project/active_tags.git",
+                "reference": "1.0.1"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://ftp.drupal.org/files/projects/active_tags-1.0.1.zip",
+                "reference": "1.0.1",
+                "shasum": "327937b44aa3ace6adf37b546a76ebea280ad5ee"
+            },
+            "require": {
+                "drupal/core": "^8.8 || ^9 || ^10 || ^11"
+            },
+            "type": "drupal-module",
+            "extra": {
+                "drupal": {
+                    "version": "1.0.1",
+                    "datestamp": "1733785309",
+                    "security-coverage": {
+                        "status": "covered",
+                        "message": "Covered by Drupal's security advisory policy"
+                    }
+                }
+            },
+            "notification-url": "https://packages.drupal.org/8/downloads",
+            "license": [
+                "GPL-2.0-or-later"
+            ],
+            "authors": [
+                {
+                    "name": "Mahyar Sabeti",
+                    "homepage": "https://www.drupal.org/u/mahyarsbt",
+                    "email": "mahyar.sbt7@gmail.com",
+                    "role": "Maintainer"
+                },
+                {
+                    "name": "dragonwize",
+                    "homepage": "https://www.drupal.org/user/137882"
+                },
+                {
+                    "name": "mahyarsbt",
+                    "homepage": "https://www.drupal.org/user/722386"
+                },
+                {
+                    "name": "pfrenssen",
+                    "homepage": "https://www.drupal.org/user/382067"
+                }
+            ],
+            "description": "Enhanced tag widget for free tagging vocabularies.",
+            "homepage": "https://www.drupal.org/project/active_tags",
+            "keywords": [
+                "Active Tags",
+                "ActiveTags",
+                "Drupal"
+            ],
+            "support": {
+                "source": "https://git.drupalcode.org/project/active_tags",
+                "issues": "https://drupal.org/project/issues/active_tags"
+            },
+            "published-time": "2024-12-09T23:00:19+00:00"
         },
         {
             "name": "drupal/address",

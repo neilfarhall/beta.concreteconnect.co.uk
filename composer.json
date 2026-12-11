@@ -408,6 +408,7 @@
         "choices/choices": "*",
         "codemirror/codemirror": "*",
         "composer/installers": "^1.9",
+        "drupal/active_tags": "^1.0",
         "drupal/address": "2.0.6",
         "drupal/admin_toolbar": "^3.6",
         "drupal/admin_toolbar_tools": "^3.3",

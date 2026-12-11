@@ -27,6 +27,7 @@ dependencies:
     - field.field.node.news_article.layout_selection
     - node.type.news_article
   module:
+    - active_tags
     - comment
     - entity_browser_entity_form
     - field_group
@@ -210,15 +211,29 @@ content:
       placeholder: ''
     third_party_settings: {  }
   field_tags:
-    type: entity_reference_autocomplete_tags
+    type: entity_reference_autocomplete_active_tags
     weight: 6
     region: content
     settings:
+      autocomplete_route_name: active_tags.entity_autocomplete
       match_operator: CONTAINS
-      match_limit: 10
+      style: rectangle
       size: 60
-      placeholder: 'CEMEX, Concrete Pumps, architecture, Truckmixers, France'
-    third_party_settings: {  }
+      selection_handler: default
+      match_limit: 10
+      min_length: 2
+      delimiter: ''
+      placeholder: CEMEX, Concrete Pumps, architecture, Truckmixers, France
+      show_avatar: 1
+      show_entity_id: 0
+      convert_uppercase: 0
+      string_override: 0
+      show_info_label: 0
+      info_label: ''
+      not_exist_message: null
+      not_found_message: null
+      limit_tag_message: Allowed number of values limited to <strong>@cardinality</strong>.
+    third_party_settings: {}
   field_teaser_media:
     type: media_library_widget
     weight: 23
