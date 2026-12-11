@@ -1,0 +1,128 @@
+/* Keep the menu separate from the always-visible social/search/account controls. */
+.navbar .navbar-icons {
+  flex: 0 0 auto;
+  gap: 0.5rem;
+}
+
+@media (min-width: 1400px) {
+  .navbar > .container {
+    gap: 1rem;
+  }
+
+  .navbar .navbar-collapse {
+    flex: 1 1 auto;
+    width: auto !important;
+  }
+}
+
+/* This menu needs more room than Bootstrap's default large breakpoint. */
+@media (max-width: 1399.98px) {
+  .navbar > .container {
+    flex-wrap: wrap !important;
+  }
+
+  .navbar .navbar-toggler {
+    display: inline-block !important;
+  }
+
+  .navbar .navbar-collapse {
+    order: 4 !important;
+    flex-basis: 100%;
+    width: 100%;
+  }
+
+  .navbar .navbar-collapse:not(.show):not(.collapsing) {
+    display: none !important;
+  }
+
+  .navbar .navbar-collapse.show,
+  .navbar .navbar-collapse.collapsing {
+    display: block !important;
+  }
+
+  .navbar .navbar-left {
+    display: block;
+    width: 100%;
+    overflow: visible;
+  }
+
+  .navbar .navbar-left .navbar-nav {
+    flex-direction: column;
+    align-items: stretch;
+    white-space: normal;
+    overflow: visible;
+  }
+
+  .navbar .navbar-nav > .nav-item {
+    width: 100%;
+    text-align: left;
+  }
+
+  .navbar .navbar-nav > .nav-item > .dropdown-menu {
+    position: static !important;
+    width: 100% !important;
+    max-width: 100%;
+    column-count: 1 !important;
+  }
+
+  .navbar .navbar-nav > .nav-item > .dropdown-menu:not(.show) {
+    display: none !important;
+  }
+
+  .navbar .navbar-nav > .nav-item > .dropdown-menu.show {
+    display: block !important;
+  }
+}
+
+@media (max-width: 991.98px) {
+  .home-video-strip .block--advertisement {
+    width: 100%;
+    min-width: 0;
+  }
+
+  /* Ad identifiers change with each creative; match the stable slot and prefixes. */
+  .home-video-strip #sas_53422,
+  .home-video-strip #sas_53422 [id^="sas_container_"],
+  .home-video-strip #sas_53422 [id^="sas_videoDiv_"],
+  .home-video-strip #sas_53422 [id^="sas_relDiv_"],
+  .home-video-strip #sas_53422 [id^="sas_relDivPlayer_"],
+  .home-video-strip #sas_53422 .sas-container,
+  .home-video-strip #sas_53422 .sas-screen,
+  .home-video-strip #sas_53422 .sas-reset {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  .home-video-strip #sas_53422 [id^="sas_container_"],
+  .home-video-strip #sas_53422 [id^="sas_videoDiv_"],
+  .home-video-strip #sas_53422 [id^="sas_relDiv_"],
+  .home-video-strip #sas_53422 [id^="sas_relDivPlayer_"] {
+    height: auto !important;
+  }
+
+  .home-video-strip #sas_53422 [id^="sas_relDiv_"] {
+    position: relative !important;
+    bottom: auto !important;
+  }
+
+  .home-video-strip #sas_53422 .sas-container {
+    position: relative !important;
+    aspect-ratio: 16 / 9;
+    height: auto !important;
+  }
+
+  .home-video-strip #sas_53422 video {
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    object-fit: contain;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .home-main-strip #sas_53336 {
+    padding-top: 16px;
+  }
+}

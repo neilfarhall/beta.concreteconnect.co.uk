@@ -3,6 +3,7 @@ style:
     theme:
       build/css/main.style.css: {}
       css/newsletter-popup.css: {}
+      css/responsive-layout.css: {}
 
   js:
     build/js/main.script.js: {}
