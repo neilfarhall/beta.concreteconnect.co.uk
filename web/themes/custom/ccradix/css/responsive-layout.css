@@ -80,40 +80,40 @@
     min-width: 0;
   }
 
-  /* Ad identifiers change with each creative; match the stable slot and prefixes. */
-  .home-video-strip #sas_53422,
-  .home-video-strip #sas_53422 [id^="sas_container_"],
-  .home-video-strip #sas_53422 [id^="sas_videoDiv_"],
-  .home-video-strip #sas_53422 [id^="sas_relDiv_"],
-  .home-video-strip #sas_53422 [id^="sas_relDivPlayer_"],
-  .home-video-strip #sas_53422 .sas-container,
-  .home-video-strip #sas_53422 .sas-screen,
-  .home-video-strip #sas_53422 .sas-reset {
+  /* Shared video slot: articles, listings and homepage. Creative IDs change per load. */
+  #sas_53422,
+  #sas_53422 [id^="sas_container_"],
+  #sas_53422 [id^="sas_videoDiv_"],
+  #sas_53422 [id^="sas_relDiv_"],
+  #sas_53422 [id^="sas_relDivPlayer_"],
+  #sas_53422 .sas-container,
+  #sas_53422 .sas-screen,
+  #sas_53422 .sas-reset {
     width: 100% !important;
     max-width: 100% !important;
     min-width: 0 !important;
     box-sizing: border-box !important;
   }
 
-  .home-video-strip #sas_53422 [id^="sas_container_"],
-  .home-video-strip #sas_53422 [id^="sas_videoDiv_"],
-  .home-video-strip #sas_53422 [id^="sas_relDiv_"],
-  .home-video-strip #sas_53422 [id^="sas_relDivPlayer_"] {
+  #sas_53422 [id^="sas_container_"],
+  #sas_53422 [id^="sas_videoDiv_"],
+  #sas_53422 [id^="sas_relDiv_"],
+  #sas_53422 [id^="sas_relDivPlayer_"] {
     height: auto !important;
   }
 
-  .home-video-strip #sas_53422 [id^="sas_relDiv_"] {
+  #sas_53422 [id^="sas_relDiv_"] {
     position: relative !important;
     bottom: auto !important;
   }
 
-  .home-video-strip #sas_53422 .sas-container {
+  #sas_53422 .sas-container {
     position: relative !important;
     aspect-ratio: 16 / 9;
     height: auto !important;
   }
 
-  .home-video-strip #sas_53422 video {
+  #sas_53422 video {
     width: 100% !important;
     height: auto !important;
     min-height: 0 !important;
@@ -125,4 +125,12 @@
   .home-main-strip #sas_53336 {
     padding-top: 16px;
   }
+}
+
+/* The asynchronously loaded poll must fill its flex column, not shrink to its text. */
+.home-video-strip .block-poll {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  align-self: flex-start;
 }
