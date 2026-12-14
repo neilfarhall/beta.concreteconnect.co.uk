@@ -202,3 +202,83 @@ function cc_views_update_10004(): string {
   require_once __DIR__ . "/updates/editorial_seo.php";
   return cc_views_sync_editorial_seo();
 }
+
+/**
+ * Repair Trade Bodies logo loading and link directly to the copyright notice.
+ */
+function cc_views_update_10005(): string {
+  $config = \Drupal::configFactory()->getEditable('views.view.trade_bodies_directory');
+  $path = 'display.block_1.display_options.fields.field_teaser_media.settings';
+  $settings = $config->get($path);
+  if (($settings['field_name'] ?? '') !== 'field_image'
+    || !in_array($settings['type'] ?? '', ['blazy', 'image'], TRUE)) {
+    throw new \RuntimeException('Expected Trade Bodies logo formatter not found.');
+  }
+  $matches = \Drupal::entityTypeManager()->getStorage('block_content')->loadByProperties([
+    'uuid' => 'b53fdcd3-00e9-4c33-bcd1-c7e58557ef43',
+  ]);
+  $footer = reset($matches);
+  if (!$footer || !$footer->hasField('body')) {
+    throw new \RuntimeException('Expected footer content block not found.');
+  }
+  $body = $footer->get('body')->getValue();
+  $old = $body[0]['value'] ?? '';
+  $updated = str_replace('href="/copyright"', 'href="/copyright-notice"', $old, $count);
+  if ($count > 1 || ($count === 0 && !str_contains($old, 'href="/copyright-notice"'))) {
+    throw new \RuntimeException('Unexpected footer copyright link; review before updating.');
+  }
+  // An older import can leave this alias pointing at a deleted node.
+  $alias_storage = \Drupal::entityTypeManager()->getStorage('path_alias');
+  $stale_aliases = [];
+  $notice_found = FALSE;
+  foreach ($alias_storage->loadByProperties(['alias' => '/copyright-notice', 'status' => 1]) as $alias) {
+    if (!preg_match('@^/node/(\d+)$@', $alias->getPath(), $match)) {
+      throw new \RuntimeException('Unexpected copyright notice alias destination.');
+    }
+    $node = \Drupal::entityTypeManager()->getStorage('node')->load($match[1]);
+    if (!$node) {
+      $stale_aliases[] = $alias;
+    }
+    elseif ($node->isPublished() && $node->label() === 'Copyright Notice') {
+      $notice_found = TRUE;
+    }
+    else {
+      throw new \RuntimeException('Copyright notice alias requires manual review.');
+    }
+  }
+  if (!$notice_found) {
+    throw new \RuntimeException('Published copyright notice alias not found.');
+  }
+  $transaction = \Drupal::database()->startTransaction();
+  try {
+    foreach ($stale_aliases as $alias) {
+      $alias->setUnpublished();
+      $alias->save();
+    }
+    if ($stale_aliases) {
+      \Drupal::service('path_alias.manager')->cacheClear();
+    }
+    // Retain the existing media reference, image dimensions and alt text.
+    $settings['type'] = 'image';
+    $settings['settings'] = [
+      'image_link' => '',
+      'image_style' => '',
+      'image_loading' => ['attribute' => 'lazy'],
+    ];
+    if ($config->get($path) !== $settings) {
+      $config->set($path, $settings)->save();
+    }
+    if ($updated !== $old) {
+      $body[0]['value'] = $updated;
+      $footer->setNewRevision(TRUE);
+      $footer->setRevisionLogMessage('Link the footer Copyright directly to the existing copyright notice.');
+      $footer->set('body', $body);
+      $footer->save();
+    }
+  }
+  catch (\Throwable $exception) {
+    $transaction->rollBack();
+    throw $exception;
+  }
+  return 'Trade Bodies logos use native lazy loading; footer links directly to the copyright notice.';
+}
