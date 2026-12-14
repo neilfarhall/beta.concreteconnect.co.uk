@@ -194,3 +194,11 @@ function cc_views_update_10002(): string {
   }
   return 'Homepage and News headings and search descriptions synced from live.';
 }
+
+/**
+ * Consolidate the Wirtgen duplicate and repair editorial submission links.
+ */
+function cc_views_update_10004(): string {
+  require_once __DIR__ . "/updates/editorial_seo.php";
+  return cc_views_sync_editorial_seo();
+}

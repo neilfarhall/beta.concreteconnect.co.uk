@@ -124,6 +124,15 @@ function ccradix_preprocess_taxonomy_term(array &$variables): void {
 function ccradix_preprocess_block(array &$variables): void {
   $plugin_id = $variables['elements']['#plugin_id'] ?? '';
 
+  // The main editorial category listing supplies the page's primary heading.
+  $term = \Drupal::routeMatch()->getParameter('taxonomy_term');
+  if ($plugin_id === 'views_block:all_news-block_2'
+    && \Drupal::routeMatch()->getRouteName() === 'entity.taxonomy_term.canonical'
+    && $term instanceof TermInterface
+    && $term->bundle() === 'news_type') {
+    $variables['heading_html_tag'] = 'h1';
+  }
+
   if ($plugin_id === 'simple_block:directory_section_nav') {
     $node = \Drupal::routeMatch()->getParameter('node');
 
