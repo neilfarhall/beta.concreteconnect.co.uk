@@ -1,0 +1,216 @@
+{
+  "pages": {
+    "0d8a95d5-11d6-4b35-ac28-3a612df15d76": {
+      "path": "/trade-bodies/world-cement-association",
+      "description": "World Cement Association represents the cement and clinker industries worldwide. Find its profile and contact details in the Concrete Connect directory."
+    },
+    "b197060c-6011-437d-89e9-b5ac175e7e3c": {
+      "path": "/trade-bodies/american-society-of-concrete-contractors",
+      "description": "American Society of Concrete Contractors supports concrete contractors with a unified industry voice. Find its profile and contact details on Concrete Connect."
+    },
+    "9bdca56b-9b54-424c-b651-3f51cfb2676e": {
+      "path": "/trade-bodies/american-concrete-institute",
+      "description": "American Concrete Institute develops concrete standards, technical resources, training and certification. Find its profile and contacts on Concrete Connect."
+    },
+    "7210486c-9d96-47ad-b03d-1d6f3034a84d": {
+      "path": "/trade-bodies/global-cement-and-concrete-association",
+      "description": "Global Cement and Concrete Association supports a sustainable future for concrete. Find its industry profile and contact details on Concrete Connect."
+    },
+    "8036ef63-328a-401a-a16f-3ff6cc27591f": {
+      "path": "/trade-bodies/cement-concrete-aggregates-australia",
+      "description": "Cement Concrete & Aggregates Australia represents Australia's heavy construction materials industry. Find its profile and contacts on Concrete Connect."
+    },
+    "f13e40c1-77b8-455b-976e-da7fb003b218": {
+      "path": "/trade-bodies/batched-on-site-association-bsa",
+      "description": "Batched on Site Association represents UK mobile batching plant operators. Find its profile, website and contact details in the Concrete Connect directory."
+    },
+    "a937ae9a-6955-4cb0-afe0-54a52c65aac5": {
+      "path": "/trade-bodies/british-ready-mixed-concrete-association-brmca",
+      "description": "British Ready-Mixed Concrete Association represents the UK ready-mixed concrete industry. Find its profile and contact details on Concrete Connect."
+    },
+    "6c970bcf-cfe3-4259-a660-35770842406c": {
+      "path": "/trade-bodies/british-precast-concrete-federation",
+      "description": "British Precast Concrete Federation promotes precast concrete and shares industry knowledge. Find its profile and contact details on Concrete Connect."
+    },
+    "b5acb3b7-351e-4787-8d7c-7086b3600d75": {
+      "path": "/trade-bodies/the-institute-of-concrete-technology",
+      "description": "The Institute of Concrete Technology promotes concrete technology and the profession of concrete technologists. Find its profile on Concrete Connect."
+    },
+    "0449e9e4-7c9a-4440-8e5e-74e889186f31": {
+      "path": "/trade-bodies/structural-concrete-alliance",
+      "description": "Structural Concrete Alliance brings together associations for concrete repair, protection and refurbishment. Find its profile on Concrete Connect."
+    },
+    "8053273d-cc42-4b8a-86e7-107f207e3ac0": {
+      "path": "/trade-bodies/concrete-repair-association",
+      "description": "Concrete Repair Association promotes concrete repair, technical training and safe working practices. Find its profile and contacts on Concrete Connect."
+    },
+    "bcb7111c-7244-44f9-a457-a5285b5d9a49": {
+      "path": "/trade-bodies/insulating-concrete-formwork-association",
+      "description": "Insulating Concrete Formwork Association promotes the use of insulating concrete forms in the UK. Find its profile and contacts on Concrete Connect."
+    },
+    "df387f47-7dd8-4bd4-a329-1b298b9c0fd8": {
+      "path": "/trade-bodies/british-concrete-pumping-group",
+      "description": "British Concrete Pumping Group is a specialist group within the CPA. Find its organisation profile, website and contact details on Concrete Connect."
+    },
+    "916a2bd2-9fa3-4481-b2a7-b6ef75819b57": {
+      "path": "/trade-bodies/american-concrete-pumping-association",
+      "description": "American Concrete Pumping Association promotes concrete pumping and safe working procedures. Find its profile and contact details on Concrete Connect."
+    },
+    "4041eec1-9d28-45d8-ac49-9adc2606403c": {
+      "path": "/trade-bodies/the-concrete-pumping-association-of-australia",
+      "description": "Concrete Pumping Association of Australia represents its concrete pumping industry and promotes best practice. Find its profile on Concrete Connect."
+    },
+    "fece0d8a-9c6c-4ea1-9caa-e87c8af3e6cc": {
+      "path": "/trade-bodies/concrete-pump-manufacturers-association",
+      "description": "Concrete Pump Manufacturers Association promotes safety standards for concrete pumping equipment. Find its profile and contacts on Concrete Connect."
+    },
+    "694cf364-d791-4315-af3b-48acc738ce6a": {
+      "path": "/trade-bodies/the-scaffolding-association",
+      "description": "The Scaffolding Association represents scaffold contractors in the UK. Find its profile, website and contact details in Concrete Connect's directory."
+    },
+    "1bb6e24b-d28c-4581-8eba-08cd96c22cfd": {
+      "path": "/trade-bodies/national-association-of-scaffolding-contractors",
+      "description": "National Association of Scaffolding Contractors represents UK access and scaffolding businesses. Find its profile and contacts on Concrete Connect."
+    },
+    "df27a50a-5815-4398-9d4a-e57663541b4f": {
+      "path": "/trade-bodies/association-of-concrete-industrial-flooring-contractors",
+      "description": "Association of Concrete Industrial Flooring Contractors represents specialist flooring contractors and associates. View its Concrete Connect profile."
+    },
+    "45e71487-f372-47ec-b46b-3d601788737a": {
+      "path": "/trade-bodies/contract-flooring-association",
+      "description": "Contract Flooring Association supports commercial flooring businesses with guidance on standards, safety and training. View its Concrete Connect profile."
+    },
+    "89877fd0-5798-4e66-bec8-710d325251c8": {
+      "path": "/trade-bodies/british-association-of-reinforcement",
+      "description": "British Association of Reinforcement supports UK reinforcement manufacturers, fabricators and suppliers. Find its profile on Concrete Connect."
+    },
+    "774ff1f8-c005-4563-88c3-53621194cf4d": {
+      "path": "/trade-bodies/the-international-glassfibre-reinforced-concrete-association-grca",
+      "description": "International Glassfibre Reinforced Concrete Association represents the worldwide GRC and GFRC industry. Find its profile on Concrete Connect."
+    },
+    "b5c7b872-6c18-4663-9519-c2caa9e8bb76": {
+      "path": "/trade-bodies/concrete-reinforcing-steel-institute-crsi",
+      "description": "Concrete Reinforcing Steel Institute provides standards, technical resources and education for reinforced concrete. View its Concrete Connect profile."
+    },
+    "078fb6b7-dc8e-4727-b83e-10591e161082": {
+      "path": "/trade-bodies/eupave",
+      "description": "EUPAVE promotes cement and concrete products for transport infrastructure and sustainable construction. Find its profile and contacts on Concrete Connect."
+    },
+    "92a43886-819f-4de3-94ed-6040f6580351": {
+      "path": "/trade-bodies/british-adhesives-sealants-association-basa",
+      "description": "British Adhesives & Sealants Association supports members with industry representation and technical guidance. Find its profile on Concrete Connect."
+    },
+    "68f7df61-e416-4c46-a3c0-28810e9a17b1": {
+      "path": "/trade-bodies/ciria",
+      "description": "CIRIA supports collaboration, knowledge sharing and performance improvement across construction and the built environment. View its Concrete Connect profile."
+    },
+    "57ee689c-68f3-4ad0-b4af-b822a066310b": {
+      "path": "/trade-bodies/flowing-screeds-association",
+      "description": "Flowing Screeds Association supports installers and promotes training and standards across the UK and Ireland. Find its profile on Concrete Connect."
+    },
+    "5521de07-c56c-43e7-94d1-6debcc212806": {
+      "path": "/trade-bodies/advanced-carbons-council",
+      "description": "Advanced Carbons Council supports engineered carbons, including graphene, carbon nanotubes and carbon fibre. Find its profile on Concrete Connect."
+    },
+    "1a90ac91-2baf-479b-b21d-1d8e62b0772a": {
+      "path": "/trade-bodies/the-graphene-council",
+      "description": "The Graphene Council serves engineers, scientists and researchers working with graphene and related advanced materials. View its Concrete Connect profile."
+    },
+    "9f1ce79d-3aab-49a1-bc22-ba1c942c4635": {
+      "path": "/trade-bodies/construct-concrete-structures-group",
+      "description": "CONSTRUCT Concrete Structures Group supports safety and efficiency in in-situ concrete frame construction. Find its profile on Concrete Connect."
+    },
+    "93b61116-7704-4d51-8ffc-797664ac5e03": {
+      "path": "/trade-bodies/federation-of-piling-specialists",
+      "description": "Federation of Piling Specialists promotes standards, safety and good practice in geotechnical contracting. Find its profile on Concrete Connect."
+    },
+    "fd2eda46-b083-4519-af3f-c1dffc188fb9": {
+      "path": "/trade-bodies/drilling-sawing-association",
+      "description": "Drilling & Sawing Association promotes professional concrete drilling and diamond sawing. Find its profile and contact details on Concrete Connect."
+    },
+    "30055220-f958-46e5-8f7a-47e06ec3696e": {
+      "path": "/trade-bodies/construction-products-association",
+      "description": "Construction Products Association represents manufacturers and suppliers of construction products and materials. Find its profile on Concrete Connect."
+    },
+    "6eccb4b9-41df-4b0c-8812-98d8c3d25373": {
+      "path": "/trade-bodies/international-prestressed-hollowcore-association-ipha",
+      "description": "International Prestressed Hollowcore Association promotes prestressed hollowcore in construction worldwide. Find its profile on Concrete Connect."
+    },
+    "18062579-a6b1-4868-bab9-d2cdbda52242": {
+      "path": "/trade-bodies/construction-equipment-association-cea",
+      "description": "Construction Equipment Association represents the UK construction equipment industry. Find its profile, website and contact details on Concrete Connect."
+    },
+    "5c388e45-f02c-436c-8abe-4c2a163fbc9c": {
+      "path": "/trade-bodies/the-ladder-association",
+      "description": "The Ladder Association promotes safe use of portable ladders through standards, guidance and training. Find its profile on Concrete Connect."
+    },
+    "10659dce-667f-4f16-83dd-98962c9fd29f": {
+      "path": "/trade-bodies/britpave-the-british-cementitious-paving-association",
+      "description": "Find Britpave, the British Cementitious Paving Association, in Concrete Connect's Trade Bodies directory, with its profile, website and contact details."
+    },
+    "5ada0a3a-3fca-4def-9fd4-d82c7191ac74": {
+      "path": "/trade-bodies/european-composites-industry-association",
+      "description": "European Composites Industry Association represents composites associations and sector groups at EU level. Find its profile on Concrete Connect."
+    },
+    "8a5ff9a2-ee09-4b98-9cf1-76aeed95f241": {
+      "path": "/trade-bodies/european-rebar-council",
+      "description": "European Rebar Council supports the development of composite rebar in Europe. Find its profile, website and contact details on Concrete Connect."
+    },
+    "d2ec443c-c0c2-4381-8a4d-bce2634f499b": {
+      "path": "/trade-bodies/materials-handling-engineers-association-mhea",
+      "description": "Materials Handling Engineers' Association supports businesses supplying and using bulk handling equipment. Find its profile on Concrete Connect."
+    },
+    "62d390c7-e676-4420-9558-8d4b50418201": {
+      "path": "/trade-bodies/british-tunnelling-society",
+      "description": "British Tunnelling Society supports professionals working in underground construction. Find its profile, website and contacts on Concrete Connect."
+    },
+    "88bee606-57c9-47a9-b75e-5c18cb81325d": {
+      "path": "/uk-quality-ash-association",
+      "description": "Find UK Quality Ash Association in Concrete Connect's Trade Bodies directory, with its organisation profile, website and contact information."
+    },
+    "44d4142d-016f-40b6-bdfc-45ee39672329": {
+      "path": "/bureau-international-du-beton-manufacture-bibm",
+      "description": "Bureau International du Béton Manufacturé represents the European precast concrete industry. Find BIBM's profile and contacts on Concrete Connect."
+    },
+    "2fa97b2a-8944-4a77-b865-4aad37b7bcc1": {
+      "path": "/royal-institution-of-chartered-surveyors-rics",
+      "description": "Royal Institution of Chartered Surveyors promotes professional standards across the built and natural environment. View its Concrete Connect profile."
+    },
+    "60f7f6cf-fd2f-4f92-8406-bb6e5805976d": {
+      "path": "/cica-confederation-of-international-contractors-associations-world-construction-association",
+      "description": "CICA represents construction trade associations worldwide and promotes the industry's interests. Find its profile and contacts on Concrete Connect."
+    },
+    "16d77839-3ad7-4389-818b-45c5cd59f8a7": {
+      "path": "/construction-industry-council-cic",
+      "description": "Construction Industry Council brings together professional bodies and specialist associations in construction. Find its profile on Concrete Connect."
+    },
+    "9bc61e34-b23b-4454-9ef6-1f923f23cc41": {
+      "path": "/fiec-european-construction-industry-federation",
+      "description": "FIEC represents the European construction industry through its national federations. Find its profile, website and contacts on Concrete Connect."
+    },
+    "b3173139-89a5-464e-aac5-508bc8254110": {
+      "path": "/the-irish-concrete-federation",
+      "description": "The Irish Concrete Federation represents Ireland's aggregates, ready-mixed and precast concrete sectors. Find its profile on Concrete Connect."
+    },
+    "fe882cbe-c6e9-42ce-bff3-de151a8710c0": {
+      "path": "/wata-washed-aggregates-trade-association",
+      "description": "Washed Aggregates Trade Association represents wash plant operators, suppliers and services, promoting recycled aggregates. View its Concrete Connect profile."
+    },
+    "addcc8e3-65a9-4f86-a79b-e5941aadc7dc": {
+      "path": "/the-international-powered-access-federation-ipaf",
+      "description": "International Powered Access Federation promotes safe use of powered access equipment through advice and training. View its Concrete Connect profile."
+    },
+    "eca6d8f0-9157-4277-8f5f-f923eb21b579": {
+      "path": "/institution-of-structural-engineers",
+      "description": "Institution of Structural Engineers promotes professional standards, technical knowledge and structural engineering. View its Concrete Connect profile."
+    },
+    "0d94db6c-ceb1-4674-92c8-4986414379f4": {
+      "path": "/institution-of-civil-engineers-ice",
+      "description": "Institution of Civil Engineers supports professional development, standards and knowledge across infrastructure. Find its profile on Concrete Connect."
+    },
+    "0e0f115f-3e30-48bd-8577-2e12b067885f": {
+      "path": "/trade-bodies/women-in-scaffolding-association-wisa",
+      "description": "Women in Scaffolding Association supports women through career guidance, outreach and professional development. Find its profile on Concrete Connect."
+    }
+  }
+}

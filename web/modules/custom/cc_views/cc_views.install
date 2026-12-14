@@ -290,3 +290,11 @@ function cc_views_update_10006(): string {
   require_once __DIR__ . '/updates/public_page_seo.php';
   return cc_views_sync_public_page_seo();
 }
+
+/**
+ * Sync Trade Bodies detail-page headings and missing Google descriptions.
+ */
+function cc_views_update_10007(): string {
+  require_once __DIR__ . '/updates/trade_bodies_seo.php';
+  return cc_views_sync_trade_bodies_seo();
+}

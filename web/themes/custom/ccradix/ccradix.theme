@@ -253,3 +253,41 @@ function ccradix_preprocess_field(array &$variables): void {
   }
 
 }
+
+/**
+ * Implements hook_preprocess_views_view_field().
+ */
+function ccradix_preprocess_views_view_field(array &$variables): void {
+  $view = $variables['view'];
+  $node = \Drupal::routeMatch()->getParameter('node');
+  if ($view->id() !== 'directoriestitle'
+    || $view->current_display !== 'block_9'
+    || ($variables['field']->options['id'] ?? '') !== 'nothing'
+    || \Drupal::routeMatch()->getRouteName() !== 'entity.node.canonical'
+    || !$node instanceof NodeInterface
+    || $node->bundle() !== 'directory_listing'
+    || !$node->hasField('field_directory_page_type')) {
+    return;
+  }
+  $is_trade_body = FALSE;
+  foreach ($node->get('field_directory_page_type')->referencedEntities() as $term) {
+    if ($term->uuid() === '15f107e1-e0fa-4f26-8439-74d5e7d960c4') {
+      $is_trade_body = TRUE;
+      break;
+    }
+  }
+  if (!$is_trade_body) {
+    return;
+  }
+  // Keep the existing title, class and logo layout; only promote its HTML tag.
+  $output = preg_replace(
+    '/<div class="directory-row__title">(.*?)<\/div>/s',
+    '<h1 class="directory-row__title m-0" style="letter-spacing: inherit; text-transform: inherit;">$1</h1>',
+    (string) $variables['output'],
+    1,
+    $count
+  );
+  if ($count === 1) {
+    $variables['output'] = \Drupal\Core\Render\Markup::create($output);
+  }
+}
