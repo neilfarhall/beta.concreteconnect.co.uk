@@ -124,6 +124,16 @@ function ccradix_preprocess_taxonomy_term(array &$variables): void {
 function ccradix_preprocess_block(array &$variables): void {
   $plugin_id = $variables['elements']['#plugin_id'] ?? '';
 
+  // Preserve the Jobs block styling while exposing its primary heading.
+  $page_node = \Drupal::routeMatch()->getParameter('node');
+  if ($plugin_id === 'views_block:jobs_listing-block_1'
+    && \Drupal::routeMatch()->getRouteName() === 'entity.node.canonical'
+    && $page_node instanceof NodeInterface
+    && $page_node->uuid() === 'f43ef74f-bf02-4622-a9c6-0e2c7833c96f') {
+    $variables['heading_html_tag'] = 'h1';
+    $variables['heading_utility_classes'] = ['block__title', 'h2'];
+  }
+
   // The main editorial category listing supplies the page's primary heading.
   $term = \Drupal::routeMatch()->getParameter('taxonomy_term');
   if ($plugin_id === 'views_block:all_news-block_2'
@@ -223,4 +233,23 @@ function ccradix_form_views_exposed_form_alter(array &$form, FormStateInterface 
   }
 
   $form['#action'] = Url::fromUserInput('/trade-bodies')->toString();
+}
+
+/**
+ * Preserve the advertising page title appearance while using a primary heading.
+ */
+function ccradix_preprocess_field(array &$variables): void {
+  // The advertising page's existing header is also its semantic page title.
+  $field_entity = $variables['element']['#object'] ?? NULL;
+  $page_node = \Drupal::routeMatch()->getParameter('node');
+  if (($variables['element']['#field_name'] ?? '') === 'field_title'
+    && $field_entity instanceof \Drupal\paragraphs\ParagraphInterface
+    && (int) $field_entity->id() === 91
+    && \Drupal::routeMatch()->getRouteName() === 'entity.node.canonical'
+    && $page_node instanceof NodeInterface
+    && $page_node->uuid() === '171b49d4-afb3-4b1a-9f21-261ce5f1b099') {
+    $variables['items'][0]['content']['#prefix'] = \Drupal\Core\Render\Markup::create('<h1 style="font: inherit; margin: 0;">');
+    $variables['items'][0]['content']['#suffix'] = '</h1>';
+  }
+
 }

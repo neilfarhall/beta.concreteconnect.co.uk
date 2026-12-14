@@ -1,0 +1,48 @@
+{
+  "pages": {
+    "f43ef74f-bf02-4622-a9c6-0e2c7833c96f": {
+      "path": "/jobs",
+      "description": "Find jobs in the UK concrete industry, including sales, production and technical roles. Browse current vacancies and recruitment opportunities on Concrete Connect."
+    },
+    "707a50b6-bfde-4449-bc11-886b01b277bb": {
+      "path": "/concrete-connect-tv",
+      "description": "Watch concrete industry videos, interviews and product demonstrations on Concrete Connect TV, with highlights from the UK Concrete Show and industry events."
+    },
+    "f55b063a-9cd6-4c33-9a44-021e047aef12": {
+      "path": "/events",
+      "description": "Explore upcoming concrete industry exhibitions, conferences, awards, training courses and webinars in the Concrete Connect events calendar."
+    },
+    "171b49d4-afb3-4b1a-9f21-261ce5f1b099": {
+      "path": "/advertise",
+      "description": "Reach the UK concrete industry with Concrete Connect advertising. Contact our sales team about website, newsletter and video advertising opportunities."
+    },
+    "8a33dd9f-effc-4d0c-91ac-fa123d6606c1": {
+      "path": "/newsletter-signup",
+      "description": "Get concrete industry news, projects, product launches and business updates in your inbox. Sign up for the free weekly Concrete Connect newsletter."
+    },
+    "a708860c-4362-4afb-9b22-747b37ccab73": {
+      "path": "/about-us",
+      "description": "Learn about Concrete Connect, the concrete industry news and insights platform from The QMJ Group, and meet our editorial and advertising teams."
+    },
+    "a6190200-2dfb-4eb3-8065-5a7b1e5992ee": {
+      "path": "/contact-us",
+      "description": "Contact the Concrete Connect team for editorial enquiries, advertising, production and account support. Find the right person to help with your enquiry."
+    },
+    "d759e7bf-043b-4b4b-84e3-669a44eb3f85": {
+      "path": "/architecture",
+      "description": "Discover concrete architecture news, award-winning designs and innovative building projects, with updates on materials and design from Concrete Connect."
+    },
+    "e0169d1a-ff00-4fdd-9481-30b19877382b": {
+      "path": "/education-training",
+      "description": "Explore concrete industry education, training and skills news, including apprenticeships, professional development and industry awards on Concrete Connect."
+    },
+    "8776ef5a-997b-4a34-a94e-ba20372ab8aa": {
+      "path": "/featured-projects",
+      "description": "Explore featured concrete construction projects across the UK and beyond, from major infrastructure to innovative buildings, with Concrete Connect."
+    },
+    "8666e33a-1f4d-4dc0-9789-631230c7a03c": {
+      "path": "/product-focus",
+      "description": "Discover the latest concrete industry products, equipment and technology, with new launches and practical innovations featured on Concrete Connect."
+    }
+  }
+}

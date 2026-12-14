@@ -1,0 +1,33 @@
+<?php
+
+/**
+ * @file
+ * Public listing and search metadata customisations.
+ */
+
+/**
+ * Implements hook_metatags_alter().
+ */
+function cc_views_metatags_alter(array &$metatags, array &$context): void {
+  $route = \Drupal::routeMatch();
+  $entity = match ($route->getRouteName()) {
+    'entity.node.canonical' => $route->getParameter('node'),
+    'entity.taxonomy_term.canonical' => $route->getParameter('taxonomy_term'),
+    default => NULL,
+  };
+  if (!$entity instanceof \Drupal\Core\Entity\EntityInterface) {
+    return;
+  }
+  $pages = \Drupal::config('cc_views.public_page_seo')->get('pages') ?? [];
+  $description = $pages[$entity->uuid()]['description'] ?? NULL;
+  if ($description) {
+    $metatags['description'] = $description;
+  }
+}
+
+/**
+ * Implements hook_page_attachments().
+ */
+function cc_views_page_attachments(array &$attachments): void {
+  $attachments['#cache']['tags'][] = 'config:cc_views.public_page_seo';
+}

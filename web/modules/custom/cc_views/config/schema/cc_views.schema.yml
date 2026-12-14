@@ -1,3 +1,20 @@
 views.relationship.cc_context_term:
   type: views_relationship
   label: 'Current listing category'
+
+cc_views.public_page_seo:
+  type: config_object
+  label: 'Public page search descriptions'
+  mapping:
+    pages:
+      type: sequence
+      label: 'Pages keyed by entity UUID'
+      sequence:
+        type: mapping
+        mapping:
+          path:
+            type: string
+            label: 'Existing public URL path'
+          description:
+            type: text
+            label: 'Search description'
